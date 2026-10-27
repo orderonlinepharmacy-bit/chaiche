@@ -1,0 +1,93 @@
+{
+ "date": "2026-10-26",
+ "train": "K7708",
+ "corridor": "jingguang_pu",
+ "target_stops": [
+  {
+   "station_name": "石家庄",
+   "arrive_time": "09:55",
+   "start_time": "09:55"
+  },
+  {
+   "station_name": "定州",
+   "arrive_time": "10:42",
+   "start_time": "10:51"
+  },
+  {
+   "station_name": "保定",
+   "arrive_time": "11:28",
+   "start_time": "11:32"
+  },
+  {
+   "station_name": "高碑店",
+   "arrive_time": "12:09",
+   "start_time": "12:13"
+  },
+  {
+   "station_name": "涿州",
+   "arrive_time": "12:31",
+   "start_time": "12:33"
+  },
+  {
+   "station_name": "北京西",
+   "arrive_time": "13:53",
+   "start_time": "13:53"
+  }
+ ],
+ "pool_size": 769,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 26,
+   "station": "定州",
+   "code": "G570",
+   "route": "平顶山西→北京西",
+   "arr": 642,
+   "dep": 651,
+   "dwell": 9,
+   "pass": 647.6627918136994,
+   "other_arr": 647.6627918136994,
+   "other_dep": 647.6627918136994,
+   "other_dwell": 0.0,
+   "margin": 3.337208186300586,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [
+  {
+   "idx": 26,
+   "station": "定州",
+   "code": "G374",
+   "route": "洛阳龙门→北京西",
+   "arr": 642,
+   "dep": 651,
+   "dwell": 9,
+   "pass": 644.8054568155958,
+   "other_arr": 644.8054568155958,
+   "other_dep": 644.8054568155958,
+   "other_dwell": 0.0,
+   "margin": 2.8054568155957895,
+   "grade": "C",
+   "reason": "贴窗口边界 2 分，可能越行"
+  },
+  {
+   "idx": 26,
+   "station": "定州",
+   "code": "G340",
+   "route": "武汉→北京西",
+   "arr": 642,
+   "dep": 651,
+   "dwell": 9,
+   "pass": 649.052214429189,
+   "other_arr": 649.052214429189,
+   "other_dep": 649.052214429189,
+   "other_dwell": 0.0,
+   "margin": 1.9477855708109928,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  }
+ ],
+ "profile_resid": 11.093183392801848
+}

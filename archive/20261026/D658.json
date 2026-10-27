@@ -1,0 +1,151 @@
+{
+ "date": "2026-10-26",
+ "train": "D658",
+ "corridor": "hangzhou_shenzhen",
+ "target_stops": [
+  {
+   "station_name": "重庆北",
+   "arrive_time": "06:56",
+   "start_time": "06:56"
+  },
+  {
+   "station_name": "涪陵北",
+   "arrive_time": "07:34",
+   "start_time": "07:36"
+  },
+  {
+   "station_name": "丰都",
+   "arrive_time": "07:55",
+   "start_time": "07:57"
+  },
+  {
+   "station_name": "石柱县",
+   "arrive_time": "08:17",
+   "start_time": "08:25"
+  },
+  {
+   "station_name": "黄水",
+   "arrive_time": "08:43",
+   "start_time": "08:46"
+  },
+  {
+   "station_name": "恩施",
+   "arrive_time": "09:44",
+   "start_time": "09:48"
+  },
+  {
+   "station_name": "宜昌东",
+   "arrive_time": "11:35",
+   "start_time": "11:39"
+  },
+  {
+   "station_name": "荆州",
+   "arrive_time": "12:13",
+   "start_time": "12:15"
+  },
+  {
+   "station_name": "仙桃西",
+   "arrive_time": "12:47",
+   "start_time": "12:49"
+  },
+  {
+   "station_name": "汉口",
+   "arrive_time": "13:34",
+   "start_time": "13:38"
+  },
+  {
+   "station_name": "红安西",
+   "arrive_time": "14:09",
+   "start_time": "14:26"
+  },
+  {
+   "station_name": "麻城北",
+   "arrive_time": "14:42",
+   "start_time": "14:48"
+  },
+  {
+   "station_name": "六安",
+   "arrive_time": "15:35",
+   "start_time": "15:39"
+  },
+  {
+   "station_name": "合肥南",
+   "arrive_time": "16:03",
+   "start_time": "16:07"
+  },
+  {
+   "station_name": "柘皋",
+   "arrive_time": "16:26",
+   "start_time": "16:28"
+  },
+  {
+   "station_name": "巢湖东",
+   "arrive_time": "16:39",
+   "start_time": "16:44"
+  },
+  {
+   "station_name": "芜湖",
+   "arrive_time": "17:05",
+   "start_time": "17:07"
+  },
+  {
+   "station_name": "湖州",
+   "arrive_time": "18:07",
+   "start_time": "18:17"
+  },
+  {
+   "station_name": "杭州东",
+   "arrive_time": "18:41",
+   "start_time": "18:44"
+  },
+  {
+   "station_name": "宁波",
+   "arrive_time": "19:37",
+   "start_time": "19:37"
+  }
+ ],
+ "pool_size": 891,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 20,
+  "covered": 2,
+  "ratio": 0.1,
+  "gaps": [
+   {
+    "from": "重庆北",
+    "to": "湖州",
+    "count": 18,
+    "guess": "宁蓉线",
+    "guess_hit": 14,
+    "guess_n": 18
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "ningrong",
+   "from": "重庆北",
+   "to": "合肥南",
+   "count": 14
+  },
+  {
+   "type": "cor",
+   "key": "hehang_hs",
+   "from": "柘皋",
+   "to": "湖州",
+   "count": 4
+  },
+  {
+   "type": "cor",
+   "key": "hangzhou_shenzhen",
+   "from": "杭州东",
+   "to": "宁波",
+   "count": 2
+  }
+ ],
+ "profile_resid": 2.588804119286447
+}

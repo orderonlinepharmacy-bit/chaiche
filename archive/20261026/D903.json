@@ -1,0 +1,124 @@
+{
+ "date": "2026-10-26",
+ "train": "D903",
+ "corridor": "guangjiu",
+ "target_stops": [
+  {
+   "station_name": "北京西",
+   "arrive_time": "20:01",
+   "start_time": "20:01"
+  },
+  {
+   "station_name": "涿州东",
+   "arrive_time": "20:27",
+   "start_time": "20:29"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "21:30",
+   "start_time": "21:33"
+  },
+  {
+   "station_name": "安阳东",
+   "arrive_time": "22:32",
+   "start_time": "22:34"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "23:20",
+   "start_time": "23:25"
+  },
+  {
+   "station_name": "广州",
+   "arrive_time": "06:29",
+   "start_time": "06:33"
+  },
+  {
+   "station_name": "东莞",
+   "arrive_time": "07:09",
+   "start_time": "07:11"
+  },
+  {
+   "station_name": "东莞南",
+   "arrive_time": "07:32",
+   "start_time": "07:35"
+  },
+  {
+   "station_name": "深圳北",
+   "arrive_time": "07:57",
+   "start_time": "07:57"
+  }
+ ],
+ "pool_size": 398,
+ "hits": [
+  {
+   "idx": 3,
+   "station": "广州新塘",
+   "code": "C7005",
+   "route": "广州白云→深圳",
+   "arr": 413,
+   "dep": 420,
+   "dwell": 7,
+   "pass": 416.5,
+   "margin": 3.5,
+   "margin_before": 3.5,
+   "margin_after": 3.5,
+   "delta_flip": [
+    0,
+    4
+   ],
+   "forced": false,
+   "grade": "B"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 9,
+  "covered": 2,
+  "ratio": 0.2222222222222222,
+  "gaps": [
+   {
+    "from": "北京西",
+    "to": "郑州东",
+    "count": 5,
+    "guess": "京广高铁",
+    "guess_hit": 5,
+    "guess_n": 5
+   },
+   {
+    "from": "东莞南",
+    "to": "深圳北",
+    "count": 2,
+    "guess": "京港高铁赣深段",
+    "guess_hit": 2,
+    "guess_n": 2
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "北京西",
+   "to": "郑州东",
+   "count": 5
+  },
+  {
+   "type": "cor",
+   "key": "guangjiu",
+   "from": "广州",
+   "to": "东莞",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jinggang_gs",
+   "from": "东莞南",
+   "to": "深圳北",
+   "count": 2
+  }
+ ],
+ "profile_resid": 0.9355709638551364
+}

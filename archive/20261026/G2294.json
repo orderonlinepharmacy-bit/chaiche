@@ -1,0 +1,178 @@
+{
+ "date": "2026-10-26",
+ "train": "G2294",
+ "corridor": "ganruilong",
+ "target_stops": [
+  {
+   "station_name": "厦门",
+   "arrive_time": "07:05",
+   "start_time": "07:05"
+  },
+  {
+   "station_name": "漳州",
+   "arrive_time": "07:37",
+   "start_time": "07:39"
+  },
+  {
+   "station_name": "龙岩",
+   "arrive_time": "08:22",
+   "start_time": "08:26"
+  },
+  {
+   "station_name": "古田会址",
+   "arrive_time": "08:42",
+   "start_time": "08:44"
+  },
+  {
+   "station_name": "冠豸山南",
+   "arrive_time": "09:01",
+   "start_time": "09:03"
+  },
+  {
+   "station_name": "长汀南",
+   "arrive_time": "09:21",
+   "start_time": "09:23"
+  },
+  {
+   "station_name": "瑞金",
+   "arrive_time": "09:39",
+   "start_time": "09:41"
+  },
+  {
+   "station_name": "会昌北",
+   "arrive_time": "09:55",
+   "start_time": "09:57"
+  },
+  {
+   "station_name": "于都",
+   "arrive_time": "10:14",
+   "start_time": "10:19"
+  },
+  {
+   "station_name": "兴国西",
+   "arrive_time": "10:44",
+   "start_time": "10:46"
+  },
+  {
+   "station_name": "吉安西",
+   "arrive_time": "11:16",
+   "start_time": "11:18"
+  },
+  {
+   "station_name": "峡江",
+   "arrive_time": "11:37",
+   "start_time": "11:42"
+  },
+  {
+   "station_name": "南昌西",
+   "arrive_time": "12:23",
+   "start_time": "12:28"
+  },
+  {
+   "station_name": "德安",
+   "arrive_time": "12:58",
+   "start_time": "13:00"
+  },
+  {
+   "station_name": "庐山",
+   "arrive_time": "13:16",
+   "start_time": "13:18"
+  },
+  {
+   "station_name": "瑞昌西",
+   "arrive_time": "13:30",
+   "start_time": "13:32"
+  },
+  {
+   "station_name": "阳新",
+   "arrive_time": "13:52",
+   "start_time": "13:57"
+  },
+  {
+   "station_name": "白沙铺",
+   "arrive_time": "14:06",
+   "start_time": "14:08"
+  },
+  {
+   "station_name": "黄石北",
+   "arrive_time": "14:21",
+   "start_time": "14:23"
+  },
+  {
+   "station_name": "鄂州",
+   "arrive_time": "14:36",
+   "start_time": "14:39"
+  },
+  {
+   "station_name": "武汉",
+   "arrive_time": "15:02",
+   "start_time": "15:02"
+  }
+ ],
+ "pool_size": 61,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 21,
+  "covered": 7,
+  "ratio": 0.3333333333333333,
+  "gaps": [
+   {
+    "from": "厦门",
+    "to": "漳州",
+    "count": 2,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 2
+   },
+   {
+    "from": "兴国西",
+    "to": "武汉",
+    "count": 12,
+    "guess": null,
+    "guess_hit": 3,
+    "guess_n": 12
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "厦门",
+   "to": "漳州",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "ganruilong",
+   "from": "龙岩",
+   "to": "于都",
+   "count": 7
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "兴国西",
+   "to": "南昌西",
+   "count": 4
+  },
+  {
+   "type": "cor",
+   "key": "jingjiu",
+   "from": "德安",
+   "to": "庐山",
+   "count": 2
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "瑞昌西",
+   "to": "武汉",
+   "count": 6
+  }
+ ],
+ "profile_resid": 1.6324225261130145
+}

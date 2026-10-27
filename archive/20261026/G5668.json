@@ -1,0 +1,136 @@
+{
+ "date": "2026-10-26",
+ "train": "G5668",
+ "corridor": "hukun_hs",
+ "target_stops": [
+  {
+   "station_name": "长沙",
+   "arrive_time": "09:07",
+   "start_time": "09:07"
+  },
+  {
+   "station_name": "宁乡西",
+   "arrive_time": "09:31",
+   "start_time": "09:33"
+  },
+  {
+   "station_name": "益阳南",
+   "arrive_time": "09:46",
+   "start_time": "09:48"
+  },
+  {
+   "station_name": "常德",
+   "arrive_time": "10:13",
+   "start_time": "10:15"
+  },
+  {
+   "station_name": "桃源",
+   "arrive_time": "10:33",
+   "start_time": "10:35"
+  },
+  {
+   "station_name": "牛车河",
+   "arrive_time": "10:52",
+   "start_time": "10:54"
+  },
+  {
+   "station_name": "张家界西",
+   "arrive_time": "11:19",
+   "start_time": "11:30"
+  },
+  {
+   "station_name": "芙蓉镇",
+   "arrive_time": "11:53",
+   "start_time": "11:56"
+  },
+  {
+   "station_name": "古丈西",
+   "arrive_time": "12:06",
+   "start_time": "12:08"
+  },
+  {
+   "station_name": "吉首东",
+   "arrive_time": "12:24",
+   "start_time": "12:26"
+  },
+  {
+   "station_name": "凤凰古城",
+   "arrive_time": "12:36",
+   "start_time": "12:38"
+  },
+  {
+   "station_name": "麻阳西",
+   "arrive_time": "12:49",
+   "start_time": "12:51"
+  },
+  {
+   "station_name": "怀化南",
+   "arrive_time": "13:13",
+   "start_time": "13:22"
+  },
+  {
+   "station_name": "邵阳北",
+   "arrive_time": "14:02",
+   "start_time": "14:04"
+  },
+  {
+   "station_name": "娄底南",
+   "arrive_time": "14:20",
+   "start_time": "14:23"
+  },
+  {
+   "station_name": "湘潭北",
+   "arrive_time": "14:50",
+   "start_time": "14:52"
+  },
+  {
+   "station_name": "长沙南",
+   "arrive_time": "15:05",
+   "start_time": "15:05"
+  }
+ ],
+ "pool_size": 1042,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 17,
+  "covered": 5,
+  "ratio": 0.29411764705882354,
+  "gaps": [
+   {
+    "from": "长沙",
+    "to": "麻阳西",
+    "count": 12,
+    "guess": null,
+    "guess_hit": 6,
+    "guess_n": 12
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "长沙",
+   "to": "牛车河",
+   "count": 6
+  },
+  {
+   "type": "cor",
+   "key": "zhangjihuai_hs",
+   "from": "张家界西",
+   "to": "怀化南",
+   "count": 7
+  },
+  {
+   "type": "cor",
+   "key": "hukun_hs",
+   "from": "邵阳北",
+   "to": "长沙南",
+   "count": 4
+  }
+ ],
+ "profile_resid": 3.075785287323747
+}

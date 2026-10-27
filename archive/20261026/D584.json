@@ -1,0 +1,79 @@
+{
+ "date": "2026-10-26",
+ "train": "D584",
+ "corridor": "nanguang",
+ "target_stops": [
+  {
+   "station_name": "广州南",
+   "arrive_time": "12:07",
+   "start_time": "12:07"
+  },
+  {
+   "station_name": "南宁东",
+   "arrive_time": "14:54",
+   "start_time": "14:54"
+  }
+ ],
+ "pool_size": 388,
+ "hits": [
+  {
+   "idx": 8,
+   "station": "藤县",
+   "code": "D2948",
+   "route": "广州南→柳州",
+   "arr": 813,
+   "dep": 824,
+   "dwell": 11,
+   "pass": 816.5,
+   "margin": 3.5,
+   "margin_before": 3.5,
+   "margin_after": 7.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 7,
+   "station": "梧州南",
+   "code": "D3846",
+   "route": "广州南→昆明南",
+   "arr": 804,
+   "dep": 811,
+   "dwell": 7,
+   "pass": 808.0,
+   "margin": 3.0,
+   "margin_before": 4.0,
+   "margin_after": 3.0,
+   "delta_flip": [
+    0,
+    13
+   ],
+   "forced": true,
+   "grade": "C",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  }
+ ],
+ "weak": [
+  {
+   "idx": 11,
+   "station": "贵港",
+   "code": "D3842",
+   "route": "珠海→昆明南",
+   "arr": 851,
+   "dep": 857,
+   "dwell": 6,
+   "pass": 858.5,
+   "margin": -1.5,
+   "margin_before": 7.5,
+   "margin_after": -1.5,
+   "delta_flip": [
+    0,
+    13
+   ],
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 14:18）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+  }
+ ],
+ "profile_resid": 1.7467236257582144
+}

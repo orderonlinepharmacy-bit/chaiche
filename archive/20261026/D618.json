@@ -1,0 +1,156 @@
+{
+ "date": "2026-10-26",
+ "train": "D618",
+ "corridor": "ningrong",
+ "target_stops": [
+  {
+   "station_name": "武汉",
+   "arrive_time": "08:52",
+   "start_time": "08:52"
+  },
+  {
+   "station_name": "汉口",
+   "arrive_time": "09:14",
+   "start_time": "09:18"
+  },
+  {
+   "station_name": "汉川",
+   "arrive_time": "09:41",
+   "start_time": "09:43"
+  },
+  {
+   "station_name": "天门南",
+   "arrive_time": "09:59",
+   "start_time": "10:01"
+  },
+  {
+   "station_name": "潜江",
+   "arrive_time": "10:21",
+   "start_time": "10:23"
+  },
+  {
+   "station_name": "荆州",
+   "arrive_time": "10:49",
+   "start_time": "10:51"
+  },
+  {
+   "station_name": "枝江北",
+   "arrive_time": "11:09",
+   "start_time": "11:11"
+  },
+  {
+   "station_name": "宜昌东",
+   "arrive_time": "11:31",
+   "start_time": "11:35"
+  },
+  {
+   "station_name": "高坪",
+   "arrive_time": "12:42",
+   "start_time": "12:48"
+  },
+  {
+   "station_name": "恩施",
+   "arrive_time": "13:30",
+   "start_time": "13:35"
+  },
+  {
+   "station_name": "利川",
+   "arrive_time": "14:15",
+   "start_time": "14:21"
+  },
+  {
+   "station_name": "石柱县",
+   "arrive_time": "15:03",
+   "start_time": "15:05"
+  },
+  {
+   "station_name": "丰都",
+   "arrive_time": "15:24",
+   "start_time": "15:26"
+  },
+  {
+   "station_name": "涪陵北",
+   "arrive_time": "15:45",
+   "start_time": "15:47"
+  },
+  {
+   "station_name": "重庆北",
+   "arrive_time": "16:27",
+   "start_time": "16:31"
+  },
+  {
+   "station_name": "合川",
+   "arrive_time": "16:56",
+   "start_time": "17:00"
+  },
+  {
+   "station_name": "潼南",
+   "arrive_time": "17:25",
+   "start_time": "17:27"
+  },
+  {
+   "station_name": "淮口南",
+   "arrive_time": "18:25",
+   "start_time": "18:27"
+  },
+  {
+   "station_name": "成都东",
+   "arrive_time": "18:51",
+   "start_time": "18:51"
+  }
+ ],
+ "pool_size": 541,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [
+  {
+   "idx": 21,
+   "station": "利川",
+   "code": "G1887",
+   "route": "南京南→重庆西",
+   "arr": 855,
+   "dep": 861,
+   "dwell": 6,
+   "pass": 855.7814126063142,
+   "other_arr": 855.7814126063142,
+   "other_dep": 855.7814126063142,
+   "other_dwell": 0.0,
+   "margin": 0.7814126063142339,
+   "grade": "C",
+   "reason": "贴窗口边界 0 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 19,
+  "covered": 18,
+  "ratio": 0.9473684210526315,
+  "gaps": [
+   {
+    "from": "武汉",
+    "to": "武汉",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "武汉",
+   "to": "武汉",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "ningrong",
+   "from": "汉口",
+   "to": "成都东",
+   "count": 18
+  }
+ ],
+ "profile_resid": 3.2130560439477662
+}

@@ -1,0 +1,100 @@
+{
+ "name": "南广高铁",
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（南广线），全线 574 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [
+  [
+   "KOM",
+   "NFZ"
+  ],
+  [
+   "LZZ",
+   "NFZ"
+  ],
+  [
+   "BHZ",
+   "NFZ"
+  ],
+  [
+   "ZHQ",
+   "IZQ"
+  ]
+ ],
+ "stations": [
+  {
+   "name": "南宁",
+   "code": "NNZ",
+   "km": 0.0
+  },
+  {
+   "name": "南宁东",
+   "code": "NFZ",
+   "km": 11.0
+  },
+  {
+   "name": "宾阳",
+   "code": "UKZ",
+   "km": 94.0
+  },
+  {
+   "name": "贵港",
+   "code": "GGZ",
+   "km": 151.0
+  },
+  {
+   "name": "桂平",
+   "code": "GAZ",
+   "km": 209.0
+  },
+  {
+   "name": "平南南",
+   "code": "PAZ",
+   "km": 244.0
+  },
+  {
+   "name": "藤县",
+   "code": "TAZ",
+   "km": 303.0
+  },
+  {
+   "name": "梧州南",
+   "code": "WBZ",
+   "km": 328.0
+  },
+  {
+   "name": "郁南",
+   "code": "YKQ",
+   "km": 359.0
+  },
+  {
+   "name": "南江口",
+   "code": "NDQ",
+   "km": 398.0
+  },
+  {
+   "name": "云浮东",
+   "code": "IXQ",
+   "km": 436.0
+  },
+  {
+   "name": "肇庆东",
+   "code": "FCQ",
+   "km": 498.0
+  },
+  {
+   "name": "三水南",
+   "code": "RNQ",
+   "km": 523.0
+  },
+  {
+   "name": "佛山西",
+   "code": "FOQ",
+   "km": 541.0
+  },
+  {
+   "name": "广州南",
+   "code": "IZQ",
+   "km": 574.0
+  }
+ ]
+}

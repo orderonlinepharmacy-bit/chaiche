@@ -1,0 +1,120 @@
+{
+ "date": "2026-10-26",
+ "train": "Z501",
+ "corridor": "jingguang_pu",
+ "target_stops": [
+  {
+   "station_name": "北京西",
+   "arrive_time": "20:23",
+   "start_time": "20:23"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "22:49",
+   "start_time": "22:56"
+  },
+  {
+   "station_name": "郑州",
+   "arrive_time": "02:24",
+   "start_time": "02:30"
+  },
+  {
+   "station_name": "武昌",
+   "arrive_time": "07:09",
+   "start_time": "07:15"
+  },
+  {
+   "station_name": "长沙",
+   "arrive_time": "10:32",
+   "start_time": "10:38"
+  },
+  {
+   "station_name": "郴州",
+   "arrive_time": "14:03",
+   "start_time": "14:06"
+  },
+  {
+   "station_name": "韶关东",
+   "arrive_time": "15:47",
+   "start_time": "15:50"
+  },
+  {
+   "station_name": "广州白云",
+   "arrive_time": "18:05",
+   "start_time": "18:30"
+  },
+  {
+   "station_name": "茂名",
+   "arrive_time": "22:18",
+   "start_time": "22:32"
+  },
+  {
+   "station_name": "湛江西",
+   "arrive_time": "23:26",
+   "start_time": "00:02"
+  },
+  {
+   "station_name": "海口",
+   "arrive_time": "06:55",
+   "start_time": "07:35"
+  },
+  {
+   "station_name": "东方",
+   "arrive_time": "09:17",
+   "start_time": "09:20"
+  },
+  {
+   "station_name": "乐东",
+   "arrive_time": "10:00",
+   "start_time": "10:03"
+  },
+  {
+   "station_name": "三亚",
+   "arrive_time": "10:50",
+   "start_time": "10:50"
+  }
+ ],
+ "pool_size": 769,
+ "hits": [
+  {
+   "idx": 6,
+   "station": "保定",
+   "code": "D52",
+   "route": "天津→长沙",
+   "arr": 1290,
+   "dep": 1300,
+   "dwell": 10,
+   "pass": 1295.0,
+   "margin": 5.0,
+   "margin_before": 5.0,
+   "margin_after": 5.0,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 25,
+   "station": "岳阳",
+   "code": "Z338",
+   "route": "包头→南宁",
+   "arr": 1986,
+   "dep": 1994,
+   "dwell": 8,
+   "pass": 1991.0,
+   "margin": 3.0,
+   "margin_before": 5.0,
+   "margin_after": 3.0,
+   "delta_flip": [
+    22,
+    26
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "profile_resid": 2.68380555648595
+}

@@ -1,0 +1,84 @@
+{
+ "date": "2026-10-26",
+ "train": "D7615",
+ "corridor": "shenda_hs",
+ "target_stops": [
+  {
+   "station_name": "沈阳",
+   "arrive_time": "10:37",
+   "start_time": "10:37"
+  },
+  {
+   "station_name": "沈阳南",
+   "arrive_time": "10:48",
+   "start_time": "10:50"
+  },
+  {
+   "station_name": "本溪新城",
+   "arrive_time": "11:05",
+   "start_time": "11:07"
+  },
+  {
+   "station_name": "本溪",
+   "arrive_time": "11:20",
+   "start_time": "11:22"
+  },
+  {
+   "station_name": "通远堡西",
+   "arrive_time": "11:42",
+   "start_time": "11:44"
+  },
+  {
+   "station_name": "凤城东",
+   "arrive_time": "11:58",
+   "start_time": "12:00"
+  },
+  {
+   "station_name": "五龙背东",
+   "arrive_time": "12:11",
+   "start_time": "12:13"
+  },
+  {
+   "station_name": "丹东",
+   "arrive_time": "12:23",
+   "start_time": "12:23"
+  }
+ ],
+ "pool_size": 250,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 8,
+  "covered": 2,
+  "ratio": 0.25,
+  "gaps": [
+   {
+    "from": "本溪新城",
+    "to": "丹东",
+    "count": 6,
+    "guess": "沈丹客专",
+    "guess_hit": 6,
+    "guess_n": 6
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "shenda_hs",
+   "from": "沈阳",
+   "to": "沈阳南",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "shendan_kezhuan",
+   "from": "本溪新城",
+   "to": "丹东",
+   "count": 6
+  }
+ ],
+ "profile_resid": 2.2281983455408394
+}

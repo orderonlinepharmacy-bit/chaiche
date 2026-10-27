@@ -1,0 +1,244 @@
+{
+ "date": "2026-10-26",
+ "train": "K2623",
+ "corridor": "jingha_pu",
+ "target_stops": [
+  {
+   "station_name": "大连",
+   "arrive_time": "07:46",
+   "start_time": "07:46"
+  },
+  {
+   "station_name": "金州",
+   "arrive_time": "08:11",
+   "start_time": "08:14"
+  },
+  {
+   "station_name": "普兰店",
+   "arrive_time": "08:47",
+   "start_time": "08:50"
+  },
+  {
+   "station_name": "瓦房店",
+   "arrive_time": "09:11",
+   "start_time": "09:14"
+  },
+  {
+   "station_name": "熊岳城",
+   "arrive_time": "10:05",
+   "start_time": "10:08"
+  },
+  {
+   "station_name": "盖州",
+   "arrive_time": "10:29",
+   "start_time": "10:31"
+  },
+  {
+   "station_name": "大石桥",
+   "arrive_time": "10:59",
+   "start_time": "11:01"
+  },
+  {
+   "station_name": "海城",
+   "arrive_time": "11:25",
+   "start_time": "11:27"
+  },
+  {
+   "station_name": "鞍山",
+   "arrive_time": "11:54",
+   "start_time": "11:57"
+  },
+  {
+   "station_name": "辽阳",
+   "arrive_time": "12:16",
+   "start_time": "12:19"
+  },
+  {
+   "station_name": "苏家屯",
+   "arrive_time": "12:56",
+   "start_time": "12:59"
+  },
+  {
+   "station_name": "沈阳",
+   "arrive_time": "13:17",
+   "start_time": "13:26"
+  },
+  {
+   "station_name": "铁岭",
+   "arrive_time": "14:16",
+   "start_time": "14:19"
+  },
+  {
+   "station_name": "开原",
+   "arrive_time": "14:42",
+   "start_time": "14:45"
+  },
+  {
+   "station_name": "昌图",
+   "arrive_time": "15:08",
+   "start_time": "15:11"
+  },
+  {
+   "station_name": "四平",
+   "arrive_time": "15:51",
+   "start_time": "15:55"
+  },
+  {
+   "station_name": "公主岭",
+   "arrive_time": "16:28",
+   "start_time": "16:31"
+  },
+  {
+   "station_name": "长春",
+   "arrive_time": "17:14",
+   "start_time": "17:24"
+  },
+  {
+   "station_name": "扶余",
+   "arrive_time": "19:04",
+   "start_time": "19:07"
+  },
+  {
+   "station_name": "双城堡",
+   "arrive_time": "19:50",
+   "start_time": "20:01"
+  },
+  {
+   "station_name": "哈尔滨西",
+   "arrive_time": "20:38",
+   "start_time": "20:56"
+  },
+  {
+   "station_name": "大庆东",
+   "arrive_time": "22:32",
+   "start_time": "22:37"
+  },
+  {
+   "station_name": "扎兰屯",
+   "arrive_time": "01:46",
+   "start_time": "01:49"
+  },
+  {
+   "station_name": "牙克石",
+   "arrive_time": "05:16",
+   "start_time": "05:20"
+  },
+  {
+   "station_name": "海拉尔",
+   "arrive_time": "06:40",
+   "start_time": "06:52"
+  },
+  {
+   "station_name": "扎赉诺尔西",
+   "arrive_time": "08:50",
+   "start_time": "09:00"
+  },
+  {
+   "station_name": "满洲里",
+   "arrive_time": "09:25",
+   "start_time": "09:25"
+  }
+ ],
+ "pool_size": 469,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 39,
+   "station": "哈尔滨西",
+   "code": "G125",
+   "route": "北京朝阳→齐齐哈尔南",
+   "arr": 1238,
+   "dep": 1256,
+   "dwell": 18,
+   "pass": 1247,
+   "other_arr": 1247,
+   "other_dep": 1251,
+   "other_dwell": 4,
+   "margin": 5,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 39,
+   "station": "哈尔滨西",
+   "code": "G1278",
+   "route": "武汉→哈尔滨西",
+   "arr": 1238,
+   "dep": 1256,
+   "dwell": 18,
+   "pass": 1241,
+   "other_arr": 1241,
+   "other_dep": 1241,
+   "other_dwell": 0,
+   "margin": 3,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [
+  {
+   "idx": 39,
+   "station": "哈尔滨西",
+   "code": "K1064",
+   "route": "重庆北→哈尔滨西",
+   "arr": 1238,
+   "dep": 1256,
+   "dwell": 18,
+   "pass": 1254,
+   "other_arr": 1254,
+   "other_dep": 1254,
+   "other_dwell": 0,
+   "margin": 2,
+   "grade": "C",
+   "reason": "贴窗口边界 2 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 27,
+  "covered": 9,
+  "ratio": 0.3333333333333333,
+  "gaps": [
+   {
+    "from": "大连",
+    "to": "沈阳",
+    "count": 12,
+    "guess": "沈大线",
+    "guess_hit": 12,
+    "guess_n": 12
+   },
+   {
+    "from": "大庆东",
+    "to": "满洲里",
+    "count": 6,
+    "guess": null,
+    "guess_hit": 0,
+    "guess_n": 6
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "shenda",
+   "from": "大连",
+   "to": "沈阳",
+   "count": 12
+  },
+  {
+   "type": "cor",
+   "key": "jingha_pu",
+   "from": "铁岭",
+   "to": "哈尔滨西",
+   "count": 9
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "大庆东",
+   "to": "满洲里",
+   "count": 6
+  }
+ ],
+ "profile_resid": 11.20156180305753
+}

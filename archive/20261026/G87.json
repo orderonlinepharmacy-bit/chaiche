@@ -1,0 +1,162 @@
+{
+ "date": "2026-10-26",
+ "train": "G87",
+ "corridor": "hefu_hs",
+ "target_stops": [
+  {
+   "station_name": "北京南",
+   "arrive_time": "06:56",
+   "start_time": "06:56"
+  },
+  {
+   "station_name": "天津南",
+   "arrive_time": "07:27",
+   "start_time": "07:29"
+  },
+  {
+   "station_name": "济南西",
+   "arrive_time": "08:27",
+   "start_time": "08:30"
+  },
+  {
+   "station_name": "徐州东",
+   "arrive_time": "09:27",
+   "start_time": "09:29"
+  },
+  {
+   "station_name": "蚌埠南",
+   "arrive_time": "10:03",
+   "start_time": "10:05"
+  },
+  {
+   "station_name": "合肥南",
+   "arrive_time": "10:54",
+   "start_time": "10:59"
+  },
+  {
+   "station_name": "黄山北",
+   "arrive_time": "12:13",
+   "start_time": "12:17"
+  },
+  {
+   "station_name": "婺源",
+   "arrive_time": "12:38",
+   "start_time": "12:40"
+  },
+  {
+   "station_name": "上饶",
+   "arrive_time": "13:04",
+   "start_time": "13:08"
+  },
+  {
+   "station_name": "南平市",
+   "arrive_time": "13:37",
+   "start_time": "13:39"
+  },
+  {
+   "station_name": "延平",
+   "arrive_time": "14:06",
+   "start_time": "14:08"
+  },
+  {
+   "station_name": "福州",
+   "arrive_time": "14:47",
+   "start_time": "14:47"
+  }
+ ],
+ "pool_size": 262,
+ "hits": [
+  {
+   "idx": 15,
+   "station": "德兴",
+   "code": "G1905",
+   "route": "郑州东→福州",
+   "arr": 765,
+   "dep": 770,
+   "dwell": 5,
+   "pass": 769.0,
+   "margin": 1.0,
+   "margin_before": 4.0,
+   "margin_after": 1.0,
+   "delta_flip": [
+    14,
+    16
+   ],
+   "forced": true,
+   "grade": "C",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 10,
+   "station": "旌德",
+   "code": "G3141",
+   "route": "合肥南→深圳北",
+   "arr": 710,
+   "dep": 715,
+   "dwell": 5,
+   "pass": 717.5,
+   "margin": -2.5,
+   "margin_before": 7.5,
+   "margin_after": -2.5,
+   "delta_flip": [
+    3,
+    13
+   ],
+   "forced": true,
+   "grade": "C",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [
+  {
+   "idx": 3,
+   "station": "合肥南",
+   "code": "C3085",
+   "route": "阜阳西→上海南",
+   "arr": 654,
+   "dep": 659,
+   "dwell": 5,
+   "pass": 654.817747320537,
+   "other_arr": 654.817747320537,
+   "other_dep": 654.817747320537,
+   "other_dwell": 0.0,
+   "margin": 0.8177473205370234,
+   "grade": "C",
+   "reason": "贴窗口边界 0 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 12,
+  "covered": 7,
+  "ratio": 0.5833333333333334,
+  "gaps": [
+   {
+    "from": "北京南",
+    "to": "蚌埠南",
+    "count": 5,
+    "guess": "京沪高铁",
+    "guess_hit": 5,
+    "guess_n": 5
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jinghu",
+   "from": "北京南",
+   "to": "蚌埠南",
+   "count": 5
+  },
+  {
+   "type": "cor",
+   "key": "hefu_hs",
+   "from": "合肥南",
+   "to": "福州",
+   "count": 7
+  }
+ ],
+ "profile_resid": 2.277120621109745
+}

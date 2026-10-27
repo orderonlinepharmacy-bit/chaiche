@@ -1,0 +1,201 @@
+{
+ "date": "2026-10-26",
+ "train": "D3058",
+ "corridor": "huning_hs",
+ "target_stops": [
+  {
+   "station_name": "成都东",
+   "arrive_time": "06:10",
+   "start_time": "06:10"
+  },
+  {
+   "station_name": "遂宁",
+   "arrive_time": "07:08",
+   "start_time": "07:13"
+  },
+  {
+   "station_name": "潼南",
+   "arrive_time": "07:40",
+   "start_time": "07:43"
+  },
+  {
+   "station_name": "合川",
+   "arrive_time": "08:06",
+   "start_time": "08:09"
+  },
+  {
+   "station_name": "重庆北",
+   "arrive_time": "08:34",
+   "start_time": "08:38"
+  },
+  {
+   "station_name": "涪陵北",
+   "arrive_time": "09:16",
+   "start_time": "09:18"
+  },
+  {
+   "station_name": "丰都",
+   "arrive_time": "09:37",
+   "start_time": "09:39"
+  },
+  {
+   "station_name": "石柱县",
+   "arrive_time": "09:59",
+   "start_time": "10:01"
+  },
+  {
+   "station_name": "恩施",
+   "arrive_time": "11:13",
+   "start_time": "11:17"
+  },
+  {
+   "station_name": "建始",
+   "arrive_time": "11:40",
+   "start_time": "11:46"
+  },
+  {
+   "station_name": "宜昌东",
+   "arrive_time": "13:15",
+   "start_time": "13:20"
+  },
+  {
+   "station_name": "枝江北",
+   "arrive_time": "13:39",
+   "start_time": "13:48"
+  },
+  {
+   "station_name": "荆州",
+   "arrive_time": "14:06",
+   "start_time": "14:08"
+  },
+  {
+   "station_name": "潜江",
+   "arrive_time": "14:33",
+   "start_time": "14:35"
+  },
+  {
+   "station_name": "汉口",
+   "arrive_time": "15:27",
+   "start_time": "15:34"
+  },
+  {
+   "station_name": "麻城北",
+   "arrive_time": "16:13",
+   "start_time": "16:15"
+  },
+  {
+   "station_name": "金寨",
+   "arrive_time": "16:47",
+   "start_time": "17:00"
+  },
+  {
+   "station_name": "六安",
+   "arrive_time": "17:17",
+   "start_time": "17:19"
+  },
+  {
+   "station_name": "合肥南",
+   "arrive_time": "17:44",
+   "start_time": "17:50"
+  },
+  {
+   "station_name": "全椒",
+   "arrive_time": "18:25",
+   "start_time": "18:32"
+  },
+  {
+   "station_name": "南京南",
+   "arrive_time": "18:53",
+   "start_time": "18:57"
+  },
+  {
+   "station_name": "镇江",
+   "arrive_time": "19:25",
+   "start_time": "19:29"
+  },
+  {
+   "station_name": "丹阳",
+   "arrive_time": "19:42",
+   "start_time": "19:48"
+  },
+  {
+   "station_name": "常州",
+   "arrive_time": "20:03",
+   "start_time": "20:05"
+  },
+  {
+   "station_name": "无锡",
+   "arrive_time": "20:21",
+   "start_time": "20:23"
+  },
+  {
+   "station_name": "苏州",
+   "arrive_time": "20:39",
+   "start_time": "20:41"
+  },
+  {
+   "station_name": "昆山南",
+   "arrive_time": "20:53",
+   "start_time": "20:56"
+  },
+  {
+   "station_name": "上海",
+   "arrive_time": "21:19",
+   "start_time": "21:19"
+  }
+ ],
+ "pool_size": 441,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [
+  {
+   "idx": 5,
+   "station": "丹阳",
+   "code": "K1505",
+   "route": "周口→上海",
+   "arr": 1182,
+   "dep": 1188,
+   "dwell": 6,
+   "pass": 1182.0725479178764,
+   "other_arr": 1182.0725479178764,
+   "other_dep": 1182.0725479178764,
+   "other_dwell": 0.0,
+   "margin": 0.0725479178763635,
+   "grade": "C",
+   "reason": "贴窗口边界 0 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 28,
+  "covered": 7,
+  "ratio": 0.25,
+  "gaps": [
+   {
+    "from": "成都东",
+    "to": "南京南",
+    "count": 21,
+    "guess": "宁蓉线",
+    "guess_hit": 21,
+    "guess_n": 21
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "ningrong",
+   "from": "成都东",
+   "to": "南京南",
+   "count": 21
+  },
+  {
+   "type": "cor",
+   "key": "huning_hs",
+   "from": "镇江",
+   "to": "上海",
+   "count": 7
+  }
+ ],
+ "profile_resid": 1.2836405619706426
+}

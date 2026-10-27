@@ -1,0 +1,172 @@
+{
+ "date": "2026-10-26",
+ "train": "G3135",
+ "corridor": "hangzhou_shenzhen",
+ "target_stops": [
+  {
+   "station_name": "太原南",
+   "arrive_time": "11:10",
+   "start_time": "11:10"
+  },
+  {
+   "station_name": "太谷东",
+   "arrive_time": "11:32",
+   "start_time": "11:34"
+  },
+  {
+   "station_name": "武乡",
+   "arrive_time": "11:59",
+   "start_time": "12:01"
+  },
+  {
+   "station_name": "长治东",
+   "arrive_time": "12:29",
+   "start_time": "12:31"
+  },
+  {
+   "station_name": "高平东",
+   "arrive_time": "12:53",
+   "start_time": "12:55"
+  },
+  {
+   "station_name": "晋城东",
+   "arrive_time": "13:06",
+   "start_time": "13:08"
+  },
+  {
+   "station_name": "焦作西",
+   "arrive_time": "13:24",
+   "start_time": "13:26"
+  },
+  {
+   "station_name": "郑州",
+   "arrive_time": "14:06",
+   "start_time": "14:11"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "14:28",
+   "start_time": "14:31"
+  },
+  {
+   "station_name": "商丘",
+   "arrive_time": "15:20",
+   "start_time": "15:22"
+  },
+  {
+   "station_name": "阜阳西",
+   "arrive_time": "16:08",
+   "start_time": "16:10"
+  },
+  {
+   "station_name": "淮南南",
+   "arrive_time": "16:43",
+   "start_time": "16:53"
+  },
+  {
+   "station_name": "合肥南",
+   "arrive_time": "17:32",
+   "start_time": "17:34"
+  },
+  {
+   "station_name": "芜湖",
+   "arrive_time": "18:11",
+   "start_time": "18:13"
+  },
+  {
+   "station_name": "杭州东",
+   "arrive_time": "19:26",
+   "start_time": "19:30"
+  },
+  {
+   "station_name": "绍兴东",
+   "arrive_time": "19:55",
+   "start_time": "19:57"
+  },
+  {
+   "station_name": "余姚北",
+   "arrive_time": "20:09",
+   "start_time": "20:11"
+  },
+  {
+   "station_name": "宁波",
+   "arrive_time": "20:31",
+   "start_time": "20:31"
+  }
+ ],
+ "pool_size": 891,
+ "hits": [
+  {
+   "idx": 2,
+   "station": "绍兴北",
+   "code": "G7499",
+   "route": "界首南→温州南",
+   "arr": 1183,
+   "dep": 1189,
+   "dwell": 6,
+   "pass": 1186.0,
+   "margin": 3.0,
+   "margin_before": 3.0,
+   "margin_after": 3.0,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 18,
+  "covered": 4,
+  "ratio": 0.2222222222222222,
+  "gaps": [
+   {
+    "from": "太原南",
+    "to": "芜湖",
+    "count": 14,
+    "guess": null,
+    "guess_hit": 3,
+    "guess_n": 14
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "太原南",
+   "to": "郑州",
+   "count": 8
+  },
+  {
+   "type": "cor",
+   "key": "xulan_hs",
+   "from": "郑州东",
+   "to": "商丘",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jinggang_sh",
+   "from": "阜阳西",
+   "to": "淮南南",
+   "count": 2
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "合肥南",
+   "to": "芜湖",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "hangzhou_shenzhen",
+   "from": "杭州东",
+   "to": "宁波",
+   "count": 4
+  }
+ ],
+ "profile_resid": 2.588804119286447
+}

@@ -1,0 +1,123 @@
+{
+ "date": "2026-10-26",
+ "train": "G550",
+ "corridor": "jinghu",
+ "target_stops": [
+  {
+   "station_name": "上海虹桥",
+   "arrive_time": "07:22",
+   "start_time": "07:22"
+  },
+  {
+   "station_name": "苏州北",
+   "arrive_time": "07:45",
+   "start_time": "07:47"
+  },
+  {
+   "station_name": "常州北",
+   "arrive_time": "08:09",
+   "start_time": "08:11"
+  },
+  {
+   "station_name": "镇江南",
+   "arrive_time": "08:29",
+   "start_time": "08:31"
+  },
+  {
+   "station_name": "南京南",
+   "arrive_time": "08:50",
+   "start_time": "08:52"
+  },
+  {
+   "station_name": "蚌埠南",
+   "arrive_time": "09:31",
+   "start_time": "09:40"
+  },
+  {
+   "station_name": "宿州东",
+   "arrive_time": "10:02",
+   "start_time": "10:06"
+  },
+  {
+   "station_name": "枣庄",
+   "arrive_time": "10:38",
+   "start_time": "10:40"
+  },
+  {
+   "station_name": "泰安",
+   "arrive_time": "11:18",
+   "start_time": "11:20"
+  },
+  {
+   "station_name": "济南西",
+   "arrive_time": "11:38",
+   "start_time": "11:40"
+  },
+  {
+   "station_name": "天津南",
+   "arrive_time": "12:44",
+   "start_time": "12:46"
+  },
+  {
+   "station_name": "北京南",
+   "arrive_time": "13:21",
+   "start_time": "13:21"
+  }
+ ],
+ "pool_size": 797,
+ "hits": [],
+ "weak": [
+  {
+   "idx": 12,
+   "station": "徐州东",
+   "code": "G1974",
+   "route": "上海虹桥→重庆西",
+   "arr": 618,
+   "dep": 621,
+   "dwell": 3,
+   "pass": 622.5,
+   "margin": -1.5,
+   "margin_before": 4.5,
+   "margin_after": -1.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 10:22）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+  }
+ ],
+ "taken": [
+  {
+   "idx": 10,
+   "station": "蚌埠南",
+   "code": "G8",
+   "route": "上海虹桥→北京南",
+   "arr": 571,
+   "dep": 580,
+   "dwell": 9,
+   "pass": 574.2889664330758,
+   "other_arr": 574.2889664330758,
+   "other_dep": 574.2889664330758,
+   "other_dwell": 0.0,
+   "margin": 3.288966433075757,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [],
+ "coverage": {
+  "total": 12,
+  "covered": 12,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jinghu",
+   "from": "上海虹桥",
+   "to": "北京南",
+   "count": 12
+  }
+ ],
+ "profile_resid": 3.3390093227501634
+}

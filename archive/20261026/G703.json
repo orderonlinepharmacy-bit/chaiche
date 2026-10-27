@@ -1,0 +1,141 @@
+{
+ "date": "2026-10-26",
+ "train": "G703",
+ "corridor": "jingha",
+ "target_stops": [
+  {
+   "station_name": "大连北",
+   "arrive_time": "06:55",
+   "start_time": "06:55"
+  },
+  {
+   "station_name": "鞍山西",
+   "arrive_time": "07:57",
+   "start_time": "07:59"
+  },
+  {
+   "station_name": "沈阳",
+   "arrive_time": "08:27",
+   "start_time": "08:31"
+  },
+  {
+   "station_name": "长春西",
+   "arrive_time": "09:39",
+   "start_time": "09:42"
+  },
+  {
+   "station_name": "哈尔滨西",
+   "arrive_time": "10:39",
+   "start_time": "10:43"
+  },
+  {
+   "station_name": "尚志南",
+   "arrive_time": "11:37",
+   "start_time": "11:39"
+  },
+  {
+   "station_name": "牡丹江",
+   "arrive_time": "12:25",
+   "start_time": "12:30"
+  },
+  {
+   "station_name": "鸡西西",
+   "arrive_time": "13:12",
+   "start_time": "13:15"
+  },
+  {
+   "station_name": "七台河西",
+   "arrive_time": "13:34",
+   "start_time": "13:34"
+  }
+ ],
+ "pool_size": 359,
+ "hits": [
+  {
+   "idx": 22,
+   "station": "开原西",
+   "code": "G8001",
+   "route": "大连北→长春",
+   "arr": 535,
+   "dep": 541,
+   "dwell": 6,
+   "pass": 538.5,
+   "margin": 2.5,
+   "margin_before": 3.5,
+   "margin_after": 2.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B"
+  },
+  {
+   "idx": 28,
+   "station": "扶余北",
+   "code": "G3660",
+   "route": "通辽→佳木斯",
+   "arr": 611,
+   "dep": 617,
+   "dwell": 6,
+   "pass": 614.0,
+   "margin": 3.0,
+   "margin_before": 3.0,
+   "margin_after": 3.0,
+   "delta_flip": [
+    26,
+    30
+   ],
+   "forced": true,
+   "grade": "C",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 9,
+  "covered": 3,
+  "ratio": 0.3333333333333333,
+  "gaps": [
+   {
+    "from": "大连北",
+    "to": "鞍山西",
+    "count": 2,
+    "guess": "沈大高速线",
+    "guess_hit": 2,
+    "guess_n": 2
+   },
+   {
+    "from": "尚志南",
+    "to": "七台河西",
+    "count": 4,
+    "guess": null,
+    "guess_hit": 0,
+    "guess_n": 4
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "shenda_hs",
+   "from": "大连北",
+   "to": "沈阳",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "jingha",
+   "from": "长春西",
+   "to": "哈尔滨西",
+   "count": 2
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "尚志南",
+   "to": "七台河西",
+   "count": 4
+  }
+ ],
+ "profile_resid": 3.8104018823376578
+}

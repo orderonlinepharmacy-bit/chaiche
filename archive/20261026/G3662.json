@@ -1,0 +1,69 @@
+{
+ "date": "2026-10-26",
+ "train": "G3662",
+ "corridor": "jingha",
+ "target_stops": [
+  {
+   "station_name": "赤峰",
+   "arrive_time": "06:49",
+   "start_time": "06:49"
+  },
+  {
+   "station_name": "建平",
+   "arrive_time": "07:29",
+   "start_time": "07:31"
+  },
+  {
+   "station_name": "承德南",
+   "arrive_time": "08:18",
+   "start_time": "08:20"
+  },
+  {
+   "station_name": "顺义西",
+   "arrive_time": "09:00",
+   "start_time": "09:02"
+  },
+  {
+   "station_name": "北京朝阳",
+   "arrive_time": "09:19",
+   "start_time": "09:19"
+  }
+ ],
+ "pool_size": 359,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 5,
+  "covered": 3,
+  "ratio": 0.6,
+  "gaps": [
+   {
+    "from": "赤峰",
+    "to": "建平",
+    "count": 2,
+    "guess": "喀赤客专",
+    "guess_hit": 2,
+    "guess_n": 2
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "kachi_kezhuan",
+   "from": "赤峰",
+   "to": "建平",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jingha",
+   "from": "承德南",
+   "to": "北京朝阳",
+   "count": 3
+  }
+ ],
+ "profile_resid": 3.5755503236062722
+}

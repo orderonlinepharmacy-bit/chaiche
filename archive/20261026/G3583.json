@@ -1,0 +1,126 @@
+{
+ "date": "2026-10-26",
+ "train": "G3583",
+ "corridor": "yugui",
+ "target_stops": [
+  {
+   "station_name": "成都东",
+   "arrive_time": "13:55",
+   "start_time": "13:55"
+  },
+  {
+   "station_name": "重庆西",
+   "arrive_time": "15:11",
+   "start_time": "15:17"
+  },
+  {
+   "station_name": "贵阳北",
+   "arrive_time": "17:17",
+   "start_time": "17:27"
+  },
+  {
+   "station_name": "贵阳",
+   "arrive_time": "17:38",
+   "start_time": "17:40"
+  },
+  {
+   "station_name": "都匀东",
+   "arrive_time": "18:16",
+   "start_time": "18:18"
+  },
+  {
+   "station_name": "南宁东",
+   "arrive_time": "19:50",
+   "start_time": "19:50"
+  }
+ ],
+ "pool_size": 237,
+ "hits": [
+  {
+   "idx": 2,
+   "station": "綦江东",
+   "code": "G3359",
+   "route": "延安→贵阳北",
+   "arr": 931,
+   "dep": 944,
+   "dwell": 13,
+   "pass": 940.5,
+   "margin": 3.5,
+   "margin_before": 9.5,
+   "margin_after": 3.5,
+   "delta_flip": [
+    0,
+    10
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 7,
+   "station": "遵义",
+   "code": "G2249",
+   "route": "巫山→广州南",
+   "arr": 989,
+   "dep": 995,
+   "dwell": 6,
+   "pass": 993.0,
+   "margin": 2.0,
+   "margin_before": 4.0,
+   "margin_after": 2.0,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 6,
+  "covered": 3,
+  "ratio": 0.5,
+  "gaps": [
+   {
+    "from": "成都东",
+    "to": "成都东",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   },
+   {
+    "from": "都匀东",
+    "to": "南宁东",
+    "count": 2,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 2
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "成都东",
+   "to": "成都东",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "yugui",
+   "from": "重庆西",
+   "to": "贵阳",
+   "count": 3
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "都匀东",
+   "to": "南宁东",
+   "count": 2
+  }
+ ],
+ "profile_resid": 2.035850360261122
+}

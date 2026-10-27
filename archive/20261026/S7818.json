@@ -1,0 +1,118 @@
+{
+ "date": "2026-10-26",
+ "train": "S7818",
+ "corridor": "changzhu",
+ "target_stops": [
+  {
+   "station_name": "株洲南",
+   "arrive_time": "18:08",
+   "start_time": "18:08"
+  },
+  {
+   "station_name": "株洲",
+   "arrive_time": "18:14",
+   "start_time": "18:16"
+  },
+  {
+   "station_name": "大丰",
+   "arrive_time": "18:21",
+   "start_time": "18:22"
+  },
+  {
+   "station_name": "田心东",
+   "arrive_time": "18:25",
+   "start_time": "18:27"
+  },
+  {
+   "station_name": "暮云",
+   "arrive_time": "18:37",
+   "start_time": "18:39"
+  },
+  {
+   "station_name": "芙蓉南",
+   "arrive_time": "18:44",
+   "start_time": "18:45"
+  },
+  {
+   "station_name": "先锋",
+   "arrive_time": "18:49",
+   "start_time": "18:51"
+  },
+  {
+   "station_name": "洞井",
+   "arrive_time": "18:55",
+   "start_time": "18:57"
+  },
+  {
+   "station_name": "湘府路",
+   "arrive_time": "19:00",
+   "start_time": "19:01"
+  },
+  {
+   "station_name": "香樟路",
+   "arrive_time": "19:05",
+   "start_time": "19:06"
+  },
+  {
+   "station_name": "树木岭",
+   "arrive_time": "19:09",
+   "start_time": "19:11"
+  },
+  {
+   "station_name": "长沙",
+   "arrive_time": "19:16",
+   "start_time": "19:19"
+  },
+  {
+   "station_name": "开福寺",
+   "arrive_time": "19:24",
+   "start_time": "19:25"
+  },
+  {
+   "station_name": "观沙岭",
+   "arrive_time": "19:29",
+   "start_time": "19:31"
+  },
+  {
+   "station_name": "八方山",
+   "arrive_time": "19:33",
+   "start_time": "19:35"
+  },
+  {
+   "station_name": "谷山",
+   "arrive_time": "19:38",
+   "start_time": "19:39"
+  },
+  {
+   "station_name": "尖山",
+   "arrive_time": "19:42",
+   "start_time": "19:44"
+  },
+  {
+   "station_name": "麓谷",
+   "arrive_time": "19:47",
+   "start_time": "19:47"
+  }
+ ],
+ "pool_size": 251,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 18,
+  "covered": 18,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "changzhu",
+   "from": "株洲南",
+   "to": "麓谷",
+   "count": 18
+  }
+ ],
+ "profile_resid": 0.6908930048537769
+}

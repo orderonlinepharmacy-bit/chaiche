@@ -1,0 +1,24 @@
+# ── 派生的数据与产物（可由 GTFS 离线重建，勿入版本库）──────────────
+# 车次池：75 个 json / 18 MB，逐日累积；warm 可用 GTFS 重建（0 网络请求）
+/cache/
+# 网页数据包：build_site.py / build_rank.js 生成，77 个文件 / 4.3 MB
+/site/data/
+
+# ── 本地安全备份（P02 覆盖 site/data 前的快照，只在本机，不入库）────
+/.backup/
+
+# ── 大体积原始包（58.2 MB），按 data/gtfs/version.json 的 tag 可重新获取
+/data/gtfs/output_gtfs.zip
+# 与 lines.json 同尺寸的冗余备份
+/data/gtfs/lines.json.bak
+
+# ── 工具与系统 ─────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ── 任务目录内的临时中间产物（报告与计划本体要提交）────────────
+/workbuddy-tasks/*/tmp/

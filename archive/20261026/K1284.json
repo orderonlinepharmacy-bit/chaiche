@@ -1,0 +1,223 @@
+{
+ "date": "2026-10-26",
+ "train": "K1284",
+ "corridor": "jingjiu",
+ "target_stops": [
+  {
+   "station_name": "济南",
+   "arrive_time": "10:21",
+   "start_time": "10:21"
+  },
+  {
+   "station_name": "茌平",
+   "arrive_time": "11:36",
+   "start_time": "11:39"
+  },
+  {
+   "station_name": "聊城",
+   "arrive_time": "12:07",
+   "start_time": "12:13"
+  },
+  {
+   "station_name": "台前",
+   "arrive_time": "12:48",
+   "start_time": "12:52"
+  },
+  {
+   "station_name": "梁山",
+   "arrive_time": "13:06",
+   "start_time": "13:09"
+  },
+  {
+   "station_name": "郓城",
+   "arrive_time": "13:25",
+   "start_time": "13:28"
+  },
+  {
+   "station_name": "菏泽",
+   "arrive_time": "14:03",
+   "start_time": "14:15"
+  },
+  {
+   "station_name": "定陶",
+   "arrive_time": "14:33",
+   "start_time": "14:35"
+  },
+  {
+   "station_name": "曹县",
+   "arrive_time": "14:59",
+   "start_time": "15:01"
+  },
+  {
+   "station_name": "商丘南",
+   "arrive_time": "15:38",
+   "start_time": "15:42"
+  },
+  {
+   "station_name": "亳州",
+   "arrive_time": "16:23",
+   "start_time": "16:26"
+  },
+  {
+   "station_name": "阜阳",
+   "arrive_time": "17:36",
+   "start_time": "17:57"
+  },
+  {
+   "station_name": "淮滨",
+   "arrive_time": "18:46",
+   "start_time": "18:49"
+  },
+  {
+   "station_name": "潢川",
+   "arrive_time": "19:27",
+   "start_time": "19:30"
+  },
+  {
+   "station_name": "光山",
+   "arrive_time": "19:45",
+   "start_time": "19:48"
+  },
+  {
+   "station_name": "新县",
+   "arrive_time": "20:13",
+   "start_time": "20:16"
+  },
+  {
+   "station_name": "麻城",
+   "arrive_time": "20:57",
+   "start_time": "21:05"
+  },
+  {
+   "station_name": "黄州",
+   "arrive_time": "21:45",
+   "start_time": "21:48"
+  },
+  {
+   "station_name": "蕲春",
+   "arrive_time": "22:32",
+   "start_time": "22:35"
+  },
+  {
+   "station_name": "武穴",
+   "arrive_time": "23:05",
+   "start_time": "23:08"
+  },
+  {
+   "station_name": "九江",
+   "arrive_time": "23:45",
+   "start_time": "23:49"
+  },
+  {
+   "station_name": "南昌",
+   "arrive_time": "01:08",
+   "start_time": "01:29"
+  },
+  {
+   "station_name": "吉安",
+   "arrive_time": "03:46",
+   "start_time": "03:54"
+  },
+  {
+   "station_name": "赣州",
+   "arrive_time": "05:56",
+   "start_time": "06:02"
+  },
+  {
+   "station_name": "龙川",
+   "arrive_time": "09:28",
+   "start_time": "09:31"
+  },
+  {
+   "station_name": "河源",
+   "arrive_time": "10:26",
+   "start_time": "10:29"
+  },
+  {
+   "station_name": "惠州",
+   "arrive_time": "11:20",
+   "start_time": "11:25"
+  },
+  {
+   "station_name": "东莞东",
+   "arrive_time": "12:09",
+   "start_time": "12:15"
+  },
+  {
+   "station_name": "深圳东",
+   "arrive_time": "13:20",
+   "start_time": "13:20"
+  }
+ ],
+ "pool_size": 473,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 23,
+   "station": "菏泽",
+   "code": "Z601",
+   "route": "北京→菏泽",
+   "arr": 843,
+   "dep": 855,
+   "dwell": 12,
+   "pass": 850,
+   "other_arr": 850,
+   "other_dep": 850,
+   "other_dwell": 0,
+   "margin": 5,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [
+  {
+   "idx": 23,
+   "station": "菏泽",
+   "code": "G335",
+   "route": "北京西→南昌西",
+   "arr": 843,
+   "dep": 855,
+   "dwell": 12,
+   "pass": 844.5174302798093,
+   "other_arr": 844.5174302798093,
+   "other_dep": 844.5174302798093,
+   "other_dwell": 0.0,
+   "margin": 1.5174302798093322,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 29,
+  "covered": 27,
+  "ratio": 0.9310344827586207,
+  "gaps": [
+   {
+    "from": "济南",
+    "to": "茌平",
+    "count": 2,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 2
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "济南",
+   "to": "茌平",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jingjiu",
+   "from": "聊城",
+   "to": "深圳东",
+   "count": 27
+  }
+ ],
+ "profile_resid": 12.129056611521378
+}

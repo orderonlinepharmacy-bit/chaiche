@@ -1,0 +1,252 @@
+{
+ "date": "2026-10-26",
+ "train": "G1043",
+ "corridor": "jingguang_hs",
+ "target_stops": [
+  {
+   "station_name": "北京西",
+   "arrive_time": "10:15",
+   "start_time": "10:15"
+  },
+  {
+   "station_name": "保定东",
+   "arrive_time": "10:56",
+   "start_time": "10:58"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "11:33",
+   "start_time": "11:40"
+  },
+  {
+   "station_name": "邢台东",
+   "arrive_time": "12:08",
+   "start_time": "12:10"
+  },
+  {
+   "station_name": "邯郸东",
+   "arrive_time": "12:26",
+   "start_time": "12:30"
+  },
+  {
+   "station_name": "鹤壁东",
+   "arrive_time": "12:57",
+   "start_time": "13:09"
+  },
+  {
+   "station_name": "新乡东",
+   "arrive_time": "13:25",
+   "start_time": "13:28"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "13:48",
+   "start_time": "13:57"
+  },
+  {
+   "station_name": "信阳东",
+   "arrive_time": "15:05",
+   "start_time": "15:07"
+  },
+  {
+   "station_name": "孝感北",
+   "arrive_time": "15:25",
+   "start_time": "15:42"
+  },
+  {
+   "station_name": "武汉",
+   "arrive_time": "16:15",
+   "start_time": "16:23"
+  },
+  {
+   "station_name": "咸宁北",
+   "arrive_time": "16:47",
+   "start_time": "16:49"
+  },
+  {
+   "station_name": "岳阳东",
+   "arrive_time": "17:20",
+   "start_time": "17:25"
+  },
+  {
+   "station_name": "汨罗东",
+   "arrive_time": "17:45",
+   "start_time": "17:50"
+  },
+  {
+   "station_name": "长沙南",
+   "arrive_time": "18:10",
+   "start_time": "18:16"
+  },
+  {
+   "station_name": "衡山西",
+   "arrive_time": "18:45",
+   "start_time": "18:46"
+  },
+  {
+   "station_name": "衡阳东",
+   "arrive_time": "19:00",
+   "start_time": "19:02"
+  },
+  {
+   "station_name": "乐昌东",
+   "arrive_time": "19:51",
+   "start_time": "19:53"
+  },
+  {
+   "station_name": "广州南",
+   "arrive_time": "20:55",
+   "start_time": "20:58"
+  },
+  {
+   "station_name": "中山",
+   "arrive_time": "21:27",
+   "start_time": "21:29"
+  },
+  {
+   "station_name": "珠海",
+   "arrive_time": "21:54",
+   "start_time": "21:54"
+  }
+ ],
+ "pool_size": 805,
+ "hits": [
+  {
+   "idx": 16,
+   "station": "漯河西",
+   "code": "G2080",
+   "route": "青岛北→广州南",
+   "arr": 865,
+   "dep": 870,
+   "dwell": 5,
+   "pass": 868.5,
+   "margin": 1.5,
+   "margin_before": 3.5,
+   "margin_after": 1.5,
+   "delta_flip": [
+    14,
+    19
+   ],
+   "forced": true,
+   "grade": "C",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  }
+ ],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 12,
+   "station": "鹤壁东",
+   "code": "G319",
+   "route": "北京西→贵阳北",
+   "arr": 777,
+   "dep": 789,
+   "dwell": 12,
+   "pass": 781.4887280793766,
+   "other_arr": 781.4887280793766,
+   "other_dep": 781.4887280793766,
+   "other_dwell": 0.0,
+   "margin": 4.488728079376642,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 20,
+   "station": "孝感北",
+   "code": "G335",
+   "route": "北京西→南昌西",
+   "arr": 925,
+   "dep": 942,
+   "dwell": 17,
+   "pass": 933.1582596182081,
+   "other_arr": 933.1582596182081,
+   "other_dep": 933.1582596182081,
+   "other_dwell": 0.0,
+   "margin": 8.158259618208149,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 20,
+   "station": "孝感北",
+   "code": "G341",
+   "route": "北京西→武汉",
+   "arr": 925,
+   "dep": 942,
+   "dwell": 17,
+   "pass": 937.9234021947481,
+   "other_arr": 937.9234021947481,
+   "other_dep": 937.9234021947481,
+   "other_dwell": 0.0,
+   "margin": 4.076597805251936,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [
+  {
+   "idx": 12,
+   "station": "鹤壁东",
+   "code": "G311",
+   "route": "北京西→南宁东",
+   "arr": 777,
+   "dep": 789,
+   "dwell": 12,
+   "pass": 786.0297744451036,
+   "other_arr": 786.0297744451036,
+   "other_dep": 786.0297744451036,
+   "other_dwell": 0.0,
+   "margin": 2.9702255548963876,
+   "grade": "C",
+   "reason": "贴窗口边界 2 分，可能越行"
+  },
+  {
+   "idx": 24,
+   "station": "岳阳东",
+   "code": "G844",
+   "route": "西安北→深圳北",
+   "arr": 1040,
+   "dep": 1045,
+   "dwell": 5,
+   "pass": 1040.0890521808349,
+   "other_arr": 1040.0890521808349,
+   "other_dep": 1040.0890521808349,
+   "other_dwell": 0.0,
+   "margin": 0.08905218083486943,
+   "grade": "C",
+   "reason": "贴窗口边界 0 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 21,
+  "covered": 19,
+  "ratio": 0.9047619047619048,
+  "gaps": [
+   {
+    "from": "中山",
+    "to": "珠海",
+    "count": 2,
+    "guess": null,
+    "guess_hit": 0,
+    "guess_n": 2
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "北京西",
+   "to": "广州南",
+   "count": 19
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "中山",
+   "to": "珠海",
+   "count": 2
+  }
+ ],
+ "profile_resid": 3.168800399727033
+}

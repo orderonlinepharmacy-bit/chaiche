@@ -1,0 +1,221 @@
+{
+ "date": "2026-10-26",
+ "train": "G323",
+ "corridor": "jingguang_hs",
+ "target_stops": [
+  {
+   "station_name": "北京西",
+   "arrive_time": "15:00",
+   "start_time": "15:00"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "16:00",
+   "start_time": "16:02"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "17:20",
+   "start_time": "17:23"
+  },
+  {
+   "station_name": "西安北",
+   "arrive_time": "19:12",
+   "start_time": "19:17"
+  },
+  {
+   "station_name": "绵阳",
+   "arrive_time": "21:48",
+   "start_time": "21:50"
+  },
+  {
+   "station_name": "成都东",
+   "arrive_time": "22:28",
+   "start_time": "22:28"
+  }
+ ],
+ "pool_size": 805,
+ "hits": [
+  {
+   "idx": 12,
+   "station": "鹤壁东",
+   "code": "G7913",
+   "route": "安阳东→南阳东",
+   "arr": 1009,
+   "dep": 1030,
+   "dwell": 21,
+   "pass": 1013.5,
+   "margin": 4.5,
+   "margin_before": 4.5,
+   "margin_after": 16.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 13,
+   "station": "新乡东",
+   "code": "G673",
+   "route": "北京西→宝鸡南",
+   "arr": 1014,
+   "dep": 1034,
+   "dwell": 20,
+   "pass": 1026.0,
+   "margin": 8.0,
+   "margin_before": 12.0,
+   "margin_after": 8.0,
+   "delta_flip": [
+    7,
+    14
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 3,
+   "station": "高碑店东",
+   "code": "G503",
+   "route": "北京西→株洲西",
+   "arr": 915,
+   "dep": 934,
+   "dwell": 19,
+   "pass": 922.0,
+   "margin": 7.0,
+   "margin_before": 7.0,
+   "margin_after": 12.0,
+   "delta_flip": [
+    0,
+    7
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 13,
+   "station": "新乡东",
+   "code": "G1515",
+   "route": "北京西→宜昌北",
+   "arr": 1019,
+   "dep": 1038,
+   "dwell": 19,
+   "pass": 1026.0,
+   "margin": 7.0,
+   "margin_before": 7.0,
+   "margin_after": 12.0,
+   "delta_flip": [
+    7,
+    14
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 11,
+   "station": "安阳东",
+   "code": "G3492",
+   "route": "哈尔滨西→襄阳东",
+   "arr": 1001,
+   "dep": 1017,
+   "dwell": 16,
+   "pass": 1005.5,
+   "margin": 4.5,
+   "margin_before": 4.5,
+   "margin_after": 11.5,
+   "delta_flip": [
+    7,
+    14
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 4,
+   "station": "保定东",
+   "code": "G1292",
+   "route": "长春西→长沙南",
+   "arr": 929,
+   "dep": 947,
+   "dwell": 18,
+   "pass": 931.5,
+   "margin": 2.5,
+   "margin_before": 2.5,
+   "margin_after": 15.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B"
+  },
+  {
+   "idx": 6,
+   "station": "正定机场",
+   "code": "G1218",
+   "route": "沈阳→长沙南",
+   "arr": 947,
+   "dep": 963,
+   "dwell": 16,
+   "pass": 949.0542718907753,
+   "margin": 2.0542718907753397,
+   "margin_before": 2.0542718907753397,
+   "margin_after": 13.94572810922466,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B"
+  }
+ ],
+ "weak": [
+  {
+   "idx": 13,
+   "station": "新乡东",
+   "code": "G6683",
+   "route": "濮阳东→沈丘北",
+   "arr": 1026,
+   "dep": 1029,
+   "dwell": 3,
+   "pass": 1026.0,
+   "margin": -0.0,
+   "margin_before": 0.0,
+   "margin_after": 3.0,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 17:06）距停站窗口 0 分，可能越行但超出本走廊当前精度"
+  }
+ ],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 6,
+  "covered": 3,
+  "ratio": 0.5,
+  "gaps": [
+   {
+    "from": "西安北",
+    "to": "成都东",
+    "count": 3,
+    "guess": "西成客专线",
+    "guess_hit": 3,
+    "guess_n": 3
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "北京西",
+   "to": "郑州东",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "xicheng",
+   "from": "西安北",
+   "to": "成都东",
+   "count": 3
+  }
+ ],
+ "profile_resid": 3.168800399727033
+}

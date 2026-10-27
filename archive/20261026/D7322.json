@@ -1,0 +1,207 @@
+{
+ "date": "2026-10-26",
+ "train": "D7322",
+ "corridor": "hangzhou_shenzhen",
+ "target_stops": [
+  {
+   "station_name": "汕头",
+   "arrive_time": "07:59",
+   "start_time": "07:59"
+  },
+  {
+   "station_name": "潮汕",
+   "arrive_time": "08:22",
+   "start_time": "08:25"
+  },
+  {
+   "station_name": "普宁",
+   "arrive_time": "08:42",
+   "start_time": "08:44"
+  },
+  {
+   "station_name": "陆丰",
+   "arrive_time": "09:04",
+   "start_time": "09:06"
+  },
+  {
+   "station_name": "鲘门",
+   "arrive_time": "09:27",
+   "start_time": "09:29"
+  },
+  {
+   "station_name": "惠阳",
+   "arrive_time": "09:50",
+   "start_time": "09:52"
+  },
+  {
+   "station_name": "深圳坪山",
+   "arrive_time": "10:01",
+   "start_time": "10:07"
+  },
+  {
+   "station_name": "深圳北",
+   "arrive_time": "10:28",
+   "start_time": "10:42"
+  },
+  {
+   "station_name": "东莞南",
+   "arrive_time": "11:00",
+   "start_time": "11:02"
+  },
+  {
+   "station_name": "惠州北",
+   "arrive_time": "11:19",
+   "start_time": "11:21"
+  },
+  {
+   "station_name": "河源东",
+   "arrive_time": "11:43",
+   "start_time": "11:45"
+  },
+  {
+   "station_name": "龙川西",
+   "arrive_time": "12:07",
+   "start_time": "12:15"
+  },
+  {
+   "station_name": "五华",
+   "arrive_time": "12:33",
+   "start_time": "12:35"
+  },
+  {
+   "station_name": "兴宁南",
+   "arrive_time": "12:43",
+   "start_time": "12:45"
+  },
+  {
+   "station_name": "梅州西",
+   "arrive_time": "12:58",
+   "start_time": "13:02"
+  },
+  {
+   "station_name": "建桥",
+   "arrive_time": "13:19",
+   "start_time": "13:20"
+  },
+  {
+   "station_name": "丰顺东",
+   "arrive_time": "13:28",
+   "start_time": "13:30"
+  },
+  {
+   "station_name": "揭阳",
+   "arrive_time": "13:41",
+   "start_time": "13:43"
+  },
+  {
+   "station_name": "揭阳机场",
+   "arrive_time": "13:55",
+   "start_time": "13:57"
+  },
+  {
+   "station_name": "汕头",
+   "arrive_time": "14:30",
+   "start_time": "14:30"
+  }
+ ],
+ "pool_size": 891,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 53,
+   "station": "深圳北",
+   "code": "D2339",
+   "route": "厦门→深圳北",
+   "arr": 628,
+   "dep": 642,
+   "dwell": 14,
+   "pass": 633,
+   "other_arr": 633,
+   "other_dep": 633,
+   "other_dwell": 0,
+   "margin": 5,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [
+  {
+   "idx": 52,
+   "station": "深圳坪山",
+   "code": "D7188",
+   "route": "汕头→广州东",
+   "arr": 601,
+   "dep": 607,
+   "dwell": 6,
+   "pass": 604.1485781558385,
+   "other_arr": 604.1485781558385,
+   "other_dep": 604.1485781558385,
+   "other_dwell": 0.0,
+   "margin": 2.8514218441614503,
+   "grade": "C",
+   "reason": "贴窗口边界 2 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 20,
+  "covered": 7,
+  "ratio": 0.35,
+  "gaps": [
+   {
+    "from": "汕头",
+    "to": "汕头",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   },
+   {
+    "from": "东莞南",
+    "to": "汕头",
+    "count": 12,
+    "guess": null,
+    "guess_hit": 6,
+    "guess_n": 12
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "meishan",
+   "from": "汕头",
+   "to": "潮汕",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "hangzhou_shenzhen",
+   "from": "普宁",
+   "to": "深圳北",
+   "count": 6
+  },
+  {
+   "type": "cor",
+   "key": "jinggang_gs",
+   "from": "东莞南",
+   "to": "龙川西",
+   "count": 4
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "五华",
+   "to": "兴宁南",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "meishan",
+   "from": "梅州西",
+   "to": "汕头",
+   "count": 6
+  }
+ ],
+ "profile_resid": 2.588804119286447
+}

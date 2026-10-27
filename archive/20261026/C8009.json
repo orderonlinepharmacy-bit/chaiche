@@ -1,0 +1,85 @@
+{
+ "date": "2026-10-26",
+ "train": "C8009",
+ "corridor": "guangjiu",
+ "target_stops": [
+  {
+   "station_name": "广州白云",
+   "arrive_time": "10:35",
+   "start_time": "10:35"
+  },
+  {
+   "station_name": "广州",
+   "arrive_time": "10:45",
+   "start_time": "10:48"
+  },
+  {
+   "station_name": "广州东",
+   "arrive_time": "10:57",
+   "start_time": "11:00"
+  },
+  {
+   "station_name": "深圳",
+   "arrive_time": "11:57",
+   "start_time": "11:57"
+  }
+ ],
+ "pool_size": 398,
+ "hits": [
+  {
+   "idx": 5,
+   "station": "常平",
+   "code": "C7138",
+   "route": "佛山→深圳",
+   "arr": 689,
+   "dep": 695,
+   "dwell": 6,
+   "pass": 692.0,
+   "margin": 3.0,
+   "margin_before": 3.0,
+   "margin_after": 3.0,
+   "delta_flip": [
+    1,
+    9
+   ],
+   "forced": true,
+   "grade": "C",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 4,
+  "covered": 3,
+  "ratio": 0.75,
+  "gaps": [
+   {
+    "from": "广州白云",
+    "to": "广州白云",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "广州白云",
+   "to": "广州",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "guangjiu",
+   "from": "广州东",
+   "to": "深圳",
+   "count": 2
+  }
+ ],
+ "profile_resid": 0.9355709638551364
+}

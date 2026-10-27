@@ -1,0 +1,113 @@
+{
+ "date": "2026-10-26",
+ "train": "G5572",
+ "corridor": "qingyan",
+ "target_stops": [
+  {
+   "station_name": "庄寨",
+   "arrive_time": "12:54",
+   "start_time": "12:54"
+  },
+  {
+   "station_name": "菏泽东",
+   "arrive_time": "13:07",
+   "start_time": "13:10"
+  },
+  {
+   "station_name": "巨野北",
+   "arrive_time": "13:27",
+   "start_time": "13:29"
+  },
+  {
+   "station_name": "济宁北",
+   "arrive_time": "13:45",
+   "start_time": "13:47"
+  },
+  {
+   "station_name": "曲阜东",
+   "arrive_time": "14:07",
+   "start_time": "14:25"
+  },
+  {
+   "station_name": "蒙山",
+   "arrive_time": "14:46",
+   "start_time": "14:48"
+  },
+  {
+   "station_name": "费县北",
+   "arrive_time": "14:59",
+   "start_time": "15:01"
+  },
+  {
+   "station_name": "临沂北",
+   "arrive_time": "15:15",
+   "start_time": "15:17"
+  },
+  {
+   "station_name": "厉家寨",
+   "arrive_time": "15:37",
+   "start_time": "15:48"
+  },
+  {
+   "station_name": "日照西",
+   "arrive_time": "16:02",
+   "start_time": "16:06"
+  },
+  {
+   "station_name": "青岛北",
+   "arrive_time": "17:10",
+   "start_time": "17:10"
+  }
+ ],
+ "pool_size": 161,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 11,
+  "covered": 2,
+  "ratio": 0.18181818181818182,
+  "gaps": [
+   {
+    "from": "庄寨",
+    "to": "厉家寨",
+    "count": 9,
+    "guess": "日兰高铁",
+    "guess_hit": 8,
+    "guess_n": 9
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "rilan_hs",
+   "from": "庄寨",
+   "to": "济宁北",
+   "count": 4
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "曲阜东",
+   "to": "曲阜东",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "rilan_hs",
+   "from": "蒙山",
+   "to": "日照西",
+   "count": 5
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "青岛北",
+   "to": "青岛北",
+   "count": 1
+  }
+ ],
+ "profile_resid": 1.7510479768361833
+}

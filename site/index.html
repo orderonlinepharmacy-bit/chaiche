@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="输入一个车次，看它在沿途每一站踩了谁；输入一个站名，看这个站今天谁在让谁。基于 12306 图定时刻的越行与待避分析。">
+<title>踩车表 · 高铁越行查询</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <div class="logo">
+        <span class="plate">踩</span>
+        <div>
+          <h1>踩车表</h1>
+          <p>高铁越行与待避查询</p>
+        </div>
+      </div>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="lines" id="lines" hidden></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <p class="lede">
+    车迷说的「踩」，就是后车在车站越过了先到的前车。输入一个车次，
+    看它在沿途每一站<em>踩了谁</em>、又在哪里<em>踩空</em>；
+    输入一个站名，看这个站今天<em>谁在让谁</em>。
+  </p>
+
+  <form class="search" id="search" autocomplete="off">
+    <input id="q" type="text" placeholder="车次或站名，如 G10 / 徐州东" spellcheck="false"
+           autocapitalize="characters" enterkeyhint="search" aria-label="车次或站名"
+           role="combobox" aria-autocomplete="list" aria-expanded="false"
+           aria-controls="sg">
+    <button type="submit" aria-label="查询">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M10.5 3a7.5 7.5 0 1 0 4.55 13.46l4.24 4.25 1.42-1.42-4.25-4.24A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z" fill="currentColor"/>
+      </svg>
+    </button>
+    <div class="sg" id="sg" role="listbox" aria-label="站名候选" hidden></div>
+  </form>
+
+  <div class="examples" id="examples"></div>
+
+  <section id="out" aria-live="polite"></section>
+
+  <details class="about">
+    <summary>这个结果是怎么算出来的</summary>
+    <div class="about-body">
+      <p><strong>越行只能发生在车站。</strong>区间里没有到发线，后车超不过去。所以每一个踩点，
+        必然对应被踩车在某一站多停了一会儿——这就是排查的起点。</p>
+      <p>每个候选都要同时过三关：</p>
+      <ol>
+        <li><strong>Δ 翻转</strong>：两车共同停靠的站上，到达时刻差会由负变正，越行必定发生在这个区间。</li>
+        <li><strong>长停站签名</strong>：待避一定表现为超出正常办客的延长停站（≥5 分）。</li>
+        <li><strong>嵌套不等式</strong>：目标车的通过时刻必须落在对方的停车窗口 <em>到 &lt; 通过 ≤ 发</em> 之内。</li>
+      </ol>
+      <p>通过时刻不是猜的：用「同时停靠锚点站与该站的其它车」反推实测走行时分，
+        再钉在目标车自己的到发时刻上。12306 不提供通过时刻，这是能拿到的最好近似。</p>
+      <p><strong>置信等级</strong>：A = 停站 ≥8 分且通过时刻离窗口边界 ≥3 分；
+        B = 停站 ≥8 分，或停站 ≥5 分且余量充足；C = 停站偏短，或通过时刻贴着窗口边界。</p>
+      <p><strong>车站视角</strong>用的是同一套判定，只是把方向对调：逐趟取出这个站里
+        停得久（≥5 分）的车，看长停期间谁从它们眼前通过。所以同一份数据，
+        从车次能查到站，从站也能查到车。</p>
+      <p class="dim">局限：只在车站层面判断，不区分股道；跨线车若中途转线离开本线，
+        按径路否决不计入。数据为离线快照，调图后需重新抓取。</p>
+    </div>
+  </details>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p id="foot-note"></p>
+  </div>
+</footer>
+
+<script src="data/rail.js"></script>
+<script src="data/rank.js"></script>
+<script src="engine.js"></script>
+<script src="share.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+{
+ "date": "2026-10-26",
+ "train": "G5528",
+ "corridor": "jiaoji_kezhuan",
+ "target_stops": [
+  {
+   "station_name": "聊城西",
+   "arrive_time": "09:41",
+   "start_time": "09:41"
+  },
+  {
+   "station_name": "茌平南",
+   "arrive_time": "09:54",
+   "start_time": "10:01"
+  },
+  {
+   "station_name": "长清",
+   "arrive_time": "10:15",
+   "start_time": "10:17"
+  },
+  {
+   "station_name": "济南",
+   "arrive_time": "10:36",
+   "start_time": "10:40"
+  },
+  {
+   "station_name": "淄博",
+   "arrive_time": "11:22",
+   "start_time": "11:25"
+  },
+  {
+   "station_name": "青岛",
+   "arrive_time": "13:12",
+   "start_time": "13:12"
+  }
+ ],
+ "pool_size": 252,
+ "hits": [
+  {
+   "idx": 8,
+   "station": "胶州北",
+   "code": "D8178",
+   "route": "济南东→牟平",
+   "arr": 748,
+   "dep": 756,
+   "dwell": 8,
+   "pass": 755.0,
+   "margin": 1.0,
+   "margin_before": 7.0,
+   "margin_after": 1.0,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B"
+  }
+ ],
+ "weak": [
+  {
+   "idx": 1,
+   "station": "大明湖",
+   "code": "K958",
+   "route": "乌兰浩特→青岛北",
+   "arr": 623,
+   "dep": 644,
+   "dwell": 21,
+   "pass": 644.5,
+   "margin": -0.5,
+   "margin_before": 21.5,
+   "margin_after": -0.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 10:44）距停站窗口 0 分，可能越行但超出本走廊当前精度"
+  }
+ ],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 6,
+  "covered": 3,
+  "ratio": 0.5,
+  "gaps": [
+   {
+    "from": "聊城西",
+    "to": "长清",
+    "count": 3,
+    "guess": null,
+    "guess_hit": 0,
+    "guess_n": 3
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "聊城西",
+   "to": "长清",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "jiaoji_kezhuan",
+   "from": "济南",
+   "to": "青岛",
+   "count": 3
+  }
+ ],
+ "profile_resid": 1.7029041097654982
+}

@@ -1,0 +1,259 @@
+{
+ "date": "2026-10-26",
+ "train": "K2188",
+ "corridor": "huning_hs",
+ "target_stops": [
+  {
+   "station_name": "西宁",
+   "arrive_time": "19:45",
+   "start_time": "19:45"
+  },
+  {
+   "station_name": "兰州",
+   "arrive_time": "22:34",
+   "start_time": "23:00"
+  },
+  {
+   "station_name": "定西",
+   "arrive_time": "00:15",
+   "start_time": "00:19"
+  },
+  {
+   "station_name": "陇西",
+   "arrive_time": "01:10",
+   "start_time": "01:15"
+  },
+  {
+   "station_name": "甘谷",
+   "arrive_time": "02:06",
+   "start_time": "02:10"
+  },
+  {
+   "station_name": "天水",
+   "arrive_time": "03:27",
+   "start_time": "03:33"
+  },
+  {
+   "station_name": "宝鸡",
+   "arrive_time": "06:04",
+   "start_time": "06:14"
+  },
+  {
+   "station_name": "蔡家坡",
+   "arrive_time": "06:43",
+   "start_time": "06:51"
+  },
+  {
+   "station_name": "咸阳",
+   "arrive_time": "07:58",
+   "start_time": "08:01"
+  },
+  {
+   "station_name": "西安",
+   "arrive_time": "08:24",
+   "start_time": "08:36"
+  },
+  {
+   "station_name": "渭南",
+   "arrive_time": "09:14",
+   "start_time": "09:17"
+  },
+  {
+   "station_name": "华州",
+   "arrive_time": "09:41",
+   "start_time": "09:44"
+  },
+  {
+   "station_name": "孟塬",
+   "arrive_time": "10:16",
+   "start_time": "10:19"
+  },
+  {
+   "station_name": "三门峡西",
+   "arrive_time": "11:57",
+   "start_time": "12:06"
+  },
+  {
+   "station_name": "三门峡",
+   "arrive_time": "12:28",
+   "start_time": "12:32"
+  },
+  {
+   "station_name": "渑池",
+   "arrive_time": "13:22",
+   "start_time": "13:26"
+  },
+  {
+   "station_name": "义马",
+   "arrive_time": "13:38",
+   "start_time": "13:42"
+  },
+  {
+   "station_name": "洛阳",
+   "arrive_time": "14:42",
+   "start_time": "14:49"
+  },
+  {
+   "station_name": "巩义",
+   "arrive_time": "15:29",
+   "start_time": "15:34"
+  },
+  {
+   "station_name": "郑州",
+   "arrive_time": "16:32",
+   "start_time": "16:42"
+  },
+  {
+   "station_name": "开封",
+   "arrive_time": "17:59",
+   "start_time": "18:04"
+  },
+  {
+   "station_name": "兰考",
+   "arrive_time": "18:32",
+   "start_time": "18:37"
+  },
+  {
+   "station_name": "民权",
+   "arrive_time": "19:00",
+   "start_time": "19:04"
+  },
+  {
+   "station_name": "商丘",
+   "arrive_time": "19:50",
+   "start_time": "19:55"
+  },
+  {
+   "station_name": "虞城县",
+   "arrive_time": "20:15",
+   "start_time": "20:19"
+  },
+  {
+   "station_name": "徐州",
+   "arrive_time": "21:37",
+   "start_time": "21:51"
+  },
+  {
+   "station_name": "蚌埠",
+   "arrive_time": "23:34",
+   "start_time": "23:39"
+  },
+  {
+   "station_name": "南京",
+   "arrive_time": "01:37",
+   "start_time": "01:44"
+  },
+  {
+   "station_name": "常州",
+   "arrive_time": "03:05",
+   "start_time": "03:08"
+  },
+  {
+   "station_name": "无锡",
+   "arrive_time": "03:35",
+   "start_time": "03:40"
+  },
+  {
+   "station_name": "苏州",
+   "arrive_time": "04:08",
+   "start_time": "04:12"
+  },
+  {
+   "station_name": "昆山",
+   "arrive_time": "04:36",
+   "start_time": "04:45"
+  },
+  {
+   "station_name": "上海",
+   "arrive_time": "05:33",
+   "start_time": "05:33"
+  }
+ ],
+ "pool_size": 441,
+ "hits": [
+  {
+   "idx": 3,
+   "station": "镇江",
+   "code": "K50",
+   "route": "齐齐哈尔→杭州",
+   "arr": 138,
+   "dep": 147,
+   "dwell": 9,
+   "pass": 142.5,
+   "margin": 4.5,
+   "margin_before": 4.5,
+   "margin_after": 4.5,
+   "delta_flip": [
+    0,
+    6
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 33,
+  "covered": 5,
+  "ratio": 0.15151515151515152,
+  "gaps": [
+   {
+    "from": "西宁",
+    "to": "蚌埠",
+    "count": 27,
+    "guess": "陇海线（普速）",
+    "guess_hit": 25,
+    "guess_n": 27
+   },
+   {
+    "from": "昆山",
+    "to": "昆山",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 0,
+    "guess_n": 1
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "西宁",
+   "to": "西宁",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "longhai_pu",
+   "from": "兰州",
+   "to": "徐州",
+   "count": 25
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "蚌埠",
+   "to": "蚌埠",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "huning_hs",
+   "from": "南京",
+   "to": "苏州",
+   "count": 4
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "昆山",
+   "to": "上海",
+   "count": 2
+  }
+ ],
+ "profile_resid": 8.255996297201193
+}

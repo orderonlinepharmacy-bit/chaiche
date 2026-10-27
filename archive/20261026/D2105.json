@@ -1,0 +1,123 @@
+{
+ "date": "2026-10-26",
+ "train": "D2105",
+ "corridor": "jiqing_hs",
+ "target_stops": [
+  {
+   "station_name": "济南东",
+   "arrive_time": "15:44",
+   "start_time": "15:44"
+  },
+  {
+   "station_name": "潍坊北",
+   "arrive_time": "16:35",
+   "start_time": "16:37"
+  },
+  {
+   "station_name": "青岛机场",
+   "arrive_time": "17:07",
+   "start_time": "17:15"
+  },
+  {
+   "station_name": "青岛西",
+   "arrive_time": "17:41",
+   "start_time": "17:43"
+  },
+  {
+   "station_name": "日照西",
+   "arrive_time": "18:13",
+   "start_time": "18:15"
+  },
+  {
+   "station_name": "赣榆",
+   "arrive_time": "18:43",
+   "start_time": "18:45"
+  },
+  {
+   "station_name": "连云港",
+   "arrive_time": "19:02",
+   "start_time": "19:07"
+  },
+  {
+   "station_name": "灌云",
+   "arrive_time": "19:29",
+   "start_time": "19:31"
+  },
+  {
+   "station_name": "灌南",
+   "arrive_time": "19:41",
+   "start_time": "19:43"
+  },
+  {
+   "station_name": "淮安东",
+   "arrive_time": "20:04",
+   "start_time": "20:06"
+  },
+  {
+   "station_name": "扬州东",
+   "arrive_time": "20:45",
+   "start_time": "20:47"
+  },
+  {
+   "station_name": "镇江",
+   "arrive_time": "21:17",
+   "start_time": "21:23"
+  },
+  {
+   "station_name": "南京南",
+   "arrive_time": "21:52",
+   "start_time": "21:52"
+  }
+ ],
+ "pool_size": 123,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 13,
+  "covered": 3,
+  "ratio": 0.23076923076923078,
+  "gaps": [
+   {
+    "from": "青岛西",
+    "to": "南京南",
+    "count": 10,
+    "guess": null,
+    "guess_hit": 4,
+    "guess_n": 10
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jiqing_hs",
+   "from": "济南东",
+   "to": "青岛机场",
+   "count": 3
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "青岛西",
+   "to": "连云港",
+   "count": 4
+  },
+  {
+   "type": "cor",
+   "key": "lianzhen",
+   "from": "灌云",
+   "to": "扬州东",
+   "count": 4
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "镇江",
+   "to": "南京南",
+   "count": 2
+  }
+ ],
+ "profile_resid": 2.372813778001394
+}

@@ -1,0 +1,120 @@
+{
+ "date": "2026-10-26",
+ "train": "D2703",
+ "corridor": "lanxin",
+ "target_stops": [
+  {
+   "station_name": "兰州西",
+   "arrive_time": "10:25",
+   "start_time": "10:25"
+  },
+  {
+   "station_name": "海东",
+   "arrive_time": "11:07",
+   "start_time": "11:09"
+  },
+  {
+   "station_name": "西宁",
+   "arrive_time": "11:29",
+   "start_time": "11:35"
+  },
+  {
+   "station_name": "民乐",
+   "arrive_time": "12:58",
+   "start_time": "13:00"
+  },
+  {
+   "station_name": "张掖西",
+   "arrive_time": "13:25",
+   "start_time": "13:28"
+  },
+  {
+   "station_name": "临泽南",
+   "arrive_time": "13:44",
+   "start_time": "13:46"
+  },
+  {
+   "station_name": "高台南",
+   "arrive_time": "14:03",
+   "start_time": "14:05"
+  },
+  {
+   "station_name": "酒泉南",
+   "arrive_time": "14:47",
+   "start_time": "14:49"
+  },
+  {
+   "station_name": "嘉峪关南",
+   "arrive_time": "15:00",
+   "start_time": "15:06"
+  },
+  {
+   "station_name": "玉门",
+   "arrive_time": "15:54",
+   "start_time": "16:03"
+  },
+  {
+   "station_name": "柳园南",
+   "arrive_time": "17:08",
+   "start_time": "17:10"
+  },
+  {
+   "station_name": "哈密",
+   "arrive_time": "18:42",
+   "start_time": "18:52"
+  },
+  {
+   "station_name": "鄯善北",
+   "arrive_time": "20:12",
+   "start_time": "20:14"
+  },
+  {
+   "station_name": "吐鲁番北",
+   "arrive_time": "20:42",
+   "start_time": "20:44"
+  },
+  {
+   "station_name": "乌鲁木齐",
+   "arrive_time": "22:01",
+   "start_time": "22:01"
+  }
+ ],
+ "pool_size": 171,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [
+  {
+   "idx": 15,
+   "station": "玉门",
+   "code": "D2701",
+   "route": "西安北→乌鲁木齐",
+   "arr": 954,
+   "dep": 963,
+   "dwell": 9,
+   "pass": 955.3255276068036,
+   "other_arr": 955.3255276068036,
+   "other_dep": 955.3255276068036,
+   "other_dwell": 0.0,
+   "margin": 1.3255276068035755,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 15,
+  "covered": 15,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "lanxin",
+   "from": "兰州西",
+   "to": "乌鲁木齐",
+   "count": 15
+  }
+ ],
+ "profile_resid": 3.009206865239946
+}

@@ -1,0 +1,213 @@
+{
+ "date": "2026-10-26",
+ "train": "G2684",
+ "corridor": "qingrong_kezhuan",
+ "target_stops": [
+  {
+   "station_name": "烟台",
+   "arrive_time": "09:56",
+   "start_time": "09:56"
+  },
+  {
+   "station_name": "莱阳",
+   "arrive_time": "10:34",
+   "start_time": "10:37"
+  },
+  {
+   "station_name": "莱西",
+   "arrive_time": "10:46",
+   "start_time": "10:48"
+  },
+  {
+   "station_name": "即墨北",
+   "arrive_time": "11:04",
+   "start_time": "11:06"
+  },
+  {
+   "station_name": "青岛西",
+   "arrive_time": "11:47",
+   "start_time": "11:55"
+  },
+  {
+   "station_name": "日照西",
+   "arrive_time": "12:25",
+   "start_time": "12:34"
+  },
+  {
+   "station_name": "岚山西",
+   "arrive_time": "12:48",
+   "start_time": "12:53"
+  },
+  {
+   "station_name": "赣榆",
+   "arrive_time": "13:11",
+   "start_time": "13:13"
+  },
+  {
+   "station_name": "连云港",
+   "arrive_time": "13:30",
+   "start_time": "13:37"
+  },
+  {
+   "station_name": "东海县",
+   "arrive_time": "13:50",
+   "start_time": "13:52"
+  },
+  {
+   "station_name": "新沂南",
+   "arrive_time": "14:07",
+   "start_time": "14:09"
+  },
+  {
+   "station_name": "邳州东",
+   "arrive_time": "14:20",
+   "start_time": "14:22"
+  },
+  {
+   "station_name": "徐州东",
+   "arrive_time": "14:44",
+   "start_time": "14:48"
+  },
+  {
+   "station_name": "萧县北",
+   "arrive_time": "15:05",
+   "start_time": "15:07"
+  },
+  {
+   "station_name": "永城北",
+   "arrive_time": "15:20",
+   "start_time": "15:22"
+  },
+  {
+   "station_name": "砀山南",
+   "arrive_time": "15:33",
+   "start_time": "15:35"
+  },
+  {
+   "station_name": "商丘",
+   "arrive_time": "15:53",
+   "start_time": "15:55"
+  },
+  {
+   "station_name": "开封北",
+   "arrive_time": "16:28",
+   "start_time": "16:30"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "16:52",
+   "start_time": "17:00"
+  },
+  {
+   "station_name": "洛阳龙门",
+   "arrive_time": "17:36",
+   "start_time": "17:38"
+  },
+  {
+   "station_name": "华山北",
+   "arrive_time": "18:33",
+   "start_time": "18:36"
+  },
+  {
+   "station_name": "西安北",
+   "arrive_time": "19:04",
+   "start_time": "19:11"
+  },
+  {
+   "station_name": "岐山",
+   "arrive_time": "19:47",
+   "start_time": "19:49"
+  },
+  {
+   "station_name": "宝鸡南",
+   "arrive_time": "20:02",
+   "start_time": "20:08"
+  },
+  {
+   "station_name": "天水南",
+   "arrive_time": "20:50",
+   "start_time": "20:52"
+  },
+  {
+   "station_name": "通渭",
+   "arrive_time": "21:21",
+   "start_time": "21:23"
+  },
+  {
+   "station_name": "定西北",
+   "arrive_time": "21:49",
+   "start_time": "21:51"
+  },
+  {
+   "station_name": "兰州西",
+   "arrive_time": "22:21",
+   "start_time": "22:21"
+  }
+ ],
+ "pool_size": 140,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 28,
+  "covered": 3,
+  "ratio": 0.10714285714285714,
+  "gaps": [
+   {
+    "from": "烟台",
+    "to": "烟台",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 0,
+    "guess_n": 1
+   },
+   {
+    "from": "青岛西",
+    "to": "兰州西",
+    "count": 24,
+    "guess": "徐兰高铁",
+    "guess_hit": 16,
+    "guess_n": 24
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "烟台",
+   "to": "烟台",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "qingrong_kezhuan",
+   "from": "莱阳",
+   "to": "即墨北",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "qingyan",
+   "from": "青岛西",
+   "to": "连云港",
+   "count": 5
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "东海县",
+   "to": "邳州东",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "xulan_hs",
+   "from": "徐州东",
+   "to": "兰州西",
+   "count": 16
+  }
+ ],
+ "profile_resid": 3.033895884714159
+}

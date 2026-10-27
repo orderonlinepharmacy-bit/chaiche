@@ -1,0 +1,84 @@
+{
+ "date": "2026-10-26",
+ "train": "G123",
+ "corridor": "jingha",
+ "target_stops": [
+  {
+   "station_name": "北京朝阳",
+   "arrive_time": "14:50",
+   "start_time": "14:50"
+  },
+  {
+   "station_name": "沈阳北",
+   "arrive_time": "17:19",
+   "start_time": "17:22"
+  },
+  {
+   "station_name": "长春西",
+   "arrive_time": "18:26",
+   "start_time": "18:29"
+  },
+  {
+   "station_name": "哈尔滨西",
+   "arrive_time": "19:25",
+   "start_time": "19:25"
+  }
+ ],
+ "pool_size": 359,
+ "hits": [
+  {
+   "idx": 24,
+   "station": "四平东",
+   "code": "D568",
+   "route": "通辽→牡丹江",
+   "arr": 1072,
+   "dep": 1084,
+   "dwell": 12,
+   "pass": 1081.5,
+   "margin": 2.5,
+   "margin_before": 9.5,
+   "margin_after": 2.5,
+   "delta_flip": [
+    20,
+    26
+   ],
+   "forced": false,
+   "grade": "B"
+  },
+  {
+   "idx": 12,
+   "station": "辽宁朝阳",
+   "code": "D7792",
+   "route": "赤峰→大连北",
+   "arr": 969,
+   "dep": 974,
+   "dwell": 5,
+   "pass": 972.5,
+   "margin": 1.5,
+   "margin_before": 3.5,
+   "margin_after": 1.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 4,
+  "covered": 4,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingha",
+   "from": "北京朝阳",
+   "to": "哈尔滨西",
+   "count": 4
+  }
+ ],
+ "profile_resid": 3.8104018823376578
+}

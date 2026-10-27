@@ -1,0 +1,99 @@
+{
+ "date": "2026-10-26",
+ "train": "D2523",
+ "corridor": "daxi_hs",
+ "target_stops": [
+  {
+   "station_name": "太原南",
+   "arrive_time": "15:57",
+   "start_time": "15:57"
+  },
+  {
+   "station_name": "运城北",
+   "arrive_time": "17:37",
+   "start_time": "17:39"
+  },
+  {
+   "station_name": "西安北",
+   "arrive_time": "18:41",
+   "start_time": "18:41"
+  }
+ ],
+ "pool_size": 266,
+ "hits": [
+  {
+   "idx": 17,
+   "station": "霍州东",
+   "code": "D5367",
+   "route": "天镇→临汾西",
+   "arr": 998,
+   "dep": 1010,
+   "dwell": 12,
+   "pass": 1001.0,
+   "margin": 3.0,
+   "margin_before": 3.0,
+   "margin_after": 9.0,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 26,
+   "station": "渭南北",
+   "code": "D2573",
+   "route": "太原南→兰州西",
+   "arr": 1098,
+   "dep": 1107,
+   "dwell": 9,
+   "pass": 1105.0,
+   "margin": 2.0,
+   "margin_before": 7.0,
+   "margin_after": 2.0,
+   "delta_flip": [
+    10,
+    27
+   ],
+   "forced": false,
+   "grade": "B"
+  },
+  {
+   "idx": 21,
+   "station": "侯马西",
+   "code": "D1045",
+   "route": "清河→成都东",
+   "arr": 1032,
+   "dep": 1040,
+   "dwell": 8,
+   "pass": 1037.5,
+   "margin": 2.5,
+   "margin_before": 5.5,
+   "margin_after": 2.5,
+   "delta_flip": [
+    10,
+    23
+   ],
+   "forced": true,
+   "grade": "B",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 3,
+  "covered": 3,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "daxi_hs",
+   "from": "太原南",
+   "to": "西安北",
+   "count": 3
+  }
+ ],
+ "profile_resid": 3.0320697124415936
+}

@@ -1,0 +1,292 @@
+{
+ "date": "2026-10-26",
+ "train": "D1801",
+ "corridor": "chenggui",
+ "target_stops": [
+  {
+   "station_name": "江油",
+   "arrive_time": "07:14",
+   "start_time": "07:14"
+  },
+  {
+   "station_name": "绵阳",
+   "arrive_time": "07:30",
+   "start_time": "07:32"
+  },
+  {
+   "station_name": "罗江东",
+   "arrive_time": "07:44",
+   "start_time": "07:50"
+  },
+  {
+   "station_name": "德阳",
+   "arrive_time": "07:59",
+   "start_time": "08:01"
+  },
+  {
+   "station_name": "成都东",
+   "arrive_time": "08:27",
+   "start_time": "08:32"
+  },
+  {
+   "station_name": "双流机场",
+   "arrive_time": "08:47",
+   "start_time": "08:49"
+  },
+  {
+   "station_name": "眉山东",
+   "arrive_time": "09:09",
+   "start_time": "09:11"
+  },
+  {
+   "station_name": "宜宾西",
+   "arrive_time": "10:06",
+   "start_time": "10:10"
+  },
+  {
+   "station_name": "兴文",
+   "arrive_time": "10:35",
+   "start_time": "10:59"
+  },
+  {
+   "station_name": "威信",
+   "arrive_time": "11:22",
+   "start_time": "11:29"
+  },
+  {
+   "station_name": "毕节",
+   "arrive_time": "11:55",
+   "start_time": "11:58"
+  },
+  {
+   "station_name": "大方",
+   "arrive_time": "12:08",
+   "start_time": "12:10"
+  },
+  {
+   "station_name": "黔西",
+   "arrive_time": "12:27",
+   "start_time": "12:40"
+  },
+  {
+   "station_name": "清镇西",
+   "arrive_time": "12:54",
+   "start_time": "12:56"
+  },
+  {
+   "station_name": "贵阳东",
+   "arrive_time": "13:13",
+   "start_time": "13:17"
+  },
+  {
+   "station_name": "龙里北",
+   "arrive_time": "13:36",
+   "start_time": "13:38"
+  },
+  {
+   "station_name": "都匀东",
+   "arrive_time": "14:01",
+   "start_time": "14:03"
+  },
+  {
+   "station_name": "榕江",
+   "arrive_time": "14:33",
+   "start_time": "14:35"
+  },
+  {
+   "station_name": "从江",
+   "arrive_time": "14:57",
+   "start_time": "15:10"
+  },
+  {
+   "station_name": "三江南",
+   "arrive_time": "15:28",
+   "start_time": "15:30"
+  },
+  {
+   "station_name": "桂林西",
+   "arrive_time": "16:02",
+   "start_time": "16:06"
+  },
+  {
+   "station_name": "贺州",
+   "arrive_time": "17:01",
+   "start_time": "17:07"
+  },
+  {
+   "station_name": "怀集",
+   "arrive_time": "17:38",
+   "start_time": "17:40"
+  },
+  {
+   "station_name": "广宁",
+   "arrive_time": "17:55",
+   "start_time": "17:57"
+  },
+  {
+   "station_name": "三水南",
+   "arrive_time": "18:20",
+   "start_time": "18:22"
+  },
+  {
+   "station_name": "佛山西",
+   "arrive_time": "18:34",
+   "start_time": "18:40"
+  },
+  {
+   "station_name": "广州南",
+   "arrive_time": "19:00",
+   "start_time": "19:00"
+  }
+ ],
+ "pool_size": 304,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 20,
+   "station": "黔西",
+   "code": "G2191",
+   "route": "成都东→上海虹桥",
+   "arr": 747,
+   "dep": 760,
+   "dwell": 13,
+   "pass": 753.4491022279568,
+   "other_arr": 753.4491022279568,
+   "other_dep": 753.4491022279568,
+   "other_dwell": 0.0,
+   "margin": 6.449102227956814,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 15,
+   "station": "兴文",
+   "code": "G2275",
+   "route": "成都东→广州南",
+   "arr": 635,
+   "dep": 659,
+   "dwell": 24,
+   "pass": 640.1695719200712,
+   "other_arr": 640.1695719200712,
+   "other_dep": 640.1695719200712,
+   "other_dwell": 0.0,
+   "margin": 5.169571920071235,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 15,
+   "station": "兴文",
+   "code": "G2801",
+   "route": "成都东→昆明南",
+   "arr": 635,
+   "dep": 659,
+   "dwell": 24,
+   "pass": 651.4286798109662,
+   "other_arr": 651.4286798109662,
+   "other_dep": 651.4286798109662,
+   "other_dwell": 0.0,
+   "margin": 7.571320189033827,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 16,
+   "station": "威信",
+   "code": "G3791",
+   "route": "成都东→珠海",
+   "arr": 682,
+   "dep": 689,
+   "dwell": 7,
+   "pass": 685.449297848436,
+   "other_arr": 685.449297848436,
+   "other_dep": 685.449297848436,
+   "other_dwell": 0.0,
+   "margin": 3.4492978484360037,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [
+  {
+   "idx": 20,
+   "station": "黔西",
+   "code": "G2243",
+   "route": "广元→广州南",
+   "arr": 747,
+   "dep": 760,
+   "dwell": 13,
+   "pass": 759.808513674,
+   "other_arr": 759.808513674,
+   "other_dep": 759.808513674,
+   "other_dwell": 0.0,
+   "margin": 0.19148632600001747,
+   "grade": "C",
+   "reason": "贴窗口边界 0 分，可能越行"
+  },
+  {
+   "idx": 15,
+   "station": "兴文",
+   "code": "D1791",
+   "route": "成都东→柳州",
+   "arr": 635,
+   "dep": 659,
+   "dwell": 24,
+   "pass": 657.7653208491696,
+   "other_arr": 657.7653208491696,
+   "other_dep": 657.7653208491696,
+   "other_dwell": 0.0,
+   "margin": 1.2346791508304022,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 27,
+  "covered": 11,
+  "ratio": 0.4074074074074074,
+  "gaps": [
+   {
+    "from": "江油",
+    "to": "德阳",
+    "count": 4,
+    "guess": "西成客专线",
+    "guess_hit": 4,
+    "guess_n": 4
+   },
+   {
+    "from": "龙里北",
+    "to": "广州南",
+    "count": 12,
+    "guess": "贵广客专线",
+    "guess_hit": 12,
+    "guess_n": 12
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "xicheng",
+   "from": "江油",
+   "to": "成都东",
+   "count": 5
+  },
+  {
+   "type": "cor",
+   "key": "chenggui",
+   "from": "双流机场",
+   "to": "贵阳东",
+   "count": 10
+  },
+  {
+   "type": "cor",
+   "key": "guiguang",
+   "from": "龙里北",
+   "to": "广州南",
+   "count": 12
+  }
+ ],
+ "profile_resid": 2.0904733935071533
+}

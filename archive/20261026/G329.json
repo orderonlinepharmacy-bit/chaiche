@@ -1,0 +1,167 @@
+{
+ "date": "2026-10-26",
+ "train": "G329",
+ "corridor": "jingguang_hs",
+ "target_stops": [
+  {
+   "station_name": "北京西",
+   "arrive_time": "06:55",
+   "start_time": "06:55"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "07:55",
+   "start_time": "07:57"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "09:16",
+   "start_time": "09:19"
+  },
+  {
+   "station_name": "南阳东",
+   "arrive_time": "10:23",
+   "start_time": "10:25"
+  },
+  {
+   "station_name": "襄阳东",
+   "arrive_time": "11:00",
+   "start_time": "11:05"
+  },
+  {
+   "station_name": "重庆北",
+   "arrive_time": "13:55",
+   "start_time": "13:55"
+  }
+ ],
+ "pool_size": 805,
+ "hits": [
+  {
+   "idx": 6,
+   "station": "正定机场",
+   "code": "G6707",
+   "route": "北京西→邯郸东",
+   "arr": 459,
+   "dep": 479,
+   "dwell": 20,
+   "pass": 464.05427189077534,
+   "margin": 5.05427189077534,
+   "margin_before": 5.05427189077534,
+   "margin_after": 14.94572810922466,
+   "delta_flip": [
+    0,
+    7
+   ],
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 13,
+   "station": "新乡东",
+   "code": "G2807",
+   "route": "石家庄→宁波",
+   "arr": 534,
+   "dep": 552,
+   "dwell": 18,
+   "pass": 541.5,
+   "margin": 7.5,
+   "margin_before": 7.5,
+   "margin_after": 10.5,
+   "delta_flip": [
+    7,
+    14
+   ],
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 8,
+   "station": "高邑西",
+   "code": "G511",
+   "route": "北京西→宜昌东",
+   "arr": 484,
+   "dep": 501,
+   "dwell": 17,
+   "pass": 489.94572810922466,
+   "margin": 5.94572810922466,
+   "margin_before": 5.94572810922466,
+   "margin_after": 11.05427189077534,
+   "delta_flip": [
+    7,
+    14
+   ],
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 4,
+   "station": "保定东",
+   "code": "G8859",
+   "route": "北京西→天津西",
+   "arr": 443,
+   "dep": 458,
+   "dwell": 15,
+   "pass": 446.5,
+   "margin": 3.5,
+   "margin_before": 3.5,
+   "margin_after": 11.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 11,
+   "station": "安阳东",
+   "code": "G3215",
+   "route": "石家庄→南阳东",
+   "arr": 517,
+   "dep": 532,
+   "dwell": 15,
+   "pass": 521.0,
+   "margin": 4.0,
+   "margin_before": 4.0,
+   "margin_after": 11.0,
+   "delta_flip": [
+    7,
+    14
+   ],
+   "forced": false,
+   "grade": "A"
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 6,
+  "covered": 3,
+  "ratio": 0.5,
+  "gaps": [
+   {
+    "from": "南阳东",
+    "to": "重庆北",
+    "count": 3,
+    "guess": "郑渝高速线",
+    "guess_hit": 3,
+    "guess_n": 3
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "北京西",
+   "to": "郑州东",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "zhengyu_hs",
+   "from": "南阳东",
+   "to": "重庆北",
+   "count": 3
+  }
+ ],
+ "profile_resid": 3.168800399727033
+}

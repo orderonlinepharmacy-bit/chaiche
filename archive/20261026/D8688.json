@@ -1,0 +1,113 @@
+{
+ "date": "2026-10-26",
+ "train": "D8688",
+ "corridor": "chuda",
+ "target_stops": [
+  {
+   "station_name": "红河",
+   "arrive_time": "08:40",
+   "start_time": "08:40"
+  },
+  {
+   "station_name": "开远南",
+   "arrive_time": "08:54",
+   "start_time": "08:57"
+  },
+  {
+   "station_name": "竹园",
+   "arrive_time": "09:16",
+   "start_time": "09:18"
+  },
+  {
+   "station_name": "弥勒",
+   "arrive_time": "09:34",
+   "start_time": "09:37"
+  },
+  {
+   "station_name": "昆明南",
+   "arrive_time": "10:16",
+   "start_time": "10:23"
+  },
+  {
+   "station_name": "昆明",
+   "arrive_time": "10:42",
+   "start_time": "10:48"
+  },
+  {
+   "station_name": "广通北",
+   "arrive_time": "11:40",
+   "start_time": "11:42"
+  },
+  {
+   "station_name": "楚雄",
+   "arrive_time": "11:56",
+   "start_time": "11:58"
+  },
+  {
+   "station_name": "南华",
+   "arrive_time": "12:12",
+   "start_time": "12:14"
+  },
+  {
+   "station_name": "祥云",
+   "arrive_time": "12:44",
+   "start_time": "12:46"
+  },
+  {
+   "station_name": "大理",
+   "arrive_time": "13:08",
+   "start_time": "13:08"
+  }
+ ],
+ "pool_size": 105,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 11,
+  "covered": 5,
+  "ratio": 0.45454545454545453,
+  "gaps": [
+   {
+    "from": "红河",
+    "to": "昆明",
+    "count": 6,
+    "guess": null,
+    "guess_hit": 2,
+    "guess_n": 6
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "红河",
+   "to": "竹园",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "nankun",
+   "from": "弥勒",
+   "to": "昆明南",
+   "count": 2
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "昆明",
+   "to": "昆明",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "chuda",
+   "from": "广通北",
+   "to": "大理",
+   "count": 5
+  }
+ ],
+ "profile_resid": 1.2178731935821467
+}

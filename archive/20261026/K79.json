@@ -1,0 +1,314 @@
+{
+ "date": "2026-10-26",
+ "train": "K79",
+ "corridor": "hukun_hs",
+ "target_stops": [
+  {
+   "station_name": "上海松江",
+   "arrive_time": "15:08",
+   "start_time": "15:08"
+  },
+  {
+   "station_name": "嘉兴",
+   "arrive_time": "15:42",
+   "start_time": "15:45"
+  },
+  {
+   "station_name": "杭州南",
+   "arrive_time": "16:49",
+   "start_time": "17:01"
+  },
+  {
+   "station_name": "诸暨",
+   "arrive_time": "17:56",
+   "start_time": "18:00"
+  },
+  {
+   "station_name": "义乌",
+   "arrive_time": "18:36",
+   "start_time": "18:42"
+  },
+  {
+   "station_name": "金华",
+   "arrive_time": "19:24",
+   "start_time": "19:32"
+  },
+  {
+   "station_name": "衢州",
+   "arrive_time": "20:22",
+   "start_time": "20:27"
+  },
+  {
+   "station_name": "上饶",
+   "arrive_time": "21:41",
+   "start_time": "21:46"
+  },
+  {
+   "station_name": "鹰潭",
+   "arrive_time": "22:54",
+   "start_time": "23:02"
+  },
+  {
+   "station_name": "株洲",
+   "arrive_time": "04:33",
+   "start_time": "04:39"
+  },
+  {
+   "station_name": "娄底",
+   "arrive_time": "06:08",
+   "start_time": "06:16"
+  },
+  {
+   "station_name": "涟源",
+   "arrive_time": "06:53",
+   "start_time": "06:56"
+  },
+  {
+   "station_name": "新化",
+   "arrive_time": "07:48",
+   "start_time": "07:53"
+  },
+  {
+   "station_name": "安化",
+   "arrive_time": "08:29",
+   "start_time": "08:32"
+  },
+  {
+   "station_name": "怀化",
+   "arrive_time": "11:26",
+   "start_time": "11:48"
+  },
+  {
+   "station_name": "玉屏",
+   "arrive_time": "13:59",
+   "start_time": "14:21"
+  },
+  {
+   "station_name": "镇远",
+   "arrive_time": "16:01",
+   "start_time": "16:07"
+  },
+  {
+   "station_name": "凯里",
+   "arrive_time": "17:40",
+   "start_time": "17:45"
+  },
+  {
+   "station_name": "福泉",
+   "arrive_time": "18:39",
+   "start_time": "18:49"
+  },
+  {
+   "station_name": "贵定",
+   "arrive_time": "19:24",
+   "start_time": "19:29"
+  },
+  {
+   "station_name": "贵阳",
+   "arrive_time": "20:48",
+   "start_time": "21:08"
+  },
+  {
+   "station_name": "安顺",
+   "arrive_time": "22:28",
+   "start_time": "22:34"
+  },
+  {
+   "station_name": "六盘水",
+   "arrive_time": "00:30",
+   "start_time": "00:44"
+  },
+  {
+   "station_name": "宣威",
+   "arrive_time": "02:20",
+   "start_time": "02:25"
+  },
+  {
+   "station_name": "曲靖",
+   "arrive_time": "03:24",
+   "start_time": "03:30"
+  },
+  {
+   "station_name": "昆明",
+   "arrive_time": "05:13",
+   "start_time": "05:13"
+  }
+ ],
+ "pool_size": 1042,
+ "hits": [
+  {
+   "idx": 15,
+   "station": "江山",
+   "code": "K111",
+   "route": "上海松江→贵阳",
+   "arr": 1236,
+   "dep": 1250,
+   "dwell": 14,
+   "pass": 1243.0,
+   "margin": 7.0,
+   "margin_before": 7.0,
+   "margin_after": 7.0,
+   "delta_flip": [
+    14,
+    17
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  }
+ ],
+ "weak": [
+  {
+   "idx": 2,
+   "station": "金山北",
+   "code": "D381",
+   "route": "上海南→福州南",
+   "arr": 906,
+   "dep": 917,
+   "dwell": 11,
+   "pass": 919.9160685972685,
+   "margin": -2.9160685972684632,
+   "margin_before": 13.916068597268463,
+   "margin_after": -2.9160685972684632,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 15:20）距停站窗口 3 分，可能越行但超出本走廊当前精度"
+  },
+  {
+   "idx": 8,
+   "station": "杭州东",
+   "code": "D3235",
+   "route": "南京南→福州南",
+   "arr": 1004,
+   "dep": 1010,
+   "dwell": 6,
+   "pass": 997.7928628057123,
+   "margin": -6.207137194287725,
+   "margin_before": -6.207137194287725,
+   "margin_after": 12.207137194287725,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 16:38）距停站窗口 6 分，可能越行但超出本走廊当前精度"
+  },
+  {
+   "idx": 8,
+   "station": "杭州东",
+   "code": "G7337",
+   "route": "上海南→苍南",
+   "arr": 990,
+   "dep": 994,
+   "dwell": 4,
+   "pass": 997.7928628057123,
+   "margin": -3.792862805712275,
+   "margin_before": 7.792862805712275,
+   "margin_after": -3.792862805712275,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 16:38）距停站窗口 4 分，可能越行但超出本走廊当前精度"
+  }
+ ],
+ "taken": [
+  {
+   "idx": 9,
+   "station": "杭州南",
+   "code": "G253",
+   "route": "上海虹桥→广州南",
+   "arr": 1009,
+   "dep": 1021,
+   "dwell": 12,
+   "pass": 1013.867509648393,
+   "other_arr": 1013.867509648393,
+   "other_dep": 1013.867509648393,
+   "other_dwell": 0.0,
+   "margin": 4.867509648393025,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 9,
+   "station": "杭州南",
+   "code": "D3235",
+   "route": "南京南→福州南",
+   "arr": 1009,
+   "dep": 1021,
+   "dwell": 12,
+   "pass": 1015.8096082900174,
+   "other_arr": 1015.8096082900174,
+   "other_dep": 1015.8096082900174,
+   "other_dwell": 0.0,
+   "margin": 5.190391709982578,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [
+  {
+   "idx": 12,
+   "station": "金华",
+   "code": "G227",
+   "route": "上海南→长沙南",
+   "arr": 1164,
+   "dep": 1172,
+   "dwell": 8,
+   "pass": 1164.8789291953944,
+   "other_arr": 1164.8789291953944,
+   "other_dep": 1164.8789291953944,
+   "other_dwell": 0.0,
+   "margin": 0.8789291953944485,
+   "grade": "C",
+   "reason": "贴窗口边界 0 分，可能越行"
+  },
+  {
+   "idx": 11,
+   "station": "义乌",
+   "code": "G261",
+   "route": "上海虹桥→萍乡北",
+   "arr": 1116,
+   "dep": 1122,
+   "dwell": 6,
+   "pass": 1117,
+   "other_arr": 1117,
+   "other_dep": 1119,
+   "other_dwell": 2,
+   "margin": 1,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 26,
+  "covered": 7,
+  "ratio": 0.2692307692307692,
+  "gaps": [
+   {
+    "from": "嘉兴",
+    "to": "嘉兴",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   },
+   {
+    "from": "鹰潭",
+    "to": "昆明",
+    "count": 18,
+    "guess": "沪昆线（普速）",
+    "guess_hit": 18,
+    "guess_n": 18
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "hukun_pu",
+   "from": "上海松江",
+   "to": "昆明",
+   "count": 26
+  }
+ ],
+ "profile_resid": 7.181942934464018
+}

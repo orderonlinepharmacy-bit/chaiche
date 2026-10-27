@@ -1,0 +1,216 @@
+{
+ "date": "2026-10-26",
+ "train": "G504",
+ "corridor": "jingguang_hs",
+ "target_stops": [
+  {
+   "station_name": "长沙南",
+   "arrive_time": "07:37",
+   "start_time": "07:37"
+  },
+  {
+   "station_name": "咸宁北",
+   "arrive_time": "08:35",
+   "start_time": "08:37"
+  },
+  {
+   "station_name": "武汉",
+   "arrive_time": "09:02",
+   "start_time": "09:06"
+  },
+  {
+   "station_name": "孝感北",
+   "arrive_time": "09:36",
+   "start_time": "09:48"
+  },
+  {
+   "station_name": "信阳东",
+   "arrive_time": "10:06",
+   "start_time": "10:08"
+  },
+  {
+   "station_name": "漯河西",
+   "arrive_time": "10:46",
+   "start_time": "10:48"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "11:24",
+   "start_time": "11:27"
+  },
+  {
+   "station_name": "鹤壁东",
+   "arrive_time": "11:58",
+   "start_time": "12:00"
+  },
+  {
+   "station_name": "安阳东",
+   "arrive_time": "12:15",
+   "start_time": "12:20"
+  },
+  {
+   "station_name": "高邑西",
+   "arrive_time": "13:01",
+   "start_time": "13:23"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "13:38",
+   "start_time": "13:43"
+  },
+  {
+   "station_name": "保定东",
+   "arrive_time": "14:20",
+   "start_time": "14:22"
+  },
+  {
+   "station_name": "北京西",
+   "arrive_time": "15:03",
+   "start_time": "15:03"
+  }
+ ],
+ "pool_size": 805,
+ "hits": [
+  {
+   "idx": 20,
+   "station": "驻马店西",
+   "code": "G1860",
+   "route": "南昌西→太原南",
+   "arr": 620,
+   "dep": 636,
+   "dwell": 16,
+   "pass": 630.5,
+   "margin": 5.5,
+   "margin_before": 10.5,
+   "margin_after": 5.5,
+   "delta_flip": [
+    18,
+    21
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 13,
+   "station": "岳阳东",
+   "code": "G1778",
+   "route": "长沙南→上海虹桥",
+   "arr": 484,
+   "dep": 490,
+   "dwell": 6,
+   "pass": 486.5,
+   "margin": 2.5,
+   "margin_before": 2.5,
+   "margin_after": 3.5,
+   "delta_flip": [
+    11,
+    15
+   ],
+   "forced": true,
+   "grade": "C",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  }
+ ],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 29,
+   "station": "高邑西",
+   "code": "G359",
+   "route": "延安→北京西",
+   "arr": 781,
+   "dep": 803,
+   "dwell": 22,
+   "pass": 788.5355482360364,
+   "other_arr": 788.5355482360364,
+   "other_dep": 788.5355482360364,
+   "other_dwell": 0.0,
+   "margin": 7.535548236036448,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 29,
+   "station": "高邑西",
+   "code": "G322",
+   "route": "成都东→北京西",
+   "arr": 781,
+   "dep": 803,
+   "dwell": 22,
+   "pass": 793.4093555458503,
+   "other_arr": 793.4093555458503,
+   "other_dep": 793.4093555458503,
+   "other_dwell": 0.0,
+   "margin": 9.590644454149697,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 29,
+   "station": "高邑西",
+   "code": "G330",
+   "route": "重庆北→北京西",
+   "arr": 781,
+   "dep": 803,
+   "dwell": 22,
+   "pass": 798.4093555458503,
+   "other_arr": 798.4093555458503,
+   "other_dep": 798.4093555458503,
+   "other_dwell": 0.0,
+   "margin": 4.590644454149697,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [
+  {
+   "idx": 17,
+   "station": "孝感北",
+   "code": "G334",
+   "route": "南昌西→北京西",
+   "arr": 576,
+   "dep": 588,
+   "dwell": 12,
+   "pass": 577.788895180332,
+   "other_arr": 577.788895180332,
+   "other_dep": 577.788895180332,
+   "other_dwell": 0.0,
+   "margin": 1.7888951803320197,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  },
+  {
+   "idx": 17,
+   "station": "孝感北",
+   "code": "G318",
+   "route": "长沙南→北京西",
+   "arr": 576,
+   "dep": 588,
+   "dwell": 12,
+   "pass": 585.6300314906398,
+   "other_arr": 585.6300314906398,
+   "other_dep": 585.6300314906398,
+   "other_dwell": 0.0,
+   "margin": 2.3699685093602056,
+   "grade": "C",
+   "reason": "贴窗口边界 2 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 13,
+  "covered": 13,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "长沙南",
+   "to": "北京西",
+   "count": 13
+  }
+ ],
+ "profile_resid": 2.8684318484496174
+}

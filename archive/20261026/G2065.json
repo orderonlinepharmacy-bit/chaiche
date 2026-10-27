@@ -1,0 +1,215 @@
+{
+ "date": "2026-10-26",
+ "train": "G2065",
+ "corridor": "hengliu",
+ "target_stops": [
+  {
+   "station_name": "济南西",
+   "arrive_time": "08:24",
+   "start_time": "08:24"
+  },
+  {
+   "station_name": "泰安",
+   "arrive_time": "08:42",
+   "start_time": "08:50"
+  },
+  {
+   "station_name": "枣庄",
+   "arrive_time": "09:28",
+   "start_time": "09:30"
+  },
+  {
+   "station_name": "徐州东",
+   "arrive_time": "09:49",
+   "start_time": "09:52"
+  },
+  {
+   "station_name": "徐州",
+   "arrive_time": "10:09",
+   "start_time": "10:14"
+  },
+  {
+   "station_name": "萧县北",
+   "arrive_time": "10:34",
+   "start_time": "10:42"
+  },
+  {
+   "station_name": "永城北",
+   "arrive_time": "10:56",
+   "start_time": "10:59"
+  },
+  {
+   "station_name": "砀山南",
+   "arrive_time": "11:10",
+   "start_time": "11:14"
+  },
+  {
+   "station_name": "商丘",
+   "arrive_time": "11:32",
+   "start_time": "11:34"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "12:24",
+   "start_time": "12:29"
+  },
+  {
+   "station_name": "漯河西",
+   "arrive_time": "13:02",
+   "start_time": "13:04"
+  },
+  {
+   "station_name": "信阳东",
+   "arrive_time": "13:42",
+   "start_time": "13:44"
+  },
+  {
+   "station_name": "武汉",
+   "arrive_time": "14:28",
+   "start_time": "14:32"
+  },
+  {
+   "station_name": "长沙南",
+   "arrive_time": "16:05",
+   "start_time": "16:08"
+  },
+  {
+   "station_name": "衡山西",
+   "arrive_time": "16:37",
+   "start_time": "16:39"
+  },
+  {
+   "station_name": "衡阳东",
+   "arrive_time": "16:52",
+   "start_time": "17:03"
+  },
+  {
+   "station_name": "祁东",
+   "arrive_time": "17:32",
+   "start_time": "17:34"
+  },
+  {
+   "station_name": "祁阳",
+   "arrive_time": "17:48",
+   "start_time": "17:50"
+  },
+  {
+   "station_name": "永州",
+   "arrive_time": "18:06",
+   "start_time": "18:09"
+  },
+  {
+   "station_name": "东安东",
+   "arrive_time": "18:24",
+   "start_time": "18:26"
+  },
+  {
+   "station_name": "全州南",
+   "arrive_time": "18:49",
+   "start_time": "18:51"
+  },
+  {
+   "station_name": "桂林北",
+   "arrive_time": "19:32",
+   "start_time": "19:37"
+  },
+  {
+   "station_name": "桂林",
+   "arrive_time": "19:47",
+   "start_time": "19:50"
+  },
+  {
+   "station_name": "永福南",
+   "arrive_time": "20:09",
+   "start_time": "20:11"
+  },
+  {
+   "station_name": "柳州",
+   "arrive_time": "20:58",
+   "start_time": "21:01"
+  },
+  {
+   "station_name": "来宾北",
+   "arrive_time": "21:26",
+   "start_time": "21:28"
+  },
+  {
+   "station_name": "南宁东",
+   "arrive_time": "22:10",
+   "start_time": "22:10"
+  }
+ ],
+ "pool_size": 164,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 27,
+  "covered": 10,
+  "ratio": 0.37037037037037035,
+  "gaps": [
+   {
+    "from": "济南西",
+    "to": "衡山西",
+    "count": 15,
+    "guess": null,
+    "guess_hit": 6,
+    "guess_n": 15
+   },
+   {
+    "from": "来宾北",
+    "to": "南宁东",
+    "count": 2,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 2
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jinghu",
+   "from": "济南西",
+   "to": "徐州东",
+   "count": 4
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "徐州",
+   "to": "徐州",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "xulan_hs",
+   "from": "萧县北",
+   "to": "郑州东",
+   "count": 5
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "漯河西",
+   "to": "衡阳东",
+   "count": 6
+  },
+  {
+   "type": "cor",
+   "key": "hengliu",
+   "from": "祁东",
+   "to": "柳州",
+   "count": 9
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "来宾北",
+   "to": "南宁东",
+   "count": 2
+  }
+ ],
+ "profile_resid": 1.5934603571265384
+}

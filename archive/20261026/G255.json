@@ -1,0 +1,232 @@
+{
+ "date": "2026-10-26",
+ "train": "G255",
+ "corridor": "hangzhou_shenzhen",
+ "target_stops": [
+  {
+   "station_name": "上海南",
+   "arrive_time": "09:07",
+   "start_time": "09:07"
+  },
+  {
+   "station_name": "杭州东",
+   "arrive_time": "09:53",
+   "start_time": "09:58"
+  },
+  {
+   "station_name": "金华",
+   "arrive_time": "10:41",
+   "start_time": "10:43"
+  },
+  {
+   "station_name": "南平市",
+   "arrive_time": "11:48",
+   "start_time": "11:50"
+  },
+  {
+   "station_name": "福州",
+   "arrive_time": "12:50",
+   "start_time": "12:55"
+  },
+  {
+   "station_name": "莆田",
+   "arrive_time": "13:29",
+   "start_time": "13:31"
+  },
+  {
+   "station_name": "泉州东",
+   "arrive_time": "13:48",
+   "start_time": "13:50"
+  },
+  {
+   "station_name": "厦门北",
+   "arrive_time": "14:14",
+   "start_time": "14:14"
+  }
+ ],
+ "pool_size": 891,
+ "hits": [
+  {
+   "idx": 34,
+   "station": "泉州",
+   "code": "C879",
+   "route": "南昌→厦门北",
+   "arr": 813,
+   "dep": 841,
+   "dwell": 28,
+   "pass": 832.5,
+   "margin": 8.5,
+   "margin_before": 19.5,
+   "margin_after": 8.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 17,
+   "station": "温州南",
+   "code": "G1605",
+   "route": "南京南→平潭",
+   "arr": 691,
+   "dep": 698,
+   "dwell": 7,
+   "pass": 691.3883038155691,
+   "margin": 0.38830381556908833,
+   "margin_before": 0.38830381556908833,
+   "margin_after": 6.611696184430912,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻贴窗口边界，余量不足 1 分"
+  },
+  {
+   "idx": 6,
+   "station": "宁波",
+   "code": "D3295",
+   "route": "南京南→武平",
+   "arr": 653,
+   "dep": 658,
+   "dwell": 5,
+   "pass": 654.788303815569,
+   "margin": 1.788303815568952,
+   "margin_before": 1.788303815568952,
+   "margin_after": 3.211696184431048,
+   "delta_flip": [
+    0,
+    31
+   ],
+   "forced": false,
+   "grade": "C"
+  },
+  {
+   "idx": 17,
+   "station": "温州南",
+   "code": "G3021",
+   "route": "杭州东→深圳北",
+   "arr": 688,
+   "dep": 691,
+   "dwell": 3,
+   "pass": 691.3883038155691,
+   "margin": -0.38830381556908833,
+   "margin_before": 3.3883038155690883,
+   "margin_after": -0.38830381556908833,
+   "delta_flip": [
+    0,
+    31
+   ],
+   "forced": true,
+   "grade": "C",
+   "reason": "区间内唯一长停站但仅 3 分，勉强"
+  }
+ ],
+ "weak": [
+  {
+   "idx": 17,
+   "station": "温州南",
+   "code": "G2363",
+   "route": "宁波→贵阳北",
+   "arr": 673,
+   "dep": 690,
+   "dwell": 17,
+   "pass": 691.3883038155691,
+   "margin": -1.3883038155690883,
+   "margin_before": 18.38830381556909,
+   "margin_after": -1.3883038155690883,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 11:31）距停站窗口 1 分，可能越行但超出本走廊当前精度"
+  },
+  {
+   "idx": 4,
+   "station": "余姚北",
+   "code": "G7665",
+   "route": "徐州东→温州南",
+   "arr": 623,
+   "dep": 626,
+   "dwell": 3,
+   "pass": 627.6883038155689,
+   "margin": -1.6883038155689292,
+   "margin_before": 4.688303815568929,
+   "margin_after": -1.6883038155689292,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 10:28）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+  },
+  {
+   "idx": 16,
+   "station": "温州北",
+   "code": "D377",
+   "route": "上海南→深圳北",
+   "arr": 693,
+   "dep": 696,
+   "dwell": 3,
+   "pass": 691.2883038155691,
+   "margin": -1.7116961844309344,
+   "margin_before": -1.7116961844309344,
+   "margin_after": 4.711696184430934,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 11:31）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+  }
+ ],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 8,
+  "covered": 3,
+  "ratio": 0.375,
+  "gaps": [
+   {
+    "from": "上海南",
+    "to": "上海南",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 0,
+    "guess_n": 1
+   },
+   {
+    "from": "金华",
+    "to": "福州",
+    "count": 3,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 3
+   },
+   {
+    "from": "泉州东",
+    "to": "泉州东",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 0,
+    "guess_n": 1
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "上海南",
+   "to": "上海南",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "hukun_hs",
+   "from": "杭州东",
+   "to": "金华",
+   "count": 2
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "南平市",
+   "to": "厦门北",
+   "count": 5
+  }
+ ],
+ "profile_resid": 2.588804119286447
+}

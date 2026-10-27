@@ -1,0 +1,160 @@
+{
+ "date": "2026-10-26",
+ "train": "G1544",
+ "corridor": "hehang_hs",
+ "target_stops": [
+  {
+   "station_name": "杭州西",
+   "arrive_time": "07:23",
+   "start_time": "07:23"
+  },
+  {
+   "station_name": "湖州",
+   "arrive_time": "07:45",
+   "start_time": "07:47"
+  },
+  {
+   "station_name": "南京南",
+   "arrive_time": "08:33",
+   "start_time": "08:42"
+  },
+  {
+   "station_name": "合肥南",
+   "arrive_time": "09:30",
+   "start_time": "09:34"
+  },
+  {
+   "station_name": "六安",
+   "arrive_time": "09:59",
+   "start_time": "10:03"
+  },
+  {
+   "station_name": "金寨",
+   "arrive_time": "10:23",
+   "start_time": "10:30"
+  },
+  {
+   "station_name": "武汉",
+   "arrive_time": "11:35",
+   "start_time": "11:42"
+  },
+  {
+   "station_name": "长沙南",
+   "arrive_time": "13:04",
+   "start_time": "13:07"
+  },
+  {
+   "station_name": "衡阳东",
+   "arrive_time": "13:44",
+   "start_time": "13:46"
+  },
+  {
+   "station_name": "祁东",
+   "arrive_time": "14:16",
+   "start_time": "14:18"
+  },
+  {
+   "station_name": "祁阳",
+   "arrive_time": "14:32",
+   "start_time": "14:34"
+  },
+  {
+   "station_name": "永州",
+   "arrive_time": "14:53",
+   "start_time": "14:58"
+  },
+  {
+   "station_name": "东安东",
+   "arrive_time": "15:13",
+   "start_time": "15:15"
+  },
+  {
+   "station_name": "全州南",
+   "arrive_time": "15:38",
+   "start_time": "15:40"
+  },
+  {
+   "station_name": "桂林",
+   "arrive_time": "16:27",
+   "start_time": "16:30"
+  },
+  {
+   "station_name": "永福南",
+   "arrive_time": "16:49",
+   "start_time": "16:51"
+  },
+  {
+   "station_name": "柳州",
+   "arrive_time": "17:37",
+   "start_time": "17:45"
+  },
+  {
+   "station_name": "宾阳",
+   "arrive_time": "18:26",
+   "start_time": "18:28"
+  },
+  {
+   "station_name": "南宁东",
+   "arrive_time": "18:54",
+   "start_time": "18:54"
+  }
+ ],
+ "pool_size": 290,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 19,
+  "covered": 2,
+  "ratio": 0.10526315789473684,
+  "gaps": [
+   {
+    "from": "南京南",
+    "to": "南宁东",
+    "count": 17,
+    "guess": null,
+    "guess_hit": 9,
+    "guess_n": 17
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "hehang_hs",
+   "from": "杭州西",
+   "to": "湖州",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "ningrong",
+   "from": "南京南",
+   "to": "金寨",
+   "count": 4
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "武汉",
+   "to": "衡阳东",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "hengliu",
+   "from": "祁东",
+   "to": "柳州",
+   "count": 8
+  },
+  {
+   "type": "cor",
+   "key": "nanguang",
+   "from": "宾阳",
+   "to": "南宁东",
+   "count": 2
+  }
+ ],
+ "profile_resid": 1.7399299772763896
+}

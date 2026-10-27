@@ -1,0 +1,141 @@
+{
+ "date": "2026-10-26",
+ "train": "G3711",
+ "corridor": "chenggui",
+ "target_stops": [
+  {
+   "station_name": "成都东",
+   "arrive_time": "07:10",
+   "start_time": "07:10"
+  },
+  {
+   "station_name": "重庆西",
+   "arrive_time": "08:26",
+   "start_time": "08:33"
+  },
+  {
+   "station_name": "桐梓东",
+   "arrive_time": "09:33",
+   "start_time": "09:35"
+  },
+  {
+   "station_name": "贵阳东",
+   "arrive_time": "10:40",
+   "start_time": "10:46"
+  },
+  {
+   "station_name": "贺州",
+   "arrive_time": "13:06",
+   "start_time": "13:08"
+  },
+  {
+   "station_name": "广州南",
+   "arrive_time": "14:26",
+   "start_time": "14:26"
+  }
+ ],
+ "pool_size": 304,
+ "hits": [],
+ "weak": [
+  {
+   "idx": 13,
+   "station": "宜宾西",
+   "code": "G3707",
+   "route": "成都东→广州南",
+   "arr": 526,
+   "dep": 532,
+   "dwell": 6,
+   "pass": 524.5,
+   "margin": -1.5,
+   "margin_before": -1.5,
+   "margin_after": 7.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 08:44）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+  },
+  {
+   "idx": 21,
+   "station": "清镇西",
+   "code": "C5883",
+   "route": "毕节→花溪大学城",
+   "arr": 629,
+   "dep": 634,
+   "dwell": 5,
+   "pass": 629.0,
+   "margin": -0.0,
+   "margin_before": 0.0,
+   "margin_after": 5.0,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 10:29）距停站窗口 0 分，可能越行但超出本走廊当前精度"
+  },
+  {
+   "idx": 7,
+   "station": "眉山东",
+   "code": "C5663",
+   "route": "成都东→兴文",
+   "arr": 468,
+   "dep": 471,
+   "dwell": 3,
+   "pass": 466.5,
+   "margin": -1.5,
+   "margin_before": -1.5,
+   "margin_after": 4.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 07:46）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+  }
+ ],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 6,
+  "covered": 2,
+  "ratio": 0.3333333333333333,
+  "gaps": [
+   {
+    "from": "重庆西",
+    "to": "桐梓东",
+    "count": 2,
+    "guess": "渝贵线",
+    "guess_hit": 2,
+    "guess_n": 2
+   },
+   {
+    "from": "贺州",
+    "to": "广州南",
+    "count": 2,
+    "guess": "贵广客专线",
+    "guess_hit": 2,
+    "guess_n": 2
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "成都东",
+   "to": "成都东",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "yugui",
+   "from": "重庆西",
+   "to": "桐梓东",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "guiguang",
+   "from": "贵阳东",
+   "to": "广州南",
+   "count": 3
+  }
+ ],
+ "profile_resid": 2.0904733935071533
+}

@@ -1,0 +1,203 @@
+{
+ "date": "2026-10-26",
+ "train": "G886",
+ "corridor": "hangzhou_shenzhen",
+ "target_stops": [
+  {
+   "station_name": "苍南",
+   "arrive_time": "10:10",
+   "start_time": "10:10"
+  },
+  {
+   "station_name": "平阳",
+   "arrive_time": "10:20",
+   "start_time": "10:22"
+  },
+  {
+   "station_name": "瑞安",
+   "arrive_time": "10:32",
+   "start_time": "10:34"
+  },
+  {
+   "station_name": "温州南",
+   "arrive_time": "10:46",
+   "start_time": "10:54"
+  },
+  {
+   "station_name": "青田",
+   "arrive_time": "11:13",
+   "start_time": "11:15"
+  },
+  {
+   "station_name": "丽水",
+   "arrive_time": "11:35",
+   "start_time": "11:37"
+  },
+  {
+   "station_name": "缙云西",
+   "arrive_time": "11:50",
+   "start_time": "11:52"
+  },
+  {
+   "station_name": "永康南",
+   "arrive_time": "12:03",
+   "start_time": "12:05"
+  },
+  {
+   "station_name": "武义北",
+   "arrive_time": "12:16",
+   "start_time": "12:18"
+  },
+  {
+   "station_name": "金华南",
+   "arrive_time": "12:29",
+   "start_time": "12:31"
+  },
+  {
+   "station_name": "杭州东",
+   "arrive_time": "13:21",
+   "start_time": "13:27"
+  },
+  {
+   "station_name": "德清",
+   "arrive_time": "13:40",
+   "start_time": "13:43"
+  },
+  {
+   "station_name": "湖州",
+   "arrive_time": "13:56",
+   "start_time": "13:59"
+  },
+  {
+   "station_name": "溧阳",
+   "arrive_time": "14:22",
+   "start_time": "14:25"
+  },
+  {
+   "station_name": "溧水",
+   "arrive_time": "14:41",
+   "start_time": "14:48"
+  },
+  {
+   "station_name": "句容西",
+   "arrive_time": "14:57",
+   "start_time": "15:03"
+  },
+  {
+   "station_name": "南京南",
+   "arrive_time": "15:16",
+   "start_time": "15:24"
+  },
+  {
+   "station_name": "定远",
+   "arrive_time": "15:54",
+   "start_time": "15:56"
+  },
+  {
+   "station_name": "徐州东",
+   "arrive_time": "16:44",
+   "start_time": "16:48"
+  },
+  {
+   "station_name": "枣庄",
+   "arrive_time": "17:06",
+   "start_time": "17:08"
+  },
+  {
+   "station_name": "滕州东",
+   "arrive_time": "17:20",
+   "start_time": "17:28"
+  },
+  {
+   "station_name": "济南西",
+   "arrive_time": "18:12",
+   "start_time": "18:18"
+  },
+  {
+   "station_name": "德州东",
+   "arrive_time": "18:42",
+   "start_time": "18:44"
+  },
+  {
+   "station_name": "北京南",
+   "arrive_time": "19:59",
+   "start_time": "19:59"
+  }
+ ],
+ "pool_size": 891,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [
+  {
+   "idx": 36,
+   "station": "温州南",
+   "code": "D3234",
+   "route": "厦门→杭州东",
+   "arr": 646,
+   "dep": 654,
+   "dwell": 8,
+   "pass": 651,
+   "other_arr": 651,
+   "other_dep": 653,
+   "other_dwell": 2,
+   "margin": 1,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 24,
+  "covered": 5,
+  "ratio": 0.20833333333333334,
+  "gaps": [
+   {
+    "from": "青田",
+    "to": "金华南",
+    "count": 6,
+    "guess": "金温线",
+    "guess_hit": 6,
+    "guess_n": 6
+   },
+   {
+    "from": "德清",
+    "to": "北京南",
+    "count": 13,
+    "guess": "京沪高铁",
+    "guess_hit": 8,
+    "guess_n": 13
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "hangzhou_shenzhen",
+   "from": "苍南",
+   "to": "温州南",
+   "count": 4
+  },
+  {
+   "type": "cor",
+   "key": "jinwen",
+   "from": "青田",
+   "to": "金华南",
+   "count": 6
+  },
+  {
+   "type": "cor",
+   "key": "ninghang_hs",
+   "from": "杭州东",
+   "to": "南京南",
+   "count": 7
+  },
+  {
+   "type": "cor",
+   "key": "jinghu",
+   "from": "定远",
+   "to": "北京南",
+   "count": 7
+  }
+ ],
+ "profile_resid": 2.4328355817178533
+}

@@ -1,0 +1,2037 @@
+/* 踩车表 —— 视觉上借一点站牌与运行图的语气：
+   深色顶栏像指示牌，表体是纸面，红=踩、金=待定、灰=踩空。 */
+
+:root {
+  --ink: #16181a;
+  --ink-2: #46474b;
+  --paper: #f5f3ee;
+  --card: #ffffff;
+  --line: #e5e1d8;
+  --line-2: #efebe3;
+  --mute: #8d897f;
+  --hit: #b03a2e;
+  --hit-bg: #fdf3f1;
+  --pend: #96700f;
+  --pend-bg: #fcf8ea;
+  --stop-bg: #f0eeE7;
+  --gold: #c8a24a;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+               "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ── 顶栏 ─────────────────────────────────────── */
+.top {
+  background: var(--ink);
+  color: #fff;
+  padding: 18px 0 16px;
+  border-bottom: 3px solid var(--gold);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.plate {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid rgba(255, 255, 255, .38);
+  border-radius: 7px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #fff;
+  background: rgba(255, 255, 255, .07);
+}
+
+.logo h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: .5px;
+  line-height: 1.25;
+}
+
+.logo p {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, .55);
+  letter-spacing: .8px;
+}
+
+.meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, .5);
+  letter-spacing: .4px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  line-height: 1.5;
+}
+
+.meta b {
+  font-weight: 600;
+  color: rgba(255, 255, 255, .8);
+}
+
+/* ── 线路条：32 条走廊横排一行 ────────────────────
+   页头不再是「名字串成三行小字」，而是一条能滑的站牌。
+   右端渐隐 = 后面还有；点开能看到这条线收的车次。 */
+.top .wrap { position: relative; }
+
+.lines {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, .1);
+}
+
+.lines[hidden] { display: none; }
+
+.lines-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.lines-strip {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 3px 0;
+}
+
+.lines-strip::-webkit-scrollbar { display: none; }
+
+/* 两端渐隐：靠 class 开关，条数放得下时不显示 */
+.lines-strip.fade-right {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 58px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 58px), transparent 100%);
+}
+
+.lines-strip.fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 58px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 58px), transparent 100%);
+}
+
+.lines-strip.fade-left:not(.fade-right) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px);
+  mask-image: linear-gradient(to right, transparent 0, #000 22px);
+}
+
+.line-chip {
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(255, 255, 255, .17);
+  background: rgba(255, 255, 255, .06);
+  color: rgba(255, 255, 255, .82);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.4;
+  letter-spacing: .3px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .14s, border-color .14s, color .14s;
+}
+
+.line-chip:hover {
+  background: rgba(255, 255, 255, .14);
+  border-color: rgba(255, 255, 255, .32);
+  color: #fff;
+}
+
+.line-chip:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* 普速线单独上色：高铁 / 普速是这个工具最要紧的概念差别 */
+.line-chip.is-pu {
+  border-color: rgba(200, 162, 74, .38);
+  color: rgba(232, 205, 148, .9);
+}
+
+.line-chip.is-pu:hover {
+  background: rgba(200, 162, 74, .18);
+  border-color: rgba(200, 162, 74, .65);
+  color: #fff;
+}
+
+.line-chip[aria-expanded="true"],
+.line-chip[aria-expanded="true"]:hover {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1a1a1a;
+  font-weight: 600;
+}
+
+/* 鼠标横滚不了，条尾常驻一个「全部」出口 */
+.lines-all {
+  position: relative;
+  flex: none;
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid rgba(200, 162, 74, .45);
+  background: rgba(200, 162, 74, .13);
+  color: rgba(238, 215, 165, .95);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.4;
+  letter-spacing: .3px;
+  padding: 4px 7px 4px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .14s, border-color .14s, color .14s;
+}
+
+.lines-all::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 3px;
+  bottom: 3px;
+  width: 1px;
+  background: rgba(255, 255, 255, .13);
+}
+
+.lines-all span {
+  font-variant-numeric: tabular-nums;
+  opacity: .72;
+  font-size: 11.5px;
+}
+
+.lines-all svg { opacity: .65; }
+
+.lines-all:hover {
+  background: rgba(200, 162, 74, .26);
+  border-color: rgba(200, 162, 74, .8);
+  color: #fff;
+}
+
+.lines-all.is-open {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #1a1a1a;
+  font-weight: 600;
+}
+
+.lines-all.is-open span { opacity: .6; }
+
+.lines-all:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* 点开后的车次抽屉：白底卡片，跟纸面正文一个语气 */
+.lines-drawer {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 20px;
+  right: 20px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  max-height: 58vh;
+  padding: 13px 15px 14px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 20px 44px -14px rgba(0, 0, 0, .42), 0 2px 8px rgba(0, 0, 0, .1);
+}
+
+.lines-drawer[hidden] { display: none; }
+
+.ld-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+
+.ld-pick {
+  flex: none;
+  max-width: 190px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+  letter-spacing: .2px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fbfaf7;
+  padding: 3px 5px;
+  cursor: pointer;
+}
+
+.ld-pick:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.ld-note {
+  font-size: 12px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .2px;
+}
+
+.ld-close {
+  margin-left: auto;
+  flex: none;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font-size: 19px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.ld-close:hover { color: var(--ink); }
+
+.ld-filter { margin-bottom: 9px; }
+
+.ld-filter[hidden] { display: none; }
+
+.ld-q {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fbfaf7;
+  padding: 5px 10px;
+}
+
+.ld-q::placeholder { color: var(--mute); }
+
+.ld-q:focus {
+  outline: none;
+  border-color: var(--gold);
+  background: #fff;
+}
+
+.ld-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 4px;
+}
+
+.ld-codes button {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--line);
+  background: #fbfaf7;
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  letter-spacing: .2px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: border-color .12s, color .12s, background .12s;
+}
+
+.ld-codes button:hover {
+  border-color: var(--hit);
+  color: var(--hit);
+  background: var(--hit-bg);
+}
+
+.ld-empty {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+/* ── 引言与搜索 ───────────────────────────────── */
+.lede {
+  margin: 26px 0 18px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  line-height: 1.75;
+  max-width: 640px;
+}
+
+.lede em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink);
+  box-shadow: inset 0 -0.45em 0 rgba(200, 162, 74, .32);
+}
+
+.search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 54px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 550;
+  letter-spacing: 1.5px;
+  font-family: var(--mono);
+  outline: none;
+  transition: border-color .16s, box-shadow .16s;
+  box-shadow: 0 1px 2px rgba(22, 24, 26, .04);
+}
+
+.search input::placeholder {
+  color: #b6b2a8;
+  font-weight: 400;
+  letter-spacing: .5px;
+  font-family: inherit;
+}
+
+.search input:focus {
+  border-color: var(--ink);
+  box-shadow: 0 2px 10px rgba(22, 24, 26, .1);
+}
+
+/* 只给搜索按钮本身；联想下拉里的 .sg-item 也是 button，
+   用后代选择器会把它们一起改成 54×54 的黑方块 */
+.search > button {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  cursor: pointer;
+  transition: opacity .16s, transform .08s;
+}
+
+.search > button:hover { opacity: .86; }
+.search > button:active { transform: scale(.97); }
+
+.examples {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--mute);
+  margin-bottom: 26px;
+}
+
+.examples button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  border-radius: 20px;
+  padding: 3px 12px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  letter-spacing: .5px;
+  cursor: pointer;
+  transition: all .16s;
+}
+
+.examples button:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--card);
+}
+
+/* ── 结果头 ───────────────────────────────────── */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(22, 24, 26, .05);
+  margin-bottom: 22px;
+}
+
+.head {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.head-top {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.code {
+  font-family: var(--mono);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  line-height: 1.1;
+}
+
+.route-line {
+  font-size: 15px;
+  color: var(--ink-2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.route-line .arrow { color: var(--mute); }
+
+.route-line b { font-weight: 600; color: var(--ink); }
+
+.times {
+  margin-top: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.times .big { font-size: 21px; font-weight: 600; }
+
+.times .dur { font-size: 12.5px; color: var(--mute); font-family: inherit; }
+
+.tags {
+  margin-top: 4px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.chip {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1px 7px;
+  letter-spacing: .3px;
+}
+
+/* ── 统计条 ───────────────────────────────────── */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.stats li {
+  flex: 1 1 0;
+  min-width: 96px;
+  padding: 13px 18px;
+  border-right: 1px solid var(--line-2);
+}
+
+.stats li:last-child { border-right: 0; }
+
+.stats b {
+  display: block;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mute);
+  letter-spacing: .4px;
+  margin-top: 2px;
+}
+
+.stats .k-hit b { color: var(--hit); }
+.stats .k-pend b { color: var(--pend); }
+.stats .zero b { color: #c9c5ba; font-weight: 500; }
+
+/* ── 表格 ─────────────────────────────────────── */
+.tbl { margin: 0; }
+
+.tbl-head,
+.row {
+  display: grid;
+  grid-template-columns: 40px minmax(96px, .95fr) 116px 76px minmax(200px, 1.95fr);
+  grid-template-areas: "idx sta time res car";
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+}
+
+.tbl-head {
+  font-size: 11.5px;
+  color: var(--mute);
+  letter-spacing: .6px;
+  background: #fbfaf7;
+  border-bottom: 1px solid var(--line-2);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  backdrop-filter: blur(4px);
+}
+
+.row {
+  border-bottom: 1px solid var(--line-2);
+  position: relative;
+  transition: background .12s;
+}
+
+.row:last-child { border-bottom: 0; }
+
+.row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: transparent;
+}
+
+.row.hit { background: var(--hit-bg); }
+.row.hit::before { background: var(--hit); }
+.row.pend { background: var(--pend-bg); }
+.row.pend::before { background: var(--pend); }
+.row.stop { background: #faf9f5; }
+.row.stop::before { background: var(--ink); opacity: .22; }
+
+.row:hover { filter: brightness(.985); }
+
+.c-idx {
+  grid-area: idx;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: #c3bfb4;
+  font-variant-numeric: tabular-nums;
+}
+
+.c-sta { grid-area: sta; min-width: 0; }
+
+.c-sta b,
+.c-sta a.sname {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .3px;
+}
+
+/* 站名也是链接：点进去看这个站今天谁在让谁 */
+.c-sta a.sname {
+  color: inherit;
+  text-decoration: none;
+}
+
+.c-sta a.sname:hover,
+.c-sta a.sname:focus-visible {
+  color: var(--hit);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.c-sta small {
+  display: inline;
+  margin-left: 8px;
+  font-size: 10.5px;
+  color: #b3afa4;
+  font-family: var(--mono);
+  letter-spacing: .2px;
+}
+
+.c-time {
+  grid-area: time;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.c-time small {
+  font-size: 11px;
+  color: var(--mute);
+  margin-left: 4px;
+  font-family: inherit;
+}
+
+.c-res { grid-area: res; }
+
+.tag {
+  display: inline-block;
+  font-size: 11.5px;
+  padding: 2px 9px;
+  border-radius: 4px;
+  font-weight: 600;
+  letter-spacing: .5px;
+  white-space: nowrap;
+}
+
+.tag.hit { background: var(--hit); color: #fff; }
+.tag.pend { color: var(--pend); border: 1px dashed rgba(150, 112, 15, .5); }
+.tag.empty { color: #bdb8ab; }
+.tag.stop { color: var(--ink-2); border: 1px solid var(--line); background: #fff; }
+
+.c-car {
+  grid-area: car;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.car-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.c-car .no {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  color: var(--hit);
+  flex: none;
+}
+
+/* 车次号是链接：hash 路由，点一下换一趟车继续追。
+   颜色沿用所在表格的设定，只补 hover 提示。 */
+a.no {
+  text-decoration: none;
+  color: inherit;
+}
+
+a.no:hover,
+a.no:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+a.no:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ── 车站视角 ─────────────────────────────────── */
+.code.st-code {
+  font-family: inherit;
+  font-size: 27px;
+  letter-spacing: .5px;
+}
+
+.times.st-times {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.st-lede {
+  margin: -6px 0 16px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--mute);
+  max-width: 660px;
+}
+
+.st-tbl {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  box-shadow: 0 1px 3px rgba(22, 24, 26, .05);
+}
+
+.st-hd,
+.st-row {
+  display: grid;
+  grid-template-columns: 56px minmax(84px, auto) 48px minmax(0, 1fr);
+  gap: 0 14px;
+  align-items: baseline;
+  padding: 9px 16px;
+}
+
+.st-hd {
+  font-size: 11px;
+  letter-spacing: .6px;
+  color: var(--mute);
+  background: #fbfaf7;
+  border-bottom: 1px solid var(--line);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.st-row + .st-row { border-top: 1px solid var(--line-2); }
+
+.st-row.weak { opacity: .7; }
+
+.st-time {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+
+.st-who {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.st-who .grade {
+  font-family: var(--mono);
+  font-size: 10px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 4px;
+  color: var(--mute);
+}
+
+.st-dw {
+  font-size: 12px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.st-cars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 14px;
+  min-width: 0;
+}
+
+.st-o {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.st-o em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 超过 4 个先折起来，点开再看全部 */
+.st-rest { display: none; }
+.st-row.open .st-rest { display: contents; }
+.st-row.open .st-more { display: none; }
+
+.st-more {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--line);
+  background: #fbfaf7;
+  color: var(--mute);
+  font: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  padding: 1px 6px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1.5;
+}
+
+.st-more:hover { border-color: var(--hit); color: var(--hit); }
+
+/* 本站到发表 */
+.st-tt {
+  margin: 0 0 26px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.st-tt summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink-2);
+  padding: 2px 0;
+}
+
+.st-tt summary::-webkit-details-marker { display: none; }
+
+.st-tt summary::before {
+  content: "▸ ";
+  color: #c3bfb4;
+}
+
+.st-tt[open] summary::before { content: "▾ "; }
+
+.tt-wrap {
+  margin-top: 12px;
+  max-height: 430px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 1px 14px;
+}
+
+.tt-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tt-a { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.tt-d { font-family: var(--mono); font-size: 11px; color: var(--mute); }
+.tt-w { font-size: 10.5px; color: var(--mute); min-width: 24px; text-align: right; }
+
+.c-car .rt {
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+
+.c-car .win {
+  font-size: 11.5px;
+  color: var(--mute);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex: none;
+}
+
+.c-car .grade {
+  font-size: 10px;
+  font-family: var(--mono);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 4px;
+  color: var(--mute);
+  margin-left: 2px;
+  flex: none;
+}
+
+/* ── 未定位项 ─────────────────────────────────── */
+.pending {
+  margin: 0 0 22px;
+  font-size: 12.5px;
+  color: var(--mute);
+  border-left: 2px solid var(--line);
+  padding-left: 14px;
+}
+
+.pending summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--ink-2);
+  padding: 2px 0;
+}
+
+.pending summary::-webkit-details-marker { display: none; }
+
+.pending li a.no {
+  font-family: var(--mono);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.pending li a.no:hover { color: var(--hit); }
+
+.pending summary::before {
+  content: "▸ ";
+  color: #c3bfb4;
+}
+
+.pending[open] summary::before { content: "▾ "; }
+
+.pending ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.9;
+}
+
+.pending li b {
+  color: var(--ink-3, #6b6c70);
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.pending .dim {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #a8a49a;
+  line-height: 1.7;
+}
+
+/* ── 提示 / 空态 ──────────────────────────────── */
+.msg {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 26px 22px;
+  text-align: center;
+  color: var(--ink-2);
+  margin-bottom: 22px;
+}
+
+.msg strong { color: var(--ink); }
+
+.msg .hint {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 8px;
+  line-height: 1.8;
+}
+
+/* 查不到车时的说明卡：左对齐、分条讲，不再是一段排满线路名的小字 */
+.msg-miss { text-align: left; padding: 24px 26px; }
+
+.msg-miss .hint {
+  font-size: 13.5px;
+  color: var(--ink-2);
+  line-height: 1.75;
+}
+
+.msg-miss .hint p { margin: 0; }
+
+.msg-miss .hint ul {
+  margin: 10px 0 0;
+  padding-left: 19px;
+  color: var(--mute);
+}
+
+.msg-miss .hint li {
+  margin-bottom: 5px;
+  line-height: 1.65;
+}
+
+.msg-miss .hint li b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.msg-miss .hint a {
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.msg-miss .hint a:hover {
+  color: var(--hit);
+  border-bottom-color: var(--hit);
+  text-decoration: none;
+}
+
+.msg-miss .miss-try {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-2);
+  color: var(--mute);
+}
+
+.msg-miss .miss-try a {
+  font-family: var(--mono);
+  font-size: 13px;
+  margin-right: 10px;
+  letter-spacing: .3px;
+}
+
+.foot {
+  padding: 8px 0 44px;
+  font-size: 12px;
+  color: var(--mute);
+  line-height: 1.8;
+}
+
+.foot p { margin: 0; }
+
+/* ── 说明 ─────────────────────────────────────── */
+.about {
+  border-top: 1px solid var(--line);
+  padding: 18px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.about summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink-2);
+  font-weight: 550;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.about summary::-webkit-details-marker { display: none; }
+
+.about summary::before {
+  content: "+";
+  font-family: var(--mono);
+  color: var(--mute);
+  width: 12px;
+}
+
+.about[open] summary::before { content: "−"; }
+
+.about-body {
+  padding: 10px 0 4px;
+  max-width: 700px;
+  line-height: 1.85;
+}
+
+.about-body p { margin: 0 0 10px; }
+.about-body ol { margin: 0 0 10px; padding-left: 20px; }
+.about-body li { margin-bottom: 4px; }
+.about-body em { font-style: normal; font-family: var(--mono); color: var(--hit); }
+.about-body .dim { color: var(--mute); font-size: 12.5px; }
+
+/* ── 移动端 ───────────────────────────────────── */
+@media (max-width: 680px) {
+  .wrap { padding: 0 14px; }
+  .top { padding: 14px 0 13px; }
+  .plate { width: 36px; height: 36px; font-size: 18px; }
+  .logo h1 { font-size: 17px; }
+  .meta { font-size: 11px; text-align: left; }
+  .lines { margin-top: 12px; padding-top: 10px; }
+  .line-chip { font-size: 12px; padding: 4px 9px; }
+  .lines-all { font-size: 12px; padding: 4px 6px 4px 9px; }
+  .lines-all::before { left: -6px; }
+  .lines-drawer { left: 14px; right: 14px; max-height: 62vh; padding: 12px 13px 13px; }
+  .ld-pick { max-width: 150px; font-size: 13.5px; }
+  .ld-codes button { font-size: 12px; padding: 3px 7px; }
+  .lede { margin: 20px 0 14px; font-size: 13.5px; }
+  .search input { height: 50px; font-size: 17px; }
+  .search > button { width: 50px; height: 50px; }
+  .code { font-size: 25px; }
+  .times .big { font-size: 18px; }
+  .head { padding: 16px 16px 14px; }
+
+  .tbl-head { display: none; }
+
+  .row {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas:
+      "sta  time res"
+      "car  car  car";
+    row-gap: 4px;
+    column-gap: 10px;
+    padding: 10px 15px;
+  }
+
+  .c-idx { display: none; }
+
+  .c-sta b { font-size: 14.5px; }
+  .c-sta small { display: inline; margin-left: 6px; }
+  .c-time { font-size: 12.5px; justify-self: end; white-space: nowrap; }
+  .c-time small { font-size: 10.5px; margin-left: 3px; }
+  .c-res { justify-self: end; }
+  .c-car:empty { display: none; }
+  .c-car .no { font-size: 12.5px; }
+  .c-car .win { font-size: 11px; }
+  .c-car .rt { font-size: 11.5px; }
+
+  .stats li { flex: 1 1 50%; min-width: 50%; padding: 10px 15px; }
+  .stats li:nth-child(2n) { border-right: 0; }
+  .stats li:nth-child(n+3) { border-top: 1px solid var(--line-2); }
+  .stats b { font-size: 19px; }
+}
+
+/* ── 谁踩了我（与主表方向相反）────────────────── */
+.tk {
+  border-top: 1px solid var(--line-2);
+  padding: 18px;
+  background: #fdfbf6;
+}
+
+.tk-h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.tk-h em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--pend);
+}
+
+.tk-p {
+  margin: 6px 0 12px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--mute);
+}
+
+.tk-list {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.tk-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.tk-row:last-child { border-bottom: 0; }
+
+.tk-sta b {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .3px;
+}
+
+.tk-me {
+  margin-left: 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.tk-car {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px 8px;
+}
+
+/* 被踩区块里的车次：是「踩了我」的那趟，用中性色，
+   让阅读重心留在我身上；红色只留给「我踩的」。 */
+.tk-car .no {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: .4px;
+  color: var(--ink);
+}
+
+@media (max-width: 680px) {
+  .tk { padding: 14px 15px; }
+  .tk-row { flex-direction: column; gap: 4px; }
+  .tk-car { justify-content: flex-start; }
+}
+
+/* ── 统计条：踩 / 被踩 对照 ───────────────────── */
+.k-dup b {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+}
+
+.k-dup i {
+  font-style: normal;
+}
+
+.k-dup .h { color: var(--hit); }
+.k-dup .t { color: var(--pend); }
+
+.k-dup .sl {
+  margin: 0 2px;
+  font-size: .82em;
+  font-weight: 300;
+  color: #cfcabd;
+}
+
+/* ── 覆盖提示：这条线只占全程一段 ───────────────── */
+.cov {
+  border-top: 1px solid var(--line-2);
+  background: #fbf6ec;
+  padding: 13px 18px 15px;
+}
+
+.cov-h {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.cov-h em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--hit);
+}
+
+.cov-p {
+  margin: 5px 0 10px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--mute);
+}
+
+.cov-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cov-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.cov-row b {
+  font-weight: 600;
+  letter-spacing: .2px;
+}
+
+.cov-row .ar {
+  margin: 0 3px;
+  color: #b9b3a6;
+}
+
+.cov-row span {
+  color: var(--mute);
+}
+
+@media (max-width: 680px) {
+  .cov { padding: 12px 15px 14px; }
+  .cov-row { flex-direction: column; gap: 1px; }
+}
+
+/* ── 分段条：拼接后每段一个小标题，缺口用虚线 ─────── */
+.seg {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 18px;
+  background: #f2f0e9;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+}
+
+.seg .sg-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: .2px;
+}
+
+.seg .sg-route {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.seg .sg-n {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+.seg.gap-seg {
+  background: #fbf6ec;
+  border-top: 1px dashed #ddd5c3;
+  border-bottom: 1px dashed #ddd5c3;
+}
+
+.seg.gap-seg .sg-name { color: var(--pend); }
+
+.seg .sg-hint {
+  flex: 1 1 100%;
+  font-size: 11.5px;
+  color: var(--mute);
+  line-height: 1.5;
+}
+
+@media (max-width: 680px) {
+  .seg { padding: 8px 15px; }
+  .seg .sg-n { margin-left: 0; }
+}
+
+/* ── 车站视角（移动端）：把「越行车」换到第二行 ────────── */
+@media (max-width: 680px) {
+  .st-hd { display: none; }
+
+  .st-row {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "time who dw"
+      "cars cars cars";
+    row-gap: 5px;
+    column-gap: 10px;
+    padding: 11px 15px;
+  }
+
+  .st-time { grid-area: time; }
+  .st-who { grid-area: who; }
+  .st-dw { grid-area: dw; justify-self: end; }
+  .st-cars { grid-area: cars; gap: 2px 12px; }
+
+  .code.st-code { font-size: 23px; }
+  .st-lede { font-size: 12.5px; }
+
+  .tt-wrap {
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    max-height: 360px;
+  }
+}
+
+/* 车站头的走廊筛选：当前那条是实心，其它可点切换 */
+.chip.cur {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+button.chip.cor-sw {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: .3px;
+  cursor: pointer;
+  transition: border-color .12s, color .12s;
+}
+
+button.chip.cor-sw:hover {
+  border-color: var(--hit);
+  color: var(--hit);
+}
+
+button.chip.cor-sw:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* 车站表的排序切换：同一份记录竖过来就是待避榜 */
+.st-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 2px 9px;
+}
+
+.st-bar-t {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  letter-spacing: .3px;
+}
+
+.st-sort {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--mute);
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: .3px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color .12s, color .12s;
+}
+
+.st-sort:hover {
+  border-color: var(--hit);
+  color: var(--hit);
+}
+
+.st-sort:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.st-rank {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+/* 第一名给个记号：待避榜的意义就在这一行 */
+.st-hd + .st-row .st-rank { color: var(--hit); }
+
+.st-at {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 待避榜 ─────────────────────────────────────── */
+.rk-h {
+  margin: 30px 0 4px;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: .4px;
+}
+
+.rk-h + .rk-sub { margin-top: 0; }
+
+.rk-sub {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.rk-tbl {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(22, 24, 26, .05);
+}
+
+.rk-row {
+  display: grid;
+  /* 用 max-content：固定像素在中文长标签下会溢出，压到线路名列上 */
+  grid-template-columns: 34px max-content max-content max-content max-content minmax(0, 1fr);
+  gap: 0 14px;
+  align-items: baseline;
+  padding: 10px 16px;
+}
+
+.rk-row + .rk-row { border-top: 1px solid var(--line-2); }
+
+.rk-n {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #c3bfb4;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 前三名给点重量 */
+.rk-row:nth-child(1) .rk-n { color: var(--hit); font-weight: 700; }
+.rk-row:nth-child(2) .rk-n,
+.rk-row:nth-child(3) .rk-n { color: var(--ink-2); font-weight: 600; }
+
+.rk-car { white-space: nowrap; }
+
+.rk-sta { white-space: nowrap; }
+
+.rk-dw {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rk-cnt {
+  font-size: 12.5px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rk-cnt b {
+  font-size: 14px;
+  color: var(--hit);
+  font-weight: 700;
+}
+
+.rk-line {
+  font-size: 11.5px;
+  color: #b3afa4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rk-link {
+  margin: 22px 0 26px;
+  font-size: 13px;
+}
+
+.rk-link a {
+  color: var(--hit);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.rk-link a:hover { border-bottom-color: var(--hit); }
+
+.rk-row a.sname { color: var(--ink); text-decoration: none; }
+.rk-row a.sname:hover { color: var(--hit); text-decoration: underline; }
+
+@media (max-width: 680px) {
+  .rk-row {
+    grid-template-columns: 26px auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "n car sta dw"
+      "n cnt cnt line";
+    row-gap: 3px;
+    column-gap: 9px;
+    padding: 10px 13px;
+  }
+  .rk-n { grid-area: n; }
+  .rk-car { grid-area: car; }
+  .rk-sta { grid-area: sta; }
+  .rk-dw { grid-area: dw; }
+  .rk-cnt { grid-area: cnt; }
+  .rk-line { grid-area: line; text-align: right; }
+  .rk-h { font-size: 15px; }
+}
+
+/* 车站榜只有 5 格（没有车次列），单独给一套列宽 */
+.rk-row.rk-st {
+  grid-template-columns: 34px max-content max-content max-content minmax(0, 1fr);
+}
+
+@media (max-width: 680px) {
+  .rk-row.rk-st {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "n sta cnt"
+      "n dw line";
+    row-gap: 3px;
+    column-gap: 9px;
+  }
+  .rk-st .rk-n { grid-area: n; }
+  .rk-st .rk-sta { grid-area: sta; }
+  .rk-st .rk-cnt { grid-area: cnt; justify-self: end; }
+  .rk-st .rk-dw { grid-area: dw; }
+  .rk-st .rk-line { grid-area: line; text-align: right; }
+}
+
+/* ── 站名联想下拉 ───────────────────────────────── */
+.search { position: relative; }
+
+.sg {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 32;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 18px 40px -14px rgba(22, 24, 26, .35), 0 2px 8px rgba(22, 24, 26, .08);
+  padding: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.sg[hidden] { display: none; }
+
+.sg-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  padding: 7px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.sg-item:hover,
+.sg-item.on {
+  background: var(--hit-bg);
+}
+
+.sg-n {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: .3px;
+  white-space: nowrap;
+}
+
+.sg-item.on .sg-n { color: var(--hit); }
+
+.sg-l {
+  font-size: 11.5px;
+  color: var(--mute);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .sg { max-height: 280px; }
+  .sg-item { padding: 9px 11px; }
+  .sg-n { font-size: 15px; }
+  .sg-l { font-size: 11px; max-width: 55%; }
+}
+
+/* 车站头的方向筛选：上行 / 下行按车次号奇偶分 */
+.st-dirs {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.st-dir {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--mute);
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: .3px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color .12s, color .12s, background .12s;
+}
+
+.st-dir b {
+  font-weight: 600;
+  margin-left: 5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.st-dir:hover { border-color: var(--hit); color: var(--hit); }
+
+.st-dir.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+
+.st-dir.on b { color: rgba(255, 255, 255, .72); }
+
+.st-dir:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (max-width: 680px) {
+  .st-bar { flex-wrap: wrap; gap: 8px; }
+  .st-dir { font-size: 11px; padding: 3px 9px; }
+  .st-sort { font-size: 11px; padding: 3px 9px; }
+}
+
+/* ── 分享：按钮 + 图片浮层 ─────────────────────── */
+/* 放在 tags 行末尾，跟着 chip 一起换行，永远不会压到标题 */
+button.sh {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: .3px;
+  padding: 1px 9px 1px 7px;
+  border: 1px solid rgba(200, 162, 74, .55);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--pend);
+  cursor: pointer;
+  transition: border-color .12s, background .12s;
+}
+
+button.sh svg { width: 12px; height: 12px; flex: none; }
+
+button.sh:hover {
+  background: rgba(200, 162, 74, .14);
+  border-color: var(--gold);
+}
+
+button.sh:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.sh-ov {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: rgba(22, 24, 26, .62);
+  opacity: 0;
+  transition: opacity .16s;
+}
+
+.sh-ov[hidden] { display: none; }
+.sh-ov.is-open { opacity: 1; }
+
+.sh-box {
+  display: flex;
+  flex-direction: column;
+  width: min(520px, 100%);
+  max-height: 92vh;
+  overflow: hidden;
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .5);
+  transform: translateY(8px);
+  transition: transform .18s;
+}
+
+.sh-ov.is-open .sh-box { transform: none; }
+
+.sh-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.sh-t { font-size: 13px; font-weight: 600; letter-spacing: .3px; }
+
+.sh-x {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+  padding: 0 4px;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+.sh-x:hover { color: var(--ink); }
+
+.sh-view {
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  background: var(--paper);
+}
+
+.sh-view img {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(22, 24, 26, .12);
+}
+
+.sh-ft {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line-2);
+}
+
+.sh-dl {
+  font-size: 12.5px;
+  padding: 5px 14px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  text-decoration: none;
+}
+
+.sh-dl:hover { opacity: .86; }
+
+.sh-copy {
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  font-size: 12.5px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.sh-copy:hover { border-color: var(--ink-2); color: var(--ink); }
+
+.sh-tip { font-size: 11.5px; color: var(--mute); margin-left: auto; }
+
+body.sh-lock { overflow: hidden; }
+
+@media (max-width: 680px) {
+  .sh-ov { padding: 12px 10px; align-items: flex-end; }
+  .sh-box { max-height: 88vh; }
+  .sh-tip { display: none; }
+}
+
+/* ── 打印 / 存 PDF ─────────────────────────────── */
+/* 结果表本身就是一张纸：把外壳（页头、搜索、说明、浮层、按钮）全部去掉，
+   只留表格与它的出处。Ctrl+P 直接印或存 PDF。 */
+@media print {
+  @page { margin: 14mm; }
+
+  html, body { background: #fff; }
+
+  .top,
+  .lede,
+  .search,
+  .examples,
+  .about,
+  .foot,
+  .sh-ov,
+  .sh,
+  .rk-link,
+  .st-bar,
+  .st-tt,
+  .pending,
+  .miss-try { display: none !important; }
+
+  body { font-size: 10.5pt; }
+
+  .wrap { max-width: none; padding: 0; }
+
+  .card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    margin: 0 0 14pt;
+  }
+
+  /* 别把行内边距清成 0：序号列会顶到页边，看着像被裁掉了。
+     纸面已经由 @page 的 14mm 留白兜住。 */
+  .head { border-bottom: 1pt solid #bbb; }
+
+  a { color: inherit; text-decoration: none; }
+
+  /* 一行都不要被切成两页 */
+  .row,
+  .st-row,
+  .tk-row,
+  .rk-row,
+  .cov-row { break-inside: avoid; }
+
+  .seg { break-after: avoid; }
+
+  /* 「+N」在纸上点不开，展开 */
+  .st-more { display: none !important; }
+  .st-rest { display: contents !important; }
+}
+
+/* 分享浮层里补两处默认样式的收尾：
+   × 是程序 focus 的，UA 的黑色焦点框在深色遮罩上很扎眼； */
+.sh-x:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 「长按保存」只对触屏有意义，桌面上是噪声 */
+@media (hover: hover) and (pointer: fine) {
+  .sh-tip { display: none; }
+}
+
+/* 待避榜入口：跟示例车次同一行，靠右，不抢它们的份量 */
+.ex-rank {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 1px;
+  white-space: nowrap;
+}
+
+.ex-rank:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.ex-rank:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}

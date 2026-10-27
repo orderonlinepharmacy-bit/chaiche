@@ -1,0 +1,275 @@
+{
+ "date": "2026-10-26",
+ "train": "G39",
+ "corridor": "jinghu",
+ "target_stops": [
+  {
+   "station_name": "北京南",
+   "arrive_time": "07:56",
+   "start_time": "07:56"
+  },
+  {
+   "station_name": "济南西",
+   "arrive_time": "09:18",
+   "start_time": "09:22"
+  },
+  {
+   "station_name": "南京南",
+   "arrive_time": "11:19",
+   "start_time": "11:23"
+  },
+  {
+   "station_name": "湖州",
+   "arrive_time": "12:09",
+   "start_time": "12:11"
+  },
+  {
+   "station_name": "杭州东",
+   "arrive_time": "12:33",
+   "start_time": "12:33"
+  }
+ ],
+ "pool_size": 797,
+ "hits": [
+  {
+   "idx": 10,
+   "station": "徐州东",
+   "code": "G2553",
+   "route": "北京南→景德镇北",
+   "arr": 605,
+   "dep": 625,
+   "dwell": 20,
+   "pass": 615.5,
+   "margin": 9.5,
+   "margin_before": 10.5,
+   "margin_after": 9.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 14,
+   "station": "滁州",
+   "code": "G815",
+   "route": "北京南→宁波",
+   "arr": 656,
+   "dep": 674,
+   "dwell": 18,
+   "pass": 664.0607565281576,
+   "margin": 8.06075652815764,
+   "margin_before": 8.06075652815764,
+   "margin_after": 9.93924347184236,
+   "delta_flip": [
+    5,
+    15
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 11,
+   "station": "宿州东",
+   "code": "G1914",
+   "route": "西安北→上海虹桥",
+   "arr": 620,
+   "dep": 638,
+   "dwell": 18,
+   "pass": 634.0,
+   "margin": 4.0,
+   "margin_before": 14.0,
+   "margin_after": 4.0,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 12,
+   "station": "蚌埠南",
+   "code": "G549",
+   "route": "北京南→上海虹桥",
+   "arr": 636,
+   "dep": 653,
+   "dwell": 17,
+   "pass": 647.5,
+   "margin": 5.5,
+   "margin_before": 11.5,
+   "margin_after": 5.5,
+   "delta_flip": [
+    5,
+    15
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 9,
+   "station": "枣庄",
+   "code": "G565",
+   "route": "北京南→上海虹桥",
+   "arr": 595,
+   "dep": 610,
+   "dwell": 15,
+   "pass": 601.5,
+   "margin": 6.5,
+   "margin_before": 6.5,
+   "margin_after": 8.5,
+   "delta_flip": [
+    5,
+    15
+   ],
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 3,
+   "station": "沧州西",
+   "code": "G887",
+   "route": "北京南→张家港",
+   "arr": 509,
+   "dep": 524,
+   "dwell": 15,
+   "pass": 518.5,
+   "margin": 5.5,
+   "margin_before": 9.5,
+   "margin_after": 5.5,
+   "delta_flip": [
+    0,
+    5
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 2,
+   "station": "天津南",
+   "code": "G597",
+   "route": "北京南→上海虹桥",
+   "arr": 496,
+   "dep": 510,
+   "dwell": 14,
+   "pass": 504.0,
+   "margin": 6.0,
+   "margin_before": 8.0,
+   "margin_after": 6.0,
+   "delta_flip": [
+    0,
+    5
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 1,
+   "station": "廊坊",
+   "code": "G817",
+   "route": "北京南→嵊州新昌",
+   "arr": 486,
+   "dep": 499,
+   "dwell": 13,
+   "pass": 493.9392434718423,
+   "margin": 5.060756528157697,
+   "margin_before": 7.939243471842303,
+   "margin_after": 5.060756528157697,
+   "delta_flip": [
+    0,
+    5
+   ],
+   "forced": true,
+   "grade": "A",
+   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+  },
+  {
+   "idx": 6,
+   "station": "泰安",
+   "code": "G978",
+   "route": "青岛→成都东",
+   "arr": 569,
+   "dep": 582,
+   "dwell": 13,
+   "pass": 574.5,
+   "margin": 5.5,
+   "margin_before": 5.5,
+   "margin_after": 7.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  }
+ ],
+ "weak": [
+  {
+   "idx": 8,
+   "station": "滕州东",
+   "code": "G962",
+   "route": "济南东→上海虹桥",
+   "arr": 591,
+   "dep": 603,
+   "dwell": 12,
+   "pass": 590.5,
+   "margin": -0.5,
+   "margin_before": -0.5,
+   "margin_after": 12.5,
+   "delta_flip": [
+    5,
+    15
+   ],
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 09:50）距停站窗口 0 分，可能越行但超出本走廊当前精度"
+  },
+  {
+   "idx": 10,
+   "station": "徐州东",
+   "code": "G86",
+   "route": "郑州→上海虹桥",
+   "arr": 617,
+   "dep": 621,
+   "dwell": 4,
+   "pass": 615.5,
+   "margin": -1.5,
+   "margin_before": -1.5,
+   "margin_after": 5.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 10:16）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+  }
+ ],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 5,
+  "covered": 3,
+  "ratio": 0.6,
+  "gaps": [
+   {
+    "from": "湖州",
+    "to": "杭州东",
+    "count": 2,
+    "guess": "宁杭高速线",
+    "guess_hit": 2,
+    "guess_n": 2
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jinghu",
+   "from": "北京南",
+   "to": "南京南",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "ninghang_hs",
+   "from": "湖州",
+   "to": "杭州东",
+   "count": 2
+  }
+ ],
+ "profile_resid": 3.655247634322869
+}

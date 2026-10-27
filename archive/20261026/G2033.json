@@ -1,0 +1,119 @@
+{
+ "date": "2026-10-26",
+ "train": "G2033",
+ "corridor": "rilan_hs",
+ "target_stops": [
+  {
+   "station_name": "青岛北",
+   "arrive_time": "17:34",
+   "start_time": "17:34"
+  },
+  {
+   "station_name": "青岛西",
+   "arrive_time": "18:08",
+   "start_time": "18:10"
+  },
+  {
+   "station_name": "日照西",
+   "arrive_time": "18:41",
+   "start_time": "18:46"
+  },
+  {
+   "station_name": "厉家寨",
+   "arrive_time": "19:00",
+   "start_time": "19:02"
+  },
+  {
+   "station_name": "临沂北",
+   "arrive_time": "19:23",
+   "start_time": "19:28"
+  },
+  {
+   "station_name": "蒙山",
+   "arrive_time": "19:48",
+   "start_time": "19:51"
+  },
+  {
+   "station_name": "济宁北",
+   "arrive_time": "20:19",
+   "start_time": "20:21"
+  },
+  {
+   "station_name": "巨野北",
+   "arrive_time": "20:37",
+   "start_time": "20:39"
+  },
+  {
+   "station_name": "菏泽东",
+   "arrive_time": "20:56",
+   "start_time": "20:58"
+  },
+  {
+   "station_name": "兰考南",
+   "arrive_time": "21:25",
+   "start_time": "21:30"
+  },
+  {
+   "station_name": "开封北",
+   "arrive_time": "21:47",
+   "start_time": "21:49"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "22:09",
+   "start_time": "22:09"
+  }
+ ],
+ "pool_size": 87,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 12,
+  "covered": 8,
+  "ratio": 0.6666666666666666,
+  "gaps": [
+   {
+    "from": "青岛北",
+    "to": "青岛西",
+    "count": 2,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 2
+   },
+   {
+    "from": "开封北",
+    "to": "郑州东",
+    "count": 2,
+    "guess": "徐兰高铁",
+    "guess_hit": 2,
+    "guess_n": 2
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "青岛北",
+   "to": "青岛西",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "rilan_hs",
+   "from": "日照西",
+   "to": "兰考南",
+   "count": 8
+  },
+  {
+   "type": "cor",
+   "key": "xulan_hs",
+   "from": "开封北",
+   "to": "郑州东",
+   "count": 2
+  }
+ ],
+ "profile_resid": 3.8031390781586225
+}

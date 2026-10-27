@@ -1,0 +1,285 @@
+{
+ "date": "2026-10-26",
+ "train": "K1162",
+ "corridor": "changzhu",
+ "target_stops": [
+  {
+   "station_name": "烟台",
+   "arrive_time": "09:28",
+   "start_time": "09:28"
+  },
+  {
+   "station_name": "桃村",
+   "arrive_time": "10:17",
+   "start_time": "10:20"
+  },
+  {
+   "station_name": "徐家店",
+   "arrive_time": "10:36",
+   "start_time": "10:39"
+  },
+  {
+   "station_name": "莱阳",
+   "arrive_time": "11:04",
+   "start_time": "11:07"
+  },
+  {
+   "station_name": "蓝村",
+   "arrive_time": "12:12",
+   "start_time": "12:18"
+  },
+  {
+   "station_name": "胶州",
+   "arrive_time": "12:34",
+   "start_time": "12:39"
+  },
+  {
+   "station_name": "诸城",
+   "arrive_time": "13:20",
+   "start_time": "13:26"
+  },
+  {
+   "station_name": "五莲",
+   "arrive_time": "13:49",
+   "start_time": "13:52"
+  },
+  {
+   "station_name": "莒县",
+   "arrive_time": "14:17",
+   "start_time": "14:19"
+  },
+  {
+   "station_name": "临沂东",
+   "arrive_time": "15:29",
+   "start_time": "15:35"
+  },
+  {
+   "station_name": "新沂",
+   "arrive_time": "16:52",
+   "start_time": "17:27"
+  },
+  {
+   "station_name": "邳州东",
+   "arrive_time": "17:48",
+   "start_time": "17:52"
+  },
+  {
+   "station_name": "徐州",
+   "arrive_time": "18:52",
+   "start_time": "19:02"
+  },
+  {
+   "station_name": "砀山",
+   "arrive_time": "19:53",
+   "start_time": "19:57"
+  },
+  {
+   "station_name": "商丘",
+   "arrive_time": "20:40",
+   "start_time": "20:44"
+  },
+  {
+   "station_name": "民权",
+   "arrive_time": "21:29",
+   "start_time": "21:51"
+  },
+  {
+   "station_name": "兰考",
+   "arrive_time": "22:13",
+   "start_time": "22:30"
+  },
+  {
+   "station_name": "郑州",
+   "arrive_time": "23:45",
+   "start_time": "00:17"
+  },
+  {
+   "station_name": "许昌",
+   "arrive_time": "01:19",
+   "start_time": "01:28"
+  },
+  {
+   "station_name": "信阳",
+   "arrive_time": "03:36",
+   "start_time": "03:39"
+  },
+  {
+   "station_name": "武昌",
+   "arrive_time": "06:17",
+   "start_time": "06:27"
+  },
+  {
+   "station_name": "咸宁",
+   "arrive_time": "07:14",
+   "start_time": "07:18"
+  },
+  {
+   "station_name": "赤壁",
+   "arrive_time": "07:51",
+   "start_time": "07:58"
+  },
+  {
+   "station_name": "临湘",
+   "arrive_time": "08:37",
+   "start_time": "08:57"
+  },
+  {
+   "station_name": "岳阳",
+   "arrive_time": "09:29",
+   "start_time": "09:32"
+  },
+  {
+   "station_name": "汨罗",
+   "arrive_time": "10:13",
+   "start_time": "10:22"
+  },
+  {
+   "station_name": "长沙",
+   "arrive_time": "11:13",
+   "start_time": "11:33"
+  },
+  {
+   "station_name": "株洲",
+   "arrive_time": "12:11",
+   "start_time": "12:35"
+  },
+  {
+   "station_name": "衡阳",
+   "arrive_time": "13:58",
+   "start_time": "14:03"
+  },
+  {
+   "station_name": "耒阳",
+   "arrive_time": "14:48",
+   "start_time": "14:53"
+  },
+  {
+   "station_name": "郴州",
+   "arrive_time": "15:51",
+   "start_time": "15:55"
+  },
+  {
+   "station_name": "韶关东",
+   "arrive_time": "17:38",
+   "start_time": "17:53"
+  },
+  {
+   "station_name": "广州白云",
+   "arrive_time": "20:30",
+   "start_time": "20:30"
+  }
+ ],
+ "pool_size": 251,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 18,
+   "station": "株洲",
+   "code": "D129",
+   "route": "济南→广州白云",
+   "arr": 731,
+   "dep": 755,
+   "dwell": 24,
+   "pass": 740,
+   "other_arr": 740,
+   "other_dep": 749,
+   "other_dwell": 9,
+   "margin": 6,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 7,
+   "station": "长沙",
+   "code": "S6979",
+   "route": "长沙→湘潭",
+   "arr": 673,
+   "dep": 693,
+   "dwell": 20,
+   "pass": 682,
+   "other_arr": 682,
+   "other_dep": 682,
+   "other_dwell": 0,
+   "margin": 9,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [],
+ "coverage": {
+  "total": 33,
+  "covered": 2,
+  "ratio": 0.06060606060606061,
+  "gaps": [
+   {
+    "from": "烟台",
+    "to": "汨罗",
+    "count": 26,
+    "guess": null,
+    "guess_hit": 8,
+    "guess_n": 26
+   },
+   {
+    "from": "衡阳",
+    "to": "广州白云",
+    "count": 5,
+    "guess": "京广线（普速）",
+    "guess_hit": 4,
+    "guess_n": 5
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "烟台",
+   "to": "临沂东",
+   "count": 10
+  },
+  {
+   "type": "cor",
+   "key": "longhai_pu",
+   "from": "新沂",
+   "to": "郑州",
+   "count": 8
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "许昌",
+   "to": "赤壁",
+   "count": 5
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "临湘",
+   "to": "汨罗",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "长沙",
+   "to": "衡阳",
+   "count": 3
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "耒阳",
+   "to": "耒阳",
+   "count": 1
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "郴州",
+   "to": "广州白云",
+   "count": 3
+  }
+ ],
+ "profile_resid": 0.9313878656108177
+}
