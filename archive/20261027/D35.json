@@ -1,0 +1,177 @@
+{
+ "date": "2026-10-27",
+ "train": "D35",
+ "corridor": "jingguang_pu",
+ "target_stops": [
+  {
+   "station_name": "北京西",
+   "arrive_time": "09:17",
+   "start_time": "09:17"
+  },
+  {
+   "station_name": "郑州",
+   "arrive_time": "15:05",
+   "start_time": "15:12"
+  },
+  {
+   "station_name": "武昌",
+   "arrive_time": "19:55",
+   "start_time": "20:01"
+  },
+  {
+   "station_name": "长沙",
+   "arrive_time": "23:18",
+   "start_time": "23:24"
+  },
+  {
+   "station_name": "广州白云",
+   "arrive_time": "06:43",
+   "start_time": "06:43"
+  }
+ ],
+ "pool_size": 740,
+ "hits": [
+  {
+   "idx": 8,
+   "station": "石家庄",
+   "code": "Z238",
+   "route": "哈尔滨西→广州白云",
+   "arr": 695,
+   "dep": 706,
+   "dwell": 11,
+   "pass": 701.5,
+   "margin": 4.5,
+   "margin_before": 6.5,
+   "margin_after": 4.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 16,
+   "station": "漯河",
+   "code": "K598",
+   "route": "包头→广州白云",
+   "arr": 976,
+   "dep": 986,
+   "dwell": 10,
+   "pass": 981.0,
+   "margin": 5.0,
+   "margin_before": 5.0,
+   "margin_after": 5.0,
+   "delta_flip": [
+    14,
+    22
+   ],
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 18,
+   "station": "信阳",
+   "code": "K237",
+   "route": "太原→深圳东",
+   "arr": 1055,
+   "dep": 1064,
+   "dwell": 9,
+   "pass": 1062.0,
+   "margin": 2.0,
+   "margin_before": 7.0,
+   "margin_after": 2.0,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B"
+  }
+ ],
+ "weak": [
+  {
+   "idx": 17,
+   "station": "驻马店",
+   "code": "K928",
+   "route": "海拉尔→武昌",
+   "arr": 1005,
+   "dep": 1014,
+   "dwell": 9,
+   "pass": 1005.0,
+   "margin": -0.0,
+   "margin_before": 0.0,
+   "margin_after": 9.0,
+   "delta_flip": [
+    14,
+    22
+   ],
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 16:45）距停站窗口 0 分，可能越行但超出本走廊当前精度"
+  },
+  {
+   "idx": 8,
+   "station": "石家庄",
+   "code": "G1043",
+   "route": "北京西→珠海",
+   "arr": 693,
+   "dep": 700,
+   "dwell": 7,
+   "pass": 701.5,
+   "margin": -1.5,
+   "margin_before": 8.5,
+   "margin_after": -1.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 11:42）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+  },
+  {
+   "idx": 31,
+   "station": "广州北",
+   "code": "K9275",
+   "route": "常德→深圳",
+   "arr": 1820,
+   "dep": 1826,
+   "dwell": 6,
+   "pass": 1818.2476231901444,
+   "margin": -1.7523768098556047,
+   "margin_before": -1.7523768098556047,
+   "margin_after": 7.752376809855605,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 06:18）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+  },
+  {
+   "idx": 8,
+   "station": "石家庄",
+   "code": "G603",
+   "route": "北京丰台→太原南",
+   "arr": 697,
+   "dep": 700,
+   "dwell": 3,
+   "pass": 701.5,
+   "margin": -1.5,
+   "margin_before": 4.5,
+   "margin_after": -1.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻（约 11:42）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+  }
+ ],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 5,
+  "covered": 5,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "北京西",
+   "to": "广州白云",
+   "count": 5
+  }
+ ],
+ "profile_resid": 2.5978346877512877
+}

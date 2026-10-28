@@ -79,8 +79,9 @@ $PY chaiche.py corridors                       # 全部走廊：key / 名字 / �
 $PY verify_corridor.py --all | tail -3         # 全部走廊的验收结论（应 0 条失败）
 ```
 
-2026-10-26 的规模，供判断「数量级对不对」：
-**38 条走廊**、池内去重 **7175 趟**车、其中 **2384 趟（33.2%）仍有缺口**。
+2026-10-27 的规模，供判断「数量级对不对」：
+**75 条走廊**、池内 **17,730** 条「车次×走廊」条目、其中 **1,352 / 8,103 趟去重（16.7%）仍有缺口**
+（缺口率是 **2026-10-26 口径**，当日数据刷新后未重算；规模与验收数字均为 2026-10-27 实测）。
 
 配置分布（判断新线该不该加，可对照）：
 `kinds: "DGC"` 用于纯动车线（京广高铁、京哈、南广、徐兰）；
@@ -99,7 +100,8 @@ $PY verify_corridor.py --all | tail -3         # 全部走廊的验收结论（�
 | 代表车次人工抽查 | 与已知答案吻合 | 同左 |
 
 第一行是总闸门——`verify_corridor.py` 一次性把下面四行加上站表/镜像/回归全查完，
-**它以脚本结论为准**，其余几行是它的分项说明。38 条现有走廊跑 `--all` 全部 PASS（2026-10-26 实测 0 条失败），这就是「好走廊」的基线。
+**它以脚本结论为准**，其余几行是它的分项说明。**75 条**现有走廊跑 `--all` 全部 PASS
+（2026-10-27 实测：75/75 PASS、0 条失败、耗时 112 秒），这就是「好走廊」的基线。
 
 ---
 
@@ -274,11 +276,15 @@ $PY build_site.py
 ### 4.8 对账（**这一步不能跳**）
 
 ```bash
-$NODE verify_site.js G10 G12 G805 G550 D2701 D2703 D35 Z180 K548 Z12 T122 \
-  G1043 G504 G3649 D903 G65 G1379 G1421 G1972 G2684 G2644 <新线的代表车次>
+$NODE verify_site.js G10 G12 G805 G550 D35 Z180 K548 Z12 T122 \
+  G1043 G504 G3649 G65 G1379 G1421 G1972 G2684 G2644 <新线的代表车次>
 ```
 
 **必须全绿**，每趟车 4 项 ✅（踩点 / 待定 / 覆盖度 / 切分计划）。任何 ❌ 都不能发布。
+
+> 清单是 **18 趟**（2026-10-27 当日开行口径）。原清单里的 `D2701`/`D2703`/`D903`
+> 在 2026-10-27 **当日不开行**（GTFS `calendar_dates` 无该日期记录，属运行图事实，
+> 不是池建失败）。换成别的日期时，先用当日池确认目标车是否开行，再决定清单。
 
 **关键顺序**：`verify_site.js` 读的是 `archive/<日期>/<车次>.json`，那是 `analyze` 写下的。
 **改了代码或走廊，必须先重跑 `analyze`，再对账**——否则比的是旧结果，会白查很久（这个坑踩过）。
@@ -563,6 +569,9 @@ for ln, cs in sorted(lt.items(), key=lambda kv:-len(kv[1]))[:10]: print('   %-22
 
 2026-10-26 的榜单（**仅作参考，动手前必须重算**）：
 
+> **本表为 2026-10-26 口径，所列线路多已补完；补线前请以实测缺口为准**
+> （先跑上面的重算命令，把 `2026-10-26` 换成当天日期）。
+
 | 线路（官方名） | 受益车次 | 备注 |
 |---|---|---|
 | 青荣城际线 | 52 | 青岛—荣成；与胶济客专/青盐共站，先查 §5 的 D1 |
@@ -577,7 +586,8 @@ for ln, cs in sorted(lt.items(), key=lambda kv:-len(kv[1]))[:10]: print('   %-22
 | 怀衡线 | 44 | 湖南境内 |
 
 **已经补掉的（别再补）**：京沪线（普速）、郑太客专线、京港高速线赣深段、
-沪宁沿江高速线、杭昌高速线、南昆客专线。上一版这张榜里它们是前几名。
+沪宁沿江高速线、杭昌高速线、南昆客专线、**济郑高铁**（`jizheng_hs`，济南西→郑州东，13 站，
+2026-10-26 建成）。上一版这张榜里前几条就是它们。
 
 **挑顺序的原则**：先挑「纯动车线、不与其他线共枢纽」的（盐通、甬广汕新、郑阜），
 一天能补三四条且几乎不会触发 §5 的任何决策点；普速线收益大但要处理 `vmax` +
@@ -617,9 +627,11 @@ NODE=~/.workbuddy/binaries/node/versions/22.22.2-6/node.exe
 # 1) 语法
 $PY -m py_compile chaiche.py build_site.py import_lines.py && echo "语法 OK"
 
-# 2) 判定 + 切分对账（必须 84 个 ✅，0 个 ❌）
-LIST="G10 G12 G805 G550 D2701 D2703 D35 Z180 K548 Z12 T122 G1043 G504 G3649 D903 G65 G1379 G1421 G1972 G2684 G2644"
-for t in $LIST; do $PY chaiche.py analyze $t --date 2026-10-26 --out /tmp/r_$t.md --quiet >/dev/null 2>&1; done
+# 2) 判定 + 切分对账（必须 72 个 ✅ = 18 趟 × 4 项，0 个 ❌）
+#    日期用当前数据日（2026-10-27）。**不要把日期改成更早的日子**——
+#    analyze 会把那天的归档整目录覆写，等于改了历史归档。
+LIST="G10 G12 G805 G550 D35 Z180 K548 Z12 T122 G1043 G504 G3649 G65 G1379 G1421 G1972 G2684 G2644"
+for t in $LIST; do $PY chaiche.py analyze $t --date 2026-10-27 --out /tmp/r_$t.md --quiet >/dev/null 2>&1; done
 $NODE verify_site.js $LIST 2>&1 | grep -E "❌|失败" ; echo "(空白=全过)"
 $NODE verify_site.js $LIST 2>&1 | grep -c "✅"
 
@@ -629,10 +641,10 @@ import os, sys; sys.path.insert(0, os.path.expanduser('~/chaiche'))
 import chaiche as C; C.load_stations()
 cors = C.load_corridors(); bad = err = tot = 0
 for key, cor in cors.items():
-    d = C.load_cache(key, '2026-10-26') or {}
+    d = C.load_cache(key, '2026-10-27') or {}
     for code in list((d.get('stops') or {}))[:12]:
         try:
-            p = C.plan_route(code, cors, '2026-10-26', 14); tot += 1
+            p = C.plan_route(code, cors, '2026-10-27', 14); tot += 1
             if p and sum(g['count'] for g in p['segs'] if g['type']=='cor') != p['covered']: bad += 1
         except Exception: err += 1
 print('检查 %d 趟：覆盖数不符 %d，异常 %d' % (tot, bad, err))
@@ -640,19 +652,23 @@ print('检查 %d 趟：覆盖数不符 %d，异常 %d' % (tot, bad, err))
 ```
 
 ```bash
-# 4) 全部走廊的验收（应为「0 条有失败项」，约 20 秒）
-$PY verify_corridor.py --all --date 2026-10-26 2>&1 | tail -3
+# 4) 全部走廊的验收（应为「0 条有失败项」，75 条实测约 2 分钟）
+$PY verify_corridor.py --all --date 2026-10-27 2>&1 | tail -3
 ```
 
 基线：
 
 | 检查 | 期望 |
 |---|---|
-| `verify_site.js` | **84 个 ✅ / 0 个 ❌** |
+| `verify_site.js` | **72 个 ✅ / 0 个 ❌**（18 趟 × 4 项） |
 | 切分计划自检 | 覆盖数不符 0 / 异常 0 |
-| `verify_corridor.py --all` | **38 条走廊，0 条有失败项** |
+| `verify_corridor.py --all` | **75 条走廊，0 条有失败项**（以 `verify_corridor.log` 末行为准） |
 
 数字对不上就说明改动引入了回归——先修回归，再谈补新线。
+
+> 工具说明（已知缺陷，未来 T3 处理）：`verify_corridor.py` 的镜像抽样**目前实际只覆盖单方向**——
+> 候选池在第 376 行用 `span <= 0` 剔除反向车，导致第 383–385 行「两个方向各取一半」里
+> 反向一侧为空。所以「全绿」不等于双向都验过。
 
 **上面第 2 步里那个 `for t in $LIST; do analyze ...` 不能省。**
 `archive/` 是 `analyze` 每次覆写的，存的是 Python 侧此刻的切分计划；新增走廊后旧归档的

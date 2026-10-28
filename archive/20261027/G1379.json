@@ -1,0 +1,197 @@
+{
+ "date": "2026-10-27",
+ "train": "G1379",
+ "corridor": "hehang_hs",
+ "target_stops": [
+  {
+   "station_name": "南京南",
+   "arrive_time": "07:43",
+   "start_time": "07:43"
+  },
+  {
+   "station_name": "溧水",
+   "arrive_time": "08:00",
+   "start_time": "08:02"
+  },
+  {
+   "station_name": "溧阳",
+   "arrive_time": "08:17",
+   "start_time": "08:19"
+  },
+  {
+   "station_name": "宜兴",
+   "arrive_time": "08:31",
+   "start_time": "08:33"
+  },
+  {
+   "station_name": "湖州",
+   "arrive_time": "08:49",
+   "start_time": "08:51"
+  },
+  {
+   "station_name": "德清",
+   "arrive_time": "09:04",
+   "start_time": "09:06"
+  },
+  {
+   "station_name": "杭州东",
+   "arrive_time": "09:19",
+   "start_time": "09:29"
+  },
+  {
+   "station_name": "诸暨",
+   "arrive_time": "09:53",
+   "start_time": "09:55"
+  },
+  {
+   "station_name": "金华",
+   "arrive_time": "10:22",
+   "start_time": "10:29"
+  },
+  {
+   "station_name": "衢州",
+   "arrive_time": "10:51",
+   "start_time": "11:04"
+  },
+  {
+   "station_name": "上饶",
+   "arrive_time": "11:31",
+   "start_time": "11:39"
+  },
+  {
+   "station_name": "鹰潭北",
+   "arrive_time": "12:05",
+   "start_time": "12:07"
+  },
+  {
+   "station_name": "南昌西",
+   "arrive_time": "12:43",
+   "start_time": "12:47"
+  },
+  {
+   "station_name": "高安",
+   "arrive_time": "13:02",
+   "start_time": "13:08"
+  },
+  {
+   "station_name": "宜春",
+   "arrive_time": "13:40",
+   "start_time": "13:42"
+  },
+  {
+   "station_name": "萍乡北",
+   "arrive_time": "14:00",
+   "start_time": "14:02"
+  },
+  {
+   "station_name": "长沙南",
+   "arrive_time": "14:32",
+   "start_time": "14:35"
+  },
+  {
+   "station_name": "湘潭北",
+   "arrive_time": "14:49",
+   "start_time": "14:51"
+  },
+  {
+   "station_name": "娄底南",
+   "arrive_time": "15:17",
+   "start_time": "15:19"
+  },
+  {
+   "station_name": "新化南",
+   "arrive_time": "15:43",
+   "start_time": "15:45"
+  },
+  {
+   "station_name": "怀化南",
+   "arrive_time": "16:18",
+   "start_time": "16:25"
+  },
+  {
+   "station_name": "凯里南",
+   "arrive_time": "17:26",
+   "start_time": "17:29"
+  },
+  {
+   "station_name": "贵定北",
+   "arrive_time": "17:49",
+   "start_time": "17:51"
+  },
+  {
+   "station_name": "贵阳北",
+   "arrive_time": "18:11",
+   "start_time": "18:19"
+  },
+  {
+   "station_name": "安顺西",
+   "arrive_time": "18:50",
+   "start_time": "18:52"
+  },
+  {
+   "station_name": "普安县",
+   "arrive_time": "19:41",
+   "start_time": "19:43"
+  },
+  {
+   "station_name": "盘州",
+   "arrive_time": "19:55",
+   "start_time": "19:57"
+  },
+  {
+   "station_name": "曲靖北",
+   "arrive_time": "20:34",
+   "start_time": "20:36"
+  },
+  {
+   "station_name": "昆明南",
+   "arrive_time": "21:15",
+   "start_time": "21:15"
+  }
+ ],
+ "pool_size": 280,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 29,
+  "covered": 2,
+  "ratio": 0.06896551724137931,
+  "gaps": [
+   {
+    "from": "南京南",
+    "to": "宜兴",
+    "count": 4,
+    "guess": "宁杭高速线",
+    "guess_hit": 4,
+    "guess_n": 4
+   },
+   {
+    "from": "杭州东",
+    "to": "昆明南",
+    "count": 23,
+    "guess": "沪昆高铁",
+    "guess_hit": 23,
+    "guess_n": 23
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "ninghang_hs",
+   "from": "南京南",
+   "to": "杭州东",
+   "count": 7
+  },
+  {
+   "type": "cor",
+   "key": "hukun_hs",
+   "from": "诸暨",
+   "to": "昆明南",
+   "count": 22
+  }
+ ],
+ "profile_resid": 1.8176943825801786
+}

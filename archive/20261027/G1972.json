@@ -1,0 +1,294 @@
+{
+ "date": "2026-10-27",
+ "train": "G1972",
+ "corridor": "jinghu",
+ "target_stops": [
+  {
+   "station_name": "兰州西",
+   "arrive_time": "10:48",
+   "start_time": "10:48"
+  },
+  {
+   "station_name": "定西北",
+   "arrive_time": "11:18",
+   "start_time": "11:20"
+  },
+  {
+   "station_name": "通渭",
+   "arrive_time": "11:44",
+   "start_time": "11:46"
+  },
+  {
+   "station_name": "天水南",
+   "arrive_time": "12:16",
+   "start_time": "12:19"
+  },
+  {
+   "station_name": "宝鸡南",
+   "arrive_time": "12:59",
+   "start_time": "13:04"
+  },
+  {
+   "station_name": "岐山",
+   "arrive_time": "13:16",
+   "start_time": "13:18"
+  },
+  {
+   "station_name": "杨陵南",
+   "arrive_time": "13:32",
+   "start_time": "13:34"
+  },
+  {
+   "station_name": "西安北",
+   "arrive_time": "14:01",
+   "start_time": "14:06"
+  },
+  {
+   "station_name": "华山北",
+   "arrive_time": "14:34",
+   "start_time": "14:36"
+  },
+  {
+   "station_name": "洛阳龙门",
+   "arrive_time": "15:28",
+   "start_time": "15:30"
+  },
+  {
+   "station_name": "巩义南",
+   "arrive_time": "15:44",
+   "start_time": "15:49"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "16:19",
+   "start_time": "16:22"
+  },
+  {
+   "station_name": "开封北",
+   "arrive_time": "16:42",
+   "start_time": "16:44"
+  },
+  {
+   "station_name": "商丘",
+   "arrive_time": "17:18",
+   "start_time": "17:21"
+  },
+  {
+   "station_name": "砀山南",
+   "arrive_time": "17:39",
+   "start_time": "17:48"
+  },
+  {
+   "station_name": "徐州东",
+   "arrive_time": "18:21",
+   "start_time": "18:28"
+  },
+  {
+   "station_name": "蚌埠南",
+   "arrive_time": "19:06",
+   "start_time": "19:08"
+  },
+  {
+   "station_name": "滁州",
+   "arrive_time": "19:36",
+   "start_time": "19:44"
+  },
+  {
+   "station_name": "南京南",
+   "arrive_time": "20:03",
+   "start_time": "20:08"
+  },
+  {
+   "station_name": "常州北",
+   "arrive_time": "20:39",
+   "start_time": "20:56"
+  },
+  {
+   "station_name": "无锡东",
+   "arrive_time": "21:13",
+   "start_time": "21:18"
+  },
+  {
+   "station_name": "苏州北",
+   "arrive_time": "21:29",
+   "start_time": "21:31"
+  },
+  {
+   "station_name": "昆山南",
+   "arrive_time": "21:42",
+   "start_time": "21:44"
+  },
+  {
+   "station_name": "上海虹桥",
+   "arrive_time": "22:01",
+   "start_time": "22:01"
+  }
+ ],
+ "pool_size": 783,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 18,
+   "station": "常州北",
+   "code": "G3752",
+   "route": "呼和浩特东→杭州西",
+   "arr": 1239,
+   "dep": 1256,
+   "dwell": 17,
+   "pass": 1246.653975299763,
+   "other_arr": 1246.653975299763,
+   "other_dep": 1246.653975299763,
+   "other_dwell": 0.0,
+   "margin": 7.653975299763033,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 18,
+   "station": "常州北",
+   "code": "G96",
+   "route": "西安北→上海虹桥",
+   "arr": 1239,
+   "dep": 1256,
+   "dwell": 17,
+   "pass": 1246.5761661683352,
+   "other_arr": 1246.5761661683352,
+   "other_dep": 1246.5761661683352,
+   "other_dwell": 0.0,
+   "margin": 7.576166168335249,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 18,
+   "station": "常州北",
+   "code": "G7220",
+   "route": "安庆→上海",
+   "arr": 1239,
+   "dep": 1256,
+   "dwell": 17,
+   "pass": 1252.9529825760083,
+   "other_arr": 1252.9529825760083,
+   "other_dep": 1252.9529825760083,
+   "other_dwell": 0.0,
+   "margin": 3.047017423991747,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [
+  {
+   "idx": 14,
+   "station": "滁州",
+   "code": "G1202",
+   "route": "哈尔滨西→上海虹桥",
+   "arr": 1176,
+   "dep": 1184,
+   "dwell": 8,
+   "pass": 1182.2301021298765,
+   "other_arr": 1182.2301021298765,
+   "other_dep": 1182.2301021298765,
+   "other_dwell": 0.0,
+   "margin": 1.7698978701234864,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  },
+  {
+   "idx": 10,
+   "station": "徐州东",
+   "code": "G98",
+   "route": "长春西→上海虹桥",
+   "arr": 1101,
+   "dep": 1108,
+   "dwell": 7,
+   "pass": 1103.7387349921603,
+   "other_arr": 1103.7387349921603,
+   "other_dep": 1103.7387349921603,
+   "other_dwell": 0.0,
+   "margin": 2.738734992160289,
+   "grade": "C",
+   "reason": "贴窗口边界 2 分，可能越行"
+  },
+  {
+   "idx": 18,
+   "station": "常州北",
+   "code": "G25",
+   "route": "北京南→上海虹桥",
+   "arr": 1239,
+   "dep": 1256,
+   "dwell": 17,
+   "pass": 1241.9954475809309,
+   "other_arr": 1241.9954475809309,
+   "other_dep": 1241.9954475809309,
+   "other_dwell": 0.0,
+   "margin": 2.995447580930886,
+   "grade": "C",
+   "reason": "贴窗口边界 2 分，可能越行"
+  },
+  {
+   "idx": 18,
+   "station": "常州北",
+   "code": "G27",
+   "route": "北京南→上海虹桥",
+   "arr": 1239,
+   "dep": 1256,
+   "dwell": 17,
+   "pass": 1254.9551914640226,
+   "other_arr": 1254.9551914640226,
+   "other_dep": 1254.9551914640226,
+   "other_dwell": 0.0,
+   "margin": 1.0448085359773813,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  },
+  {
+   "idx": 18,
+   "station": "常州北",
+   "code": "D3089",
+   "route": "武汉→湖州东",
+   "arr": 1239,
+   "dep": 1256,
+   "dwell": 17,
+   "pass": 1240.571613749266,
+   "other_arr": 1240.571613749266,
+   "other_dep": 1240.571613749266,
+   "other_dwell": 0.0,
+   "margin": 1.5716137492659072,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 24,
+  "covered": 9,
+  "ratio": 0.375,
+  "gaps": [
+   {
+    "from": "兰州西",
+    "to": "砀山南",
+    "count": 15,
+    "guess": "徐兰高铁",
+    "guess_hit": 15,
+    "guess_n": 15
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "xulan_hs",
+   "from": "兰州西",
+   "to": "徐州东",
+   "count": 16
+  },
+  {
+   "type": "cor",
+   "key": "jinghu",
+   "from": "蚌埠南",
+   "to": "上海虹桥",
+   "count": 8
+  }
+ ],
+ "profile_resid": 3.6071456406211553
+}

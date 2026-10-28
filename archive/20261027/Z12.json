@@ -1,0 +1,373 @@
+{
+ "date": "2026-10-27",
+ "train": "Z12",
+ "corridor": "jingguang_pu",
+ "target_stops": [
+  {
+   "station_name": "沈阳北",
+   "arrive_time": "06:56",
+   "start_time": "06:56"
+  },
+  {
+   "station_name": "盘锦北",
+   "arrive_time": "08:18",
+   "start_time": "08:33"
+  },
+  {
+   "station_name": "锦州南",
+   "arrive_time": "09:03",
+   "start_time": "09:05"
+  },
+  {
+   "station_name": "葫芦岛北",
+   "arrive_time": "09:25",
+   "start_time": "09:27"
+  },
+  {
+   "station_name": "绥中北",
+   "arrive_time": "09:56",
+   "start_time": "10:12"
+  },
+  {
+   "station_name": "山海关",
+   "arrive_time": "10:47",
+   "start_time": "10:56"
+  },
+  {
+   "station_name": "秦皇岛",
+   "arrive_time": "11:13",
+   "start_time": "11:17"
+  },
+  {
+   "station_name": "北京丰台",
+   "arrive_time": "13:57",
+   "start_time": "14:25"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "16:45",
+   "start_time": "16:51"
+  },
+  {
+   "station_name": "郑州",
+   "arrive_time": "20:27",
+   "start_time": "20:34"
+  },
+  {
+   "station_name": "武昌",
+   "arrive_time": "01:12",
+   "start_time": "01:27"
+  },
+  {
+   "station_name": "长沙",
+   "arrive_time": "04:43",
+   "start_time": "04:49"
+  },
+  {
+   "station_name": "衡阳",
+   "arrive_time": "06:43",
+   "start_time": "06:52"
+  },
+  {
+   "station_name": "郴州",
+   "arrive_time": "08:30",
+   "start_time": "08:33"
+  },
+  {
+   "station_name": "广州白云",
+   "arrive_time": "12:36",
+   "start_time": "12:36"
+  }
+ ],
+ "pool_size": 740,
+ "hits": [
+  {
+   "idx": 6,
+   "station": "保定",
+   "code": "K548",
+   "route": "佳木斯→成都西",
+   "arr": 920,
+   "dep": 941,
+   "dwell": 21,
+   "pass": 929.5,
+   "margin": 9.5,
+   "margin_before": 9.5,
+   "margin_after": 11.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 12,
+   "station": "鹤壁",
+   "code": "K8007",
+   "route": "红旗渠→郑州",
+   "arr": 1145,
+   "dep": 1163,
+   "dwell": 18,
+   "pass": 1152.5,
+   "margin": 7.5,
+   "margin_before": 7.5,
+   "margin_after": 10.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 13,
+   "station": "新乡",
+   "code": "K117",
+   "route": "北京西→成都西",
+   "arr": 1175,
+   "dep": 1191,
+   "dwell": 16,
+   "pass": 1184.5,
+   "margin": 6.5,
+   "margin_before": 9.5,
+   "margin_after": 6.5,
+   "delta_flip": [
+    8,
+    14
+   ],
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 7,
+   "station": "定州",
+   "code": "K267",
+   "route": "北京丰台→怀化",
+   "arr": 956,
+   "dep": 971,
+   "dwell": 15,
+   "pass": 963.0778910283419,
+   "margin": 7.077891028341924,
+   "margin_before": 7.077891028341924,
+   "margin_after": 7.922108971658076,
+   "delta_flip": [
+    1,
+    8
+   ],
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 6,
+   "station": "保定",
+   "code": "C799",
+   "route": "北京丰台→阳泉东",
+   "arr": 926,
+   "dep": 934,
+   "dwell": 8,
+   "pass": 929.5,
+   "margin": 3.5,
+   "margin_before": 3.5,
+   "margin_after": 4.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A"
+  },
+  {
+   "idx": 9,
+   "station": "邢台",
+   "code": "D89",
+   "route": "石家庄→广州白云",
+   "arr": 1052,
+   "dep": 1061,
+   "dwell": 9,
+   "pass": 1058.5,
+   "margin": 2.5,
+   "margin_before": 6.5,
+   "margin_after": 2.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B"
+  },
+  {
+   "idx": 27,
+   "station": "株洲",
+   "code": "T145",
+   "route": "北京西→南昌",
+   "arr": 1757,
+   "dep": 1763,
+   "dwell": 6,
+   "pass": 1762.5,
+   "margin": 0.5,
+   "margin_before": 5.5,
+   "margin_after": 0.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "reason": "通过时刻贴窗口边界，余量不足 1 分"
+  },
+  {
+   "idx": 27,
+   "station": "株洲",
+   "code": "K84",
+   "route": "宝鸡→广州白云",
+   "arr": 1751,
+   "dep": 1755,
+   "dwell": 4,
+   "pass": 1762.5,
+   "margin": -7.5,
+   "margin_before": 11.5,
+   "margin_after": -7.5,
+   "delta_flip": [
+    26,
+    28
+   ],
+   "forced": true,
+   "grade": "C",
+   "reason": "区间内唯一长停站但仅 4 分，勉强"
+  }
+ ],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 1,
+   "station": "北京丰台",
+   "code": "G367",
+   "route": "北京西→西安北",
+   "arr": 837,
+   "dep": 865,
+   "dwell": 28,
+   "pass": 845.7370516065063,
+   "other_arr": 845.7370516065063,
+   "other_dep": 845.7370516065063,
+   "other_dwell": 0.0,
+   "margin": 8.73705160650627,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 1,
+   "station": "北京丰台",
+   "code": "G305",
+   "route": "北京西→深圳北",
+   "arr": 837,
+   "dep": 865,
+   "dwell": 28,
+   "pass": 840.7493357999481,
+   "other_arr": 840.7493357999481,
+   "other_dep": 840.7493357999481,
+   "other_dwell": 0.0,
+   "margin": 3.749335799948085,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 1,
+   "station": "北京丰台",
+   "code": "G609",
+   "route": "北京丰台→太原南",
+   "arr": 837,
+   "dep": 865,
+   "dwell": 28,
+   "pass": 862,
+   "other_arr": 862,
+   "other_dep": 862,
+   "other_dwell": 0,
+   "margin": 3,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 1,
+   "station": "北京丰台",
+   "code": "G1515",
+   "route": "北京西→宜昌北",
+   "arr": 837,
+   "dep": 865,
+   "dwell": 28,
+   "pass": 854.8721777343658,
+   "other_arr": 854.8721777343658,
+   "other_dep": 854.8721777343658,
+   "other_dwell": 0.0,
+   "margin": 10.127822265634222,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 28,
+   "station": "衡阳",
+   "code": "D89",
+   "route": "石家庄→广州白云",
+   "arr": 1843,
+   "dep": 1852,
+   "dwell": 9,
+   "pass": 1847.2982587637089,
+   "other_arr": 1847.2982587637089,
+   "other_dep": 1847.2982587637089,
+   "other_dwell": 0.0,
+   "margin": 4.298258763708873,
+   "grade": "B",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  },
+  {
+   "idx": 1,
+   "station": "北京丰台",
+   "code": "C799",
+   "route": "北京丰台→阳泉东",
+   "arr": 837,
+   "dep": 865,
+   "dwell": 28,
+   "pass": 853,
+   "other_arr": 853,
+   "other_dep": 853,
+   "other_dwell": 0,
+   "margin": 12,
+   "grade": "A",
+   "reason": "本车停站期间该车进站又出站（后到先走）"
+  }
+ ],
+ "taken_weak": [
+  {
+   "idx": 8,
+   "station": "石家庄",
+   "code": "G505",
+   "route": "北京西→长沙南",
+   "arr": 1005,
+   "dep": 1011,
+   "dwell": 6,
+   "pass": 1006,
+   "other_arr": 1006,
+   "other_dep": 1009,
+   "other_dwell": 3,
+   "margin": 1,
+   "grade": "C",
+   "reason": "贴窗口边界 1 分，可能越行"
+  }
+ ],
+ "coverage": {
+  "total": 15,
+  "covered": 8,
+  "ratio": 0.5333333333333333,
+  "gaps": [
+   {
+    "from": "沈阳北",
+    "to": "秦皇岛",
+    "count": 7,
+    "guess": "京哈线（普速）",
+    "guess_hit": 7,
+    "guess_n": 7
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingha_pu",
+   "from": "沈阳北",
+   "to": "秦皇岛",
+   "count": 7
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "北京丰台",
+   "to": "广州白云",
+   "count": 8
+  }
+ ],
+ "profile_resid": 2.5978346877512877
+}
