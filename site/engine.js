@@ -98,6 +98,9 @@
         // 页面警示条永远不出现，切变期例外走廊的反向车照常显示「确认」。
         profP90: cor.profP90, lowConf: cor.lowConf,
         cutoverException: cor.cutoverException,
+        // 枢纽联络段标记：判定层据此不出越行结论，反向重建时也必须带过去，
+        // 否则同一段正走时不出结论、倒走时又出，等于没改。
+        hubLink: cor.hubLink,
         // 补充走廊标记同理：reverse 后仍要能被识别，别在反向侧变成「主线」。
         supplement: cor.supplement
       },
@@ -1283,6 +1286,17 @@
     tk.hits = routeFilter(cor.key, data.builtAt, code, tk.hits, true);
     tk.weak = routeFilter(cor.key, data.builtAt, code, tk.weak, true);
 
+    // 枢纽联络段（hub_link）：验收口径写明「只给站归属、不产生任何越行结论」
+    // （verify_corridor.py:81-85 的 PASS（覆盖型））。判定层此前零引用，
+    // 这 8 条 2–4 站短联络线照样出事件（实测 19 条结论），与验收结论自相矛盾。
+    // 在这里清零四容器：后面 hitIdx / carSet / nPend / stats 全都由这四个派生，
+    // 一并归零就自动一致；站表、池、剖面保持原样，站归属照常可用。
+    var hubLink = !!c.hubLink;
+    if (hubLink) {
+      jr = { hits: [], weak: [], notes: [] };
+      tk = { hits: [], weak: [] };
+    }
+
     // 逐站出表：从始发到终到之间「每一个走廊站」都要列，踩空的也不许缺
     var lo = targetSer[0][0], hi = targetSer[targetSer.length - 1][0];
     var tgtMap = {};
@@ -1373,6 +1387,8 @@
       profP90: (c.profP90 === undefined ? null : c.profP90),
       lowConf: !!c.lowConf,
       cutoverException: !!c.cutoverException,
+      // 枢纽联络段：本段不出越行结论（见上方清零处）。页面据此说明，不要显示「0 趟」了事。
+      hubLink: hubLink,
       anchored: Object.keys(points).length,
       hhmm: hhmm
     };
@@ -1523,6 +1539,7 @@
     // 于是 app.js 的分享卡警示文案与「Δ 翻转折叠区」是永远不执行的死代码。
     var lowConf = false, cutoverExc = false, p90 = null, allNotes = [], warnLines = [];
     var cutoverLines = [];   // 真正在例外名单里的走廊（不含只是低置信的）
+    var hubLink = false, hubLines = [];  // 枢纽联络段：走到的段不出越行结论
     for (var i = 0; i < plan.segs.length; i++) {
       var sg = plan.segs[i];
       if (sg.type === 'gap') {
@@ -1615,6 +1632,12 @@
         lowConf = true;
         if (!warnLines.some(function (x) { return x.key === r.corridor.key; })) {
           warnLines.push({ key: r.corridor.key, name: r.corridor.name, profP90: r.profP90 });
+        }
+      }
+      if (r.hubLink) {
+        hubLink = true;
+        if (!hubLines.some(function (x) { return x.key === r.corridor.key; })) {
+          hubLines.push({ key: r.corridor.key, name: r.corridor.name });
         }
       }
       if (r.profP90 !== null && r.profP90 !== undefined
@@ -1719,6 +1742,8 @@
       profP90: p90,
       lowConfLines: warnLines,
       cutoverLines: cutoverLines,
+      hubLink: hubLink,
+      hubLinkLines: hubLines,
       notes: allNotes,
       builtAt: data.builtAt,
       hhmm: hhmm
@@ -1940,6 +1965,9 @@
       longStops: longCount,
       crossings: crossings,
       timetable: timetable,
+      // 枢纽联络段：本段不出越行结论，crossings 会恒为空。
+      // 页面必须说明原因，否则读起来像「这一站没有越行」这个错误结论。
+      hubLink: !!cor.hubLink,
       builtAt: data.builtAt,
       hhmm: hhmm
     };

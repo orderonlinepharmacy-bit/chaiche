@@ -3286,6 +3286,12 @@ def _analyze_on(code, cor, payload, tstops, verbose=True):
             _ck, _pd, r.get('code'), code, r.get('station'), r)]
         taken_weak = [r for r in taken_weak if not route_excluded(
             _ck, _pd, r.get('code'), code, r.get('station'), r)]
+    # 枢纽联络段（hub_link）：验收口径写明「只给站归属、不产生任何越行结论」
+    # （verify_corridor.py 的 PASS（覆盖型）分支）。判定层此前零引用，这 8 条
+    # 2–4 站短联络线照样出事件，与验收结论自相矛盾（2026-11-24 评审 #8）。
+    # 清零四容器，站表/池/剖面保持原样——站归属照常可用，只是不出越行结论。
+    if cor.get('hub_link'):
+        hits, weak, taken, taken_weak = [], [], [], []
     return {'cor': cor, 'ser': ser, 'pt': pt, 'prof': prof, 'tol': tol,
             'tol_src': tol_src,
             'group': gkey, 'points': points, 'terminal': term,

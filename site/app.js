@@ -687,6 +687,17 @@
   // 等于把待定结论当成确认给出去（RUNBOOK §6.1 第 2 条要求页面写明）。
   function warnBanner(o) {
     if (!o) return '';
+    if (o.hubLink) {
+      // 枢纽联络段（2–4 站短联络线）：验收口径是「只提供站归属、不产生越行结论」，
+      // 判定层已按此清零。不写这一句，页面上「0 趟越行」会被读成
+      // 「这一站确实没有越行」——那是错结论，不是缺结论。
+      var hn = (o.hubLinkLines || []).map(function (x) { return x.name; })
+        .filter(Boolean).slice(0, 2).join(' · ');
+      return '<div class="warn-banner warn-hub">' +
+        '<b>枢纽联络段' + (hn ? '：' + esc(hn) : '') + '</b>' +
+        '<span>这类 2–4 站短联络线按验收口径<b>只提供站归属，不产生越行结论</b>；' +
+        '站表与经停时刻照常可用。</span></div>';
+    }
     if (o.cutoverException) {
       // 只列「真在例外名单里」的走廊；低置信走廊另有一套提示，别混在标题里
       var nm = (o.cutoverLines || []).map(function (x) { return x.name; })
@@ -848,7 +859,7 @@
       }
     } else {
       head = ['车站', '时刻', '结算'];
-      rows = [{ cells: ['全程没有可判定的越行', '', ''] }];
+      rows = [{ cells: [r.hubLink ? '枢纽联络段不出越行结论' : '全程没有可判定的越行', '', ''] }];
     }
 
     var tags = [];
@@ -1295,7 +1306,7 @@
             }).join('') +
             (cs.length
               ? '<span class="chip">' + cs.length + ' 次越行</span>'
-              : '<span class="chip">本站无越行</span>') +
+              : '<span class="chip">' + (r.hubLink ? '联络段不出结论' : '本站无越行') + '</span>') +
             '<span class="chip">图定 ' + esc(r.builtAt) + '</span>' +
             (cs.length ? shareBtn('station') : '') +
           '</div>' +
@@ -1304,6 +1315,10 @@
       // 车站视角也要写清口径：这条线低置信 / 在切换期例外名单时，
       // 下面的「A/B 确认」同样只能当待定参考。
       warnBanner({
+        // 枢纽联络段优先：它解释了「为什么这里根本没有结论」，
+        // 与低置信（有结论但仅供参考）不是一回事。
+        hubLink: r.hubLink,
+        hubLinkLines: [{ name: (r.corridor || {}).name }],
         cutoverException: (DATA.corridors[r.key] || {}).cutoverException,
         lowConf: (DATA.corridors[r.key] || {}).lowConf,
         profP90: (DATA.corridors[r.key] || {}).profP90,
@@ -1338,8 +1353,10 @@
               '</div>'
             : '<div class="msg"><strong>这个方向今天没有越行</strong>' +
                 '<div class="hint">换回「全部」看另一个方向。</div></div>')
-        : '<div class="msg"><strong>这个站没有可判定的越行</strong>' +
-            '<div class="hint">这里的车要么停得都很短，要么停得久的没遇上通过的。</div></div>') +
+        : '<div class="msg"><strong>' + (r.hubLink ? '这条联络段不出越行结论' : '这个站没有可判定的越行') + '</strong>' +
+            '<div class="hint">' + (r.hubLink
+              ? '枢纽联络段（2–4 站）按验收口径只提供站归属；换到该站所在的干线看越行。'
+              : '这里的车要么停得都很短，要么停得久的没遇上通过的。') + '</div></div>') +
 
       '<details class="st-tt">' +
         '<summary>本站全部 ' + r.total + ' 趟经停</summary>' +

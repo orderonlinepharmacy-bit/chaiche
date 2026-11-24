@@ -13,6 +13,41 @@ const E = require('./site/engine.js');
 const fs = require('fs');
 const path = require('path');
 
+// ── C2-B-GEO 新鲜度门禁（2026-11-24）────────────────────────────────
+// 双端判定都是「证据日 ≠ 池日期就 return null」，即**静默不过滤**。
+// 这个条件此前没有任何检查：证据停在 2026-10-27、池跑到 11-23，
+// 几何否决整块失效近四周，而 110 走廊验收 / 41 趟对账 / 冒烟全是绿的。
+// 所以把「过滤到底生效没有」变成一项硬断言，过期直接判失败。
+// 现场应急（换图窗口证据来不及重建）可加 --allow-stale-evidence 放过，
+// 但输出里会写明口径已降级，不允许静默。
+(function gateRouteEvidence() {
+  const allowStale = process.argv.indexOf('--allow-stale-evidence') >= 0;
+  const ev = global.window.ROUTE_EVIDENCE;
+  if (!ev || !ev.meta) {
+    console.log('❌ 缺 site/data/route_evidence.js 或其 meta —— C2-B-GEO 径路核验不生效');
+    if (!allowStale) process.exit(1);
+    return;
+  }
+  const evDay = ev.meta.data_day;
+  if (evDay !== DATA.builtAt) {
+    const msg = `❌ 径路证据过期：data_day=${evDay}，池日期=${DATA.builtAt}`;
+    if (!allowStale) {
+      console.log(msg);
+      console.log(`   先跑 python tools/build_route_evidence.py --day ${DATA.builtAt}`);
+      process.exit(1);
+    }
+    console.log(msg + '（已按 --allow-stale-evidence 放过：本次对账不含几何否决）');
+    return;
+  }
+  console.log(`径路证据：data_day=${evDay}，与池日期一致`);
+  // 反向陈旧：证据是新的、rail.js 是旧构建（build_site 早于证据重建）。
+  // 过滤本身仍生效（引擎直接读 window.ROUTE_EVIDENCE），但 rail.js 里的
+  // evidenceFresh=false 会误导排查，提示重跑构建。
+  if (DATA.evidenceFresh === false) {
+    console.log('⚠ rail.js 的 evidenceFresh=false 与证据文件不一致：先重跑 build_site.py');
+  }
+})();
+
 // 车次池已按走廊拆成 data/pool_<key>.js，浏览器里点是哪条载哪条；
 // Node 侧没这个约束，一次全载进来再对账。
 (function loadPools() {
@@ -46,6 +81,8 @@ for (let i = 0; i < argv.length; i++) {
       process.exit(2);
     }
     archiveRoot = path.resolve(v);
+  } else if (argv[i] === '--allow-stale-evidence') {
+    // 已在顶部 gateRouteEvidence 处理，这里只是不让它被当成车次号
   } else {
     codes.push(argv[i]);
   }

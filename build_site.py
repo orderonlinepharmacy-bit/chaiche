@@ -295,6 +295,31 @@ def main():
            # 车次池分文件之后，索引和池必须同一次构建才不会串。
            # 每次构建换一个 buildId，前端拼在池的 URL 上破缓存。
            'buildId': str(int(time.time()))}
+
+    # ── C2-B-GEO 径路证据的新鲜度（2026-11-24）────────────────────────
+    # 双端（chaiche.py route_excluded / engine.js routePairs）都要求
+    # `evidence.meta.data_day == 池日期`，不等就静默不过滤。
+    # 这个条件原本没有任何地方检查：证据停在 2026-10-27、池跑到 11-23，
+    # 整块几何否决逻辑失效近四周而链路全绿（评审 #7）。
+    # 这里把证据日写进数据包，让「过滤到底生效没有」变成可观测字段；
+    # 是否放行由 verify_site.js 卡（过期直接判失败），构建本身不中止，
+    # 否则只是把问题变成构建崩掉。
+    ev_path = os.path.join(BASE, 'data', 'route_evidence.json')
+    ev_day, ev_fresh = None, False
+    if os.path.exists(ev_path):
+        try:
+            ev = json.load(open(ev_path, encoding='utf-8'))
+            ev_day = (ev.get('meta') or {}).get('data_day')
+            ev_fresh = (ev_day == day)
+        except Exception as e:
+            print('[警告] route_evidence.json 读不出来：%s' % e)
+    out['evidenceDay'] = ev_day
+    out['evidenceFresh'] = ev_fresh
+    if not os.path.exists(ev_path):
+        print('[警告] 缺 data/route_evidence.json：径路核验（C2-B-GEO）不生效')
+    elif not ev_fresh:
+        print('[警告] 径路证据过期：data_day=%s 而池日期=%s —— C2-B-GEO 过滤**当前不生效**，'
+              '先跑 tools/build_route_evidence.py --day %s' % (ev_day, day, day))
     pools = {}
     exceptions = cutover_exceptions()
 
@@ -430,6 +455,11 @@ def main():
             # 补充走廊（为跨线盲区手工拼的，如 合蚌直通）：只用来补车次页的断段，
             # 不当车站页的默认线路——它站少车少，抢了默认会把合肥南从 200 趟缩到 65 趟。
             'supplement': bool(cor.get('supplement')),
+            # 枢纽联络段（2–4 站的短联络线，如 沟海线、宁铜联络线）。
+            # 验收口径写明「只给站归属、不产生任何越行结论」（verify_corridor.py:81-85），
+            # 但判定层此前零引用，这 8 条照样出事件，与验收结论自相矛盾（评审 #8）。
+            # 现在判定层按 hub_link 清零四容器；这里把标记下发，页面据此说明「为什么没有结论」。
+            'hubLink': bool(cor.get('hub_link')),
             'kmNote': cor.get('km_note'),
             # 2026-11-06 解耦：vmax 是 C-19 判线用的旅行速度上限（P95 校准值），
             # vmaxSeg 是剖面/锚点筛样本用的区间均速上限（保留原值）。

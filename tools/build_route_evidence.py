@@ -103,7 +103,12 @@ def iter_shapes():
                 if cur is not None:
                     yield cur, buf
                 cur, buf = sid, []
-                continue
+                # 不能 continue：新 shape 的第一行也要收进 buf。
+                # 原来这里 continue，导致**每个 shape 都丢首点**（实测 8,006 个 shape
+                # 少 8,006 个点）。首点通常就是始发站附近，丢了之后 poly_dist 从
+                # 第二个点起算，短 shape（2–3 点）的里程会整个偏掉。
+                # GTFS shapes.txt 按 shape_id 连续分组（实测 8,006 组无重复），
+                # 所以这里可以流式 yield；若将来出现非连续分组，需改成累积。
             buf.append((float(row[1]), float(row[2])))
     if cur is not None:
         yield cur, buf
