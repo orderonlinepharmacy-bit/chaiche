@@ -129,8 +129,9 @@
    "start_time": "11:00"
   }
  ],
- "pool_size": 740,
- "hits": [
+ "pool_size": 474,
+ "hits": [],
+ "weak": [
   {
    "idx": 16,
    "station": "漯河",
@@ -140,6 +141,9 @@
    "dep": 1138,
    "dwell": 16,
    "pass": 1143.5,
+   "other_arr": 1143.5,
+   "other_dep": 1143.5,
+   "other_dwell": 0.0,
    "margin": -5.5,
    "margin_before": 21.5,
    "margin_after": -5.5,
@@ -148,8 +152,17 @@
     18
    ],
    "forced": true,
-   "grade": "B",
-   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+   "grade": "C",
+   "tags": [
+    "wait_evidence",
+    "forced",
+    "edge_outside",
+    "anchor_uncertain"
+   ],
+   "reason": "区间内位置交换成立，但推算通过时刻在停站窗口外 5.5 分，站点存疑",
+   "bucket": "weak",
+   "role": "T",
+   "extra_stations": []
   },
   {
    "idx": 30,
@@ -160,6 +173,9 @@
    "dep": 1948,
    "dwell": 9,
    "pass": 1960.5,
+   "other_arr": 1960.5,
+   "other_dep": 1960.5,
+   "other_dwell": 0.0,
    "margin": -12.5,
    "margin_before": 21.5,
    "margin_after": -12.5,
@@ -168,11 +184,19 @@
     32
    ],
    "forced": true,
-   "grade": "B",
-   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+   "grade": "C",
+   "tags": [
+    "wait_evidence",
+    "forced",
+    "edge_outside",
+    "anchor_uncertain"
+   ],
+   "reason": "区间内位置交换成立，但推算通过时刻在停站窗口外 12.5 分，站点存疑",
+   "bucket": "weak",
+   "role": "T",
+   "extra_stations": []
   }
  ],
- "weak": [],
  "taken": [
   {
    "idx": 15,
@@ -182,81 +206,29 @@
    "arr": 1094,
    "dep": 1110,
    "dwell": 16,
-   "pass": 1103.7862524564212,
-   "other_arr": 1103.7862524564212,
-   "other_dep": 1103.7862524564212,
+   "pass": 1096.5,
+   "other_arr": 1096.5,
+   "other_dep": 1096.5,
    "other_dwell": 0.0,
-   "margin": 6.213747543578847,
-   "grade": "A",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  },
-  {
-   "idx": 15,
-   "station": "许昌",
-   "code": "Z295",
-   "route": "北京西→张家界西",
-   "arr": 1094,
-   "dep": 1110,
-   "dwell": 16,
-   "pass": 1097.7862524564212,
-   "other_arr": 1097.7862524564212,
-   "other_dep": 1097.7862524564212,
-   "other_dwell": 0.0,
-   "margin": 3.7862524564211526,
+   "margin": 2.5,
+   "margin_before": 2.5,
+   "margin_after": 13.5,
+   "delta_flip": [
+    14,
+    22
+   ],
+   "forced": false,
    "grade": "B",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  },
-  {
-   "idx": 14,
-   "station": "郑州",
-   "code": "D49",
-   "route": "北京西→成都东",
-   "arr": 1010,
-   "dep": 1042,
-   "dwell": 32,
-   "pass": 1029,
-   "other_arr": 1029,
-   "other_dep": 1036,
-   "other_dwell": 7,
-   "margin": 6,
-   "grade": "B",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  },
-  {
-   "idx": 14,
-   "station": "郑州",
-   "code": "D189",
-   "route": "郑州→广州白云",
-   "arr": 1010,
-   "dep": 1042,
-   "dwell": 32,
-   "pass": 1020,
-   "other_arr": 1020,
-   "other_dep": 1020,
-   "other_dwell": 0,
-   "margin": 10,
-   "grade": "A",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   }
  ],
- "taken_weak": [
-  {
-   "idx": 11,
-   "station": "安阳",
-   "code": "G343",
-   "route": "北京西→宜昌东",
-   "arr": 887,
-   "dep": 892,
-   "dwell": 5,
-   "pass": 890.8484409407224,
-   "other_arr": 890.8484409407224,
-   "other_dep": 890.8484409407224,
-   "other_dwell": 0.0,
-   "margin": 1.151559059277588,
-   "grade": "C",
-   "reason": "贴窗口边界 1 分，可能越行"
-  }
- ],
+ "taken_weak": [],
  "coverage": {
   "total": 25,
   "covered": 16,

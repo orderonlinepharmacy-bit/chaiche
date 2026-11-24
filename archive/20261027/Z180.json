@@ -139,28 +139,8 @@
    "start_time": "13:33"
   }
  ],
- "pool_size": 740,
+ "pool_size": 474,
  "hits": [
-  {
-   "idx": 26,
-   "station": "定州",
-   "code": "K474",
-   "route": "襄阳→北京西",
-   "arr": 694,
-   "dep": 723,
-   "dwell": 29,
-   "pass": 690.6683644575487,
-   "margin": -3.331635542451295,
-   "margin_before": -3.331635542451295,
-   "margin_after": 32.331635542451295,
-   "delta_flip": [
-    25,
-    27
-   ],
-   "forced": true,
-   "grade": "B",
-   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
-  },
   {
    "idx": 24,
    "station": "邢台",
@@ -170,6 +150,9 @@
    "dep": 586,
    "dwell": 10,
    "pass": 577.5,
+   "other_arr": 577.5,
+   "other_dep": 577.5,
+   "other_dwell": 0.0,
    "margin": 1.5,
    "margin_before": 1.5,
    "margin_after": 8.5,
@@ -177,31 +160,53 @@
     23,
     25
    ],
-   "forced": true,
+   "forced": false,
    "grade": "B",
-   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
   }
  ],
- "weak": [],
- "taken": [],
- "taken_weak": [
+ "weak": [
   {
-   "idx": 20,
-   "station": "新乡",
-   "code": "G1585",
-   "route": "焦作→北京西",
-   "arr": 452,
-   "dep": 457,
-   "dwell": 5,
-   "pass": 454.8826249604965,
-   "other_arr": 454.8826249604965,
-   "other_dep": 454.8826249604965,
+   "idx": 26,
+   "station": "定州",
+   "code": "K474",
+   "route": "襄阳→北京西",
+   "arr": 694,
+   "dep": 723,
+   "dwell": 29,
+   "pass": 690.6683644575487,
+   "other_arr": 690.6683644575487,
+   "other_dep": 690.6683644575487,
    "other_dwell": 0.0,
-   "margin": 2.117375039503486,
+   "margin": -3.331635542451295,
+   "margin_before": -3.331635542451295,
+   "margin_after": 32.331635542451295,
+   "delta_flip": [
+    25,
+    27
+   ],
+   "forced": true,
    "grade": "C",
-   "reason": "贴窗口边界 2 分，可能越行"
+   "tags": [
+    "wait_evidence",
+    "forced",
+    "edge_outside",
+    "anchor_uncertain"
+   ],
+   "reason": "区间内位置交换成立，但推算通过时刻在停站窗口外 3.3 分，站点存疑",
+   "bucket": "weak",
+   "role": "T",
+   "extra_stations": []
   }
  ],
+ "taken": [],
+ "taken_weak": [],
  "coverage": {
   "total": 27,
   "covered": 6,

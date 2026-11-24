@@ -76,16 +76,56 @@
    "dep": 621,
    "dwell": 3,
    "pass": 622.5,
+   "other_arr": 622.5,
+   "other_dep": 622.5,
+   "other_dwell": 0.0,
    "margin": -1.5,
    "margin_before": 4.5,
    "margin_after": -1.5,
    "delta_flip": null,
    "forced": false,
    "grade": "C",
-   "reason": "通过时刻（约 10:22）距停站窗口 2 分，可能越行但超出本走廊当前精度"
+   "tags": [
+    "wait_unknown",
+    "edge_outside",
+    "cross_line_long_stop"
+   ],
+   "reason": "通过时刻在窗口外 1.5 分，容差内候补",
+   "bucket": "weak",
+   "role": "T",
+   "extra_stations": []
   }
  ],
  "taken": [
+  {
+   "idx": 10,
+   "station": "蚌埠南",
+   "code": "G38",
+   "route": "杭州东→北京南",
+   "arr": 571,
+   "dep": 580,
+   "dwell": 9,
+   "pass": 574.0,
+   "other_arr": 574.0,
+   "other_dep": 574.0,
+   "other_dwell": 0.0,
+   "margin": 3.0,
+   "margin_before": 3.0,
+   "margin_after": 6.0,
+   "delta_flip": [
+    7,
+    17
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
   {
    "idx": 10,
    "station": "蚌埠南",
@@ -94,13 +134,26 @@
    "arr": 571,
    "dep": 580,
    "dwell": 9,
-   "pass": 574.2850901714203,
-   "other_arr": 574.2850901714203,
-   "other_dep": 574.2850901714203,
+   "pass": 578.0,
+   "other_arr": 578.0,
+   "other_dep": 578.0,
    "other_dwell": 0.0,
-   "margin": 3.285090171420279,
+   "margin": 2.0,
+   "margin_before": 7.0,
+   "margin_after": 2.0,
+   "delta_flip": [
+    7,
+    17
+   ],
+   "forced": false,
    "grade": "B",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   }
  ],
  "taken_weak": [],

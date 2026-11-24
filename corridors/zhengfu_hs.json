@@ -9,14 +9,11 @@
  "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
  "km_note": "里程取自官方线路站表（郑阜高速线），全线 276 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
  "extra_probes": [],
+ "supplement": false,
  "junctions": {
   "郑州航空港": [
-   "郑机城际线",
    "郑渝高速线",
    "郑州南郑阜联络线"
-  ],
-  "阜阳西": [
-   "京港高速线商合段"
   ]
  },
  "stations": [

@@ -80,6 +80,9 @@
    "dep": 636,
    "dwell": 16,
    "pass": 630.5,
+   "other_arr": 630.5,
+   "other_dep": 630.5,
+   "other_dwell": 0.0,
    "margin": 5.5,
    "margin_before": 10.5,
    "margin_after": 5.5,
@@ -87,9 +90,15 @@
     18,
     21
    ],
-   "forced": true,
+   "forced": false,
    "grade": "A",
-   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
   },
   {
    "idx": 13,
@@ -100,6 +109,9 @@
    "dep": 490,
    "dwell": 6,
    "pass": 486.5,
+   "other_arr": 486.5,
+   "other_dep": 486.5,
+   "other_dwell": 0.0,
    "margin": 2.5,
    "margin_before": 2.5,
    "margin_after": 3.5,
@@ -107,9 +119,15 @@
     11,
     15
    ],
-   "forced": true,
-   "grade": "C",
-   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
   }
  ],
  "weak": [],
@@ -122,48 +140,27 @@
    "arr": 781,
    "dep": 803,
    "dwell": 22,
-   "pass": 789.7884157002923,
-   "other_arr": 789.7884157002923,
-   "other_dep": 789.7884157002923,
+   "pass": 786.0386720375539,
+   "other_arr": 786.0386720375539,
+   "other_dep": 786.0386720375539,
    "other_dwell": 0.0,
-   "margin": 8.788415700292262,
+   "margin": 5.038672037553852,
+   "margin_before": 5.038672037553852,
+   "margin_after": 16.96132796244615,
+   "delta_flip": [
+    23,
+    30
+   ],
+   "forced": false,
    "grade": "A",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   },
-  {
-   "idx": 29,
-   "station": "高邑西",
-   "code": "G322",
-   "route": "成都东→北京西",
-   "arr": 781,
-   "dep": 803,
-   "dwell": 22,
-   "pass": 794.6789279096295,
-   "other_arr": 794.6789279096295,
-   "other_dep": 794.6789279096295,
-   "other_dwell": 0.0,
-   "margin": 8.321072090370535,
-   "grade": "A",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  },
-  {
-   "idx": 29,
-   "station": "高邑西",
-   "code": "G330",
-   "route": "重庆北→北京西",
-   "arr": 781,
-   "dep": 803,
-   "dwell": 22,
-   "pass": 799.6789279096295,
-   "other_arr": 799.6789279096295,
-   "other_dep": 799.6789279096295,
-   "other_dwell": 0.0,
-   "margin": 3.321072090370535,
-   "grade": "B",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  }
- ],
- "taken_weak": [
   {
    "idx": 17,
    "station": "孝感北",
@@ -172,13 +169,58 @@
    "arr": 576,
    "dep": 588,
    "dwell": 12,
-   "pass": 578.5810406478574,
-   "other_arr": 578.5810406478574,
-   "other_dep": 578.5810406478574,
+   "pass": 575.5,
+   "other_arr": 575.5,
+   "other_dep": 575.5,
    "other_dwell": 0.0,
-   "margin": 2.581040647857435,
-   "grade": "C",
-   "reason": "贴窗口边界 2 分，可能越行"
+   "margin": -0.5,
+   "margin_before": -0.5,
+   "margin_after": 12.5,
+   "delta_flip": [
+    16,
+    23
+   ],
+   "forced": true,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "forced",
+    "edge_outside",
+    "anchor_uncertain"
+   ],
+   "reason": "区间内位置交换成立（±15 分估算误差），具体站可能不在此处",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 29,
+   "station": "高邑西",
+   "code": "G316",
+   "route": "邵阳→北京西",
+   "arr": 781,
+   "dep": 803,
+   "dwell": 22,
+   "pass": 801.0386720375539,
+   "other_arr": 801.0386720375539,
+   "other_dep": 801.0386720375539,
+   "other_dwell": 0.0,
+   "margin": 1.9613279624461484,
+   "margin_before": 20.03867203755385,
+   "margin_after": 1.9613279624461484,
+   "delta_flip": [
+    23,
+    30
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   },
   {
    "idx": 17,
@@ -188,15 +230,87 @@
    "arr": 576,
    "dep": 588,
    "dwell": 12,
-   "pass": 586.2951908849278,
-   "other_arr": 586.2951908849278,
-   "other_dep": 586.2951908849278,
+   "pass": 586.5,
+   "other_arr": 586.5,
+   "other_dep": 586.5,
    "other_dwell": 0.0,
-   "margin": 1.7048091150721802,
-   "grade": "C",
-   "reason": "贴窗口边界 1 分，可能越行"
+   "margin": 1.5,
+   "margin_before": 10.5,
+   "margin_after": 1.5,
+   "delta_flip": [
+    16,
+    18
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 29,
+   "station": "高邑西",
+   "code": "G322",
+   "route": "成都东→北京西",
+   "arr": 781,
+   "dep": 803,
+   "dwell": 22,
+   "pass": 791.0386720375539,
+   "other_arr": 791.0386720375539,
+   "other_dep": 791.0386720375539,
+   "other_dwell": 0.0,
+   "margin": 10.038672037553852,
+   "margin_before": 10.038672037553852,
+   "margin_after": 11.961327962446148,
+   "delta_flip": [
+    23,
+    30
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 29,
+   "station": "高邑西",
+   "code": "G330",
+   "route": "重庆北→北京西",
+   "arr": 781,
+   "dep": 803,
+   "dwell": 22,
+   "pass": 796.0386720375539,
+   "other_arr": 796.0386720375539,
+   "other_dep": 796.0386720375539,
+   "other_dwell": 0.0,
+   "margin": 6.961327962446148,
+   "margin_before": 15.038672037553852,
+   "margin_after": 6.961327962446148,
+   "delta_flip": [
+    23,
+    30
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   }
  ],
+ "taken_weak": [],
  "coverage": {
   "total": 13,
   "covered": 13,

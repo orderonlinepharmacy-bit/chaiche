@@ -195,18 +195,18 @@
    "count": 5
   },
   {
-   "type": "gap",
-   "key": null,
+   "type": "cor",
+   "key": "xulian",
    "from": "东海县",
-   "to": "邳州东",
-   "count": 3
+   "to": "徐州东",
+   "count": 4
   },
   {
    "type": "cor",
    "key": "xulan_hs",
-   "from": "徐州东",
+   "from": "萧县北",
    "to": "兰州西",
-   "count": 16
+   "count": 15
   }
  ],
  "profile_resid": 2.7825805740876746

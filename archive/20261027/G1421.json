@@ -119,56 +119,6 @@
  "weak": [],
  "taken": [
   {
-   "idx": 21,
-   "station": "进贤南",
-   "code": "G223",
-   "route": "南京南→长沙南",
-   "arr": 619,
-   "dep": 630,
-   "dwell": 11,
-   "pass": 624.5048779620707,
-   "other_arr": 624.5048779620707,
-   "other_dep": 624.5048779620707,
-   "other_dwell": 0.0,
-   "margin": 5.495122037929264,
-   "grade": "A",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  },
-  {
-   "idx": 25,
-   "station": "宜春",
-   "code": "G245",
-   "route": "上海虹桥→广州南",
-   "arr": 695,
-   "dep": 705,
-   "dwell": 10,
-   "pass": 701.926617005344,
-   "other_arr": 701.926617005344,
-   "other_dep": 701.926617005344,
-   "other_dwell": 0.0,
-   "margin": 3.073382994655958,
-   "grade": "B",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  }
- ],
- "taken_weak": [
-  {
-   "idx": 14,
-   "station": "衢州",
-   "code": "G2185",
-   "route": "杭州东→成都东",
-   "arr": 530,
-   "dep": 536,
-   "dwell": 6,
-   "pass": 533.9626688399794,
-   "other_arr": 533.9626688399794,
-   "other_dep": 533.9626688399794,
-   "other_dwell": 0.0,
-   "margin": 2.0373311600205852,
-   "grade": "C",
-   "reason": "贴窗口边界 2 分，可能越行"
-  },
-  {
    "idx": 25,
    "station": "宜春",
    "code": "G203",
@@ -176,29 +126,55 @@
    "arr": 695,
    "dep": 705,
    "dwell": 10,
-   "pass": 697.4185411885178,
-   "other_arr": 697.4185411885178,
-   "other_dep": 697.4185411885178,
+   "pass": 698.5,
+   "other_arr": 698.5,
+   "other_dep": 698.5,
    "other_dwell": 0.0,
-   "margin": 2.4185411885177928,
-   "grade": "C",
-   "reason": "贴窗口边界 2 分，可能越行"
+   "margin": 3.5,
+   "margin_before": 3.5,
+   "margin_after": 6.5,
+   "delta_flip": [
+    22,
+    28
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   },
   {
-   "idx": 13,
-   "station": "龙游",
-   "code": "G205",
-   "route": "上海虹桥→贵阳北",
-   "arr": 513,
-   "dep": 519,
-   "dwell": 6,
-   "pass": 514.0683068570611,
-   "other_arr": 514.0683068570611,
-   "other_dep": 514.0683068570611,
+   "idx": 21,
+   "station": "进贤南",
+   "code": "G223",
+   "route": "南京南→长沙南",
+   "arr": 619,
+   "dep": 630,
+   "dwell": 11,
+   "pass": 621.2167767515162,
+   "other_arr": 621.2167767515162,
+   "other_dep": 621.2167767515162,
    "other_dwell": 0.0,
-   "margin": 1.0683068570610885,
-   "grade": "C",
-   "reason": "贴窗口边界 1 分，可能越行"
+   "margin": 2.2167767515162495,
+   "margin_before": 2.2167767515162495,
+   "margin_after": 8.78322324848375,
+   "delta_flip": [
+    8,
+    22
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   },
   {
    "idx": 14,
@@ -208,13 +184,56 @@
    "arr": 530,
    "dep": 536,
    "dwell": 6,
-   "pass": 533.3093049021242,
-   "other_arr": 533.3093049021242,
-   "other_dep": 533.3093049021242,
+   "pass": 535.5,
+   "other_arr": 535.5,
+   "other_dep": 535.5,
    "other_dwell": 0.0,
-   "margin": 2.690695097875846,
-   "grade": "C",
-   "reason": "贴窗口边界 2 分，可能越行"
+   "margin": 0.5,
+   "margin_before": 5.5,
+   "margin_after": 0.5,
+   "delta_flip": [
+    11,
+    22
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_inside"
+   ],
+   "reason": "通过式越行，余量不足 1 分但在估算误差内",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 25,
+   "station": "宜春",
+   "code": "G245",
+   "route": "上海虹桥→广州南",
+   "arr": 695,
+   "dep": 705,
+   "dwell": 10,
+   "pass": 703.0,
+   "other_arr": 703.0,
+   "other_dep": 703.0,
+   "other_dwell": 0.0,
+   "margin": 2.0,
+   "margin_before": 8.0,
+   "margin_after": 2.0,
+   "delta_flip": [
+    22,
+    28
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   },
   {
    "idx": 51,
@@ -224,13 +243,26 @@
    "arr": 1103,
    "dep": 1109,
    "dwell": 6,
-   "pass": 1108.355079143907,
-   "other_arr": 1108.355079143907,
-   "other_dep": 1108.355079143907,
+   "pass": 1105.5,
+   "other_arr": 1105.5,
+   "other_dep": 1105.5,
    "other_dwell": 0.0,
-   "margin": 0.6449208560929947,
-   "grade": "C",
-   "reason": "贴窗口边界 0 分，可能越行"
+   "margin": 2.5,
+   "margin_before": 2.5,
+   "margin_after": 3.5,
+   "delta_flip": [
+    43,
+    53
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   },
   {
    "idx": 49,
@@ -240,15 +272,29 @@
    "arr": 1061,
    "dep": 1067,
    "dwell": 6,
-   "pass": 1064.8722714953817,
-   "other_arr": 1064.8722714953817,
-   "other_dep": 1064.8722714953817,
+   "pass": 1064.5,
+   "other_arr": 1064.5,
+   "other_dep": 1064.5,
    "other_dwell": 0.0,
-   "margin": 2.1277285046182897,
-   "grade": "C",
-   "reason": "贴窗口边界 2 分，可能越行"
+   "margin": 2.5,
+   "margin_before": 3.5,
+   "margin_after": 2.5,
+   "delta_flip": [
+    43,
+    53
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   }
  ],
+ "taken_weak": [],
  "coverage": {
   "total": 22,
   "covered": 22,

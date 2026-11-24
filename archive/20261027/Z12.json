@@ -79,7 +79,7 @@
    "start_time": "12:36"
   }
  ],
- "pool_size": 740,
+ "pool_size": 474,
  "hits": [
   {
    "idx": 6,
@@ -90,28 +90,22 @@
    "dep": 941,
    "dwell": 21,
    "pass": 929.5,
+   "other_arr": 929.5,
+   "other_dep": 929.5,
+   "other_dwell": 0.0,
    "margin": 9.5,
    "margin_before": 9.5,
    "margin_after": 11.5,
    "delta_flip": null,
    "forced": false,
-   "grade": "A"
-  },
-  {
-   "idx": 12,
-   "station": "鹤壁",
-   "code": "K8007",
-   "route": "红旗渠→郑州",
-   "arr": 1145,
-   "dep": 1163,
-   "dwell": 18,
-   "pass": 1152.5,
-   "margin": 7.5,
-   "margin_before": 7.5,
-   "margin_after": 10.5,
-   "delta_flip": null,
-   "forced": false,
-   "grade": "A"
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
   },
   {
    "idx": 13,
@@ -122,6 +116,9 @@
    "dep": 1191,
    "dwell": 16,
    "pass": 1184.5,
+   "other_arr": 1184.5,
+   "other_dep": 1184.5,
+   "other_dwell": 0.0,
    "margin": 6.5,
    "margin_before": 9.5,
    "margin_after": 6.5,
@@ -130,7 +127,14 @@
     14
    ],
    "forced": false,
-   "grade": "A"
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
   },
   {
    "idx": 7,
@@ -141,6 +145,9 @@
    "dep": 971,
    "dwell": 15,
    "pass": 963.0778910283419,
+   "other_arr": 963.0778910283419,
+   "other_dep": 963.0778910283419,
+   "other_dwell": 0.0,
    "margin": 7.077891028341924,
    "margin_before": 7.077891028341924,
    "margin_after": 7.922108971658076,
@@ -149,7 +156,40 @@
     8
    ],
    "forced": false,
-   "grade": "A"
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 12,
+   "station": "鹤壁",
+   "code": "K8007",
+   "route": "红旗渠→郑州",
+   "arr": 1145,
+   "dep": 1163,
+   "dwell": 18,
+   "pass": 1152.5,
+   "other_arr": 1152.5,
+   "other_dep": 1152.5,
+   "other_dwell": 0.0,
+   "margin": 7.5,
+   "margin_before": 7.5,
+   "margin_after": 10.5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
   },
   {
    "idx": 6,
@@ -160,46 +200,26 @@
    "dep": 934,
    "dwell": 8,
    "pass": 929.5,
+   "other_arr": 929.5,
+   "other_dep": 929.5,
+   "other_dwell": 0.0,
    "margin": 3.5,
    "margin_before": 3.5,
    "margin_after": 4.5,
    "delta_flip": null,
    "forced": false,
-   "grade": "A"
-  },
-  {
-   "idx": 9,
-   "station": "邢台",
-   "code": "D89",
-   "route": "石家庄→广州白云",
-   "arr": 1052,
-   "dep": 1061,
-   "dwell": 9,
-   "pass": 1058.5,
-   "margin": 2.5,
-   "margin_before": 6.5,
-   "margin_after": 2.5,
-   "delta_flip": null,
-   "forced": false,
-   "grade": "B"
-  },
-  {
-   "idx": 27,
-   "station": "株洲",
-   "code": "T145",
-   "route": "北京西→南昌",
-   "arr": 1757,
-   "dep": 1763,
-   "dwell": 6,
-   "pass": 1762.5,
-   "margin": 0.5,
-   "margin_before": 5.5,
-   "margin_after": 0.5,
-   "delta_flip": null,
-   "forced": false,
-   "grade": "C",
-   "reason": "通过时刻贴窗口边界，余量不足 1 分"
-  },
+   "grade": "A",
+   "tags": [
+    "wait_evidence",
+    "cross_line_long_stop"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
+ "weak": [
   {
    "idx": 27,
    "station": "株洲",
@@ -209,6 +229,9 @@
    "dep": 1755,
    "dwell": 4,
    "pass": 1762.5,
+   "other_arr": 1762.5,
+   "other_dep": 1762.5,
+   "other_dwell": 0.0,
    "margin": -7.5,
    "margin_before": 11.5,
    "margin_after": -7.5,
@@ -218,75 +241,19 @@
    ],
    "forced": true,
    "grade": "C",
-   "reason": "区间内唯一长停站但仅 4 分，勉强"
+   "tags": [
+    "wait_unknown",
+    "forced",
+    "edge_outside",
+    "anchor_uncertain"
+   ],
+   "reason": "区间内位置交换成立，但推算通过时刻在停站窗口外 7.5 分，站点存疑",
+   "bucket": "weak",
+   "role": "T",
+   "extra_stations": []
   }
  ],
- "weak": [],
  "taken": [
-  {
-   "idx": 1,
-   "station": "北京丰台",
-   "code": "G367",
-   "route": "北京西→西安北",
-   "arr": 837,
-   "dep": 865,
-   "dwell": 28,
-   "pass": 845.7370516065063,
-   "other_arr": 845.7370516065063,
-   "other_dep": 845.7370516065063,
-   "other_dwell": 0.0,
-   "margin": 8.73705160650627,
-   "grade": "A",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  },
-  {
-   "idx": 1,
-   "station": "北京丰台",
-   "code": "G305",
-   "route": "北京西→深圳北",
-   "arr": 837,
-   "dep": 865,
-   "dwell": 28,
-   "pass": 840.7493357999481,
-   "other_arr": 840.7493357999481,
-   "other_dep": 840.7493357999481,
-   "other_dwell": 0.0,
-   "margin": 3.749335799948085,
-   "grade": "B",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  },
-  {
-   "idx": 1,
-   "station": "北京丰台",
-   "code": "G609",
-   "route": "北京丰台→太原南",
-   "arr": 837,
-   "dep": 865,
-   "dwell": 28,
-   "pass": 862,
-   "other_arr": 862,
-   "other_dep": 862,
-   "other_dwell": 0,
-   "margin": 3,
-   "grade": "B",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  },
-  {
-   "idx": 1,
-   "station": "北京丰台",
-   "code": "G1515",
-   "route": "北京西→宜昌北",
-   "arr": 837,
-   "dep": 865,
-   "dwell": 28,
-   "pass": 854.8721777343658,
-   "other_arr": 854.8721777343658,
-   "other_dep": 854.8721777343658,
-   "other_dwell": 0.0,
-   "margin": 10.127822265634222,
-   "grade": "A",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  },
   {
    "idx": 28,
    "station": "衡阳",
@@ -295,49 +262,32 @@
    "arr": 1843,
    "dep": 1852,
    "dwell": 9,
-   "pass": 1847.2982587637089,
-   "other_arr": 1847.2982587637089,
-   "other_dep": 1847.2982587637089,
+   "pass": 1847.0,
+   "other_arr": 1847.0,
+   "other_dep": 1847.0,
    "other_dwell": 0.0,
-   "margin": 4.298258763708873,
-   "grade": "B",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  },
-  {
-   "idx": 1,
-   "station": "北京丰台",
-   "code": "C799",
-   "route": "北京丰台→阳泉东",
-   "arr": 837,
-   "dep": 865,
-   "dwell": 28,
-   "pass": 853,
-   "other_arr": 853,
-   "other_dep": 853,
-   "other_dwell": 0,
-   "margin": 12,
+   "margin": 4.0,
+   "margin_before": 4.0,
+   "margin_after": 5.0,
+   "delta_flip": [
+    26,
+    29
+   ],
+   "forced": false,
    "grade": "A",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": [
+    "邢台",
+    "邯郸"
+   ]
   }
  ],
- "taken_weak": [
-  {
-   "idx": 8,
-   "station": "石家庄",
-   "code": "G505",
-   "route": "北京西→长沙南",
-   "arr": 1005,
-   "dep": 1011,
-   "dwell": 6,
-   "pass": 1006,
-   "other_arr": 1006,
-   "other_dep": 1009,
-   "other_dwell": 3,
-   "margin": 1,
-   "grade": "C",
-   "reason": "贴窗口边界 1 分，可能越行"
-  }
- ],
+ "taken_weak": [],
  "coverage": {
   "total": 15,
   "covered": 8,

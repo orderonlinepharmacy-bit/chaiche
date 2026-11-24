@@ -128,24 +128,7 @@
  "hits": [],
  "weak": [],
  "taken": [],
- "taken_weak": [
-  {
-   "idx": 35,
-   "station": "怀化南",
-   "code": "G956",
-   "route": "天津→怀化南",
-   "arr": 1228,
-   "dep": 1244,
-   "dwell": 16,
-   "pass": 1243,
-   "other_arr": 1243,
-   "other_dep": 1243,
-   "other_dwell": 0,
-   "margin": 1,
-   "grade": "C",
-   "reason": "贴窗口边界 1 分，可能越行"
-  }
- ],
+ "taken_weak": [],
  "coverage": {
   "total": 24,
   "covered": 5,

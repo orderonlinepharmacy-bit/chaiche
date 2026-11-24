@@ -9,14 +9,8 @@
  "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
  "km_note": "里程取自官方线路站表（连镇客专线），全线 304 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
  "extra_probes": [],
- "junctions": {
-  "淮安东": [
-   "徐盐客专线"
-  ],
-  "丹徒": [
-   "沪宁高速线"
-  ]
- },
+ "supplement": false,
+ "junctions": {},
  "stations": [
   {
    "name": "灌云",

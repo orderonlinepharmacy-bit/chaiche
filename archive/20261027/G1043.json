@@ -120,6 +120,9 @@
    "dep": 870,
    "dwell": 5,
    "pass": 868.5,
+   "other_arr": 868.5,
+   "other_dep": 868.5,
+   "other_dwell": 0.0,
    "margin": 1.5,
    "margin_before": 3.5,
    "margin_after": 1.5,
@@ -127,9 +130,15 @@
     14,
     19
    ],
-   "forced": true,
-   "grade": "C",
-   "reason": "区间内唯一长停站，由「越行只能发生在车站」强制锁定"
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
   }
  ],
  "weak": [],
@@ -142,13 +151,26 @@
    "arr": 777,
    "dep": 789,
    "dwell": 12,
-   "pass": 781.6482428443172,
-   "other_arr": 781.6482428443172,
-   "other_dep": 781.6482428443172,
+   "pass": 783.0,
+   "other_arr": 783.0,
+   "other_dep": 783.0,
    "other_dwell": 0.0,
-   "margin": 4.648242844317224,
-   "grade": "B",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
+   "margin": 6.0,
+   "margin_before": 6.0,
+   "margin_after": 6.0,
+   "delta_flip": [
+    10,
+    14
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   },
   {
    "idx": 20,
@@ -158,13 +180,55 @@
    "arr": 925,
    "dep": 942,
    "dwell": 17,
-   "pass": 932.4613962617595,
-   "other_arr": 932.4613962617595,
-   "other_dep": 932.4613962617595,
+   "pass": 929.5,
+   "other_arr": 929.5,
+   "other_dep": 929.5,
    "other_dwell": 0.0,
-   "margin": 7.461396261759546,
+   "margin": 4.5,
+   "margin_before": 4.5,
+   "margin_after": 12.5,
+   "delta_flip": [
+    14,
+    21
+   ],
+   "forced": false,
    "grade": "A",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 12,
+   "station": "鹤壁东",
+   "code": "G311",
+   "route": "北京西→南宁东",
+   "arr": 777,
+   "dep": 789,
+   "dwell": 12,
+   "pass": 787.5,
+   "other_arr": 787.5,
+   "other_dep": 787.5,
+   "other_dwell": 0.0,
+   "margin": 1.5,
+   "margin_before": 10.5,
+   "margin_after": 1.5,
+   "delta_flip": [
+    10,
+    14
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   },
   {
    "idx": 20,
@@ -174,31 +238,56 @@
    "arr": 925,
    "dep": 942,
    "dwell": 17,
-   "pass": 937.2190456839289,
-   "other_arr": 937.2190456839289,
-   "other_dep": 937.2190456839289,
+   "pass": 934.0,
+   "other_arr": 934.0,
+   "other_dep": 934.0,
    "other_dwell": 0.0,
-   "margin": 4.780954316071075,
-   "grade": "B",
-   "reason": "本车停站期间该车进站又出站（后到先走）"
-  }
- ],
- "taken_weak": [
+   "margin": 8.0,
+   "margin_before": 9.0,
+   "margin_after": 8.0,
+   "delta_flip": [
+    14,
+    21
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
   {
-   "idx": 12,
-   "station": "鹤壁东",
-   "code": "G311",
-   "route": "北京西→南宁东",
-   "arr": 777,
-   "dep": 789,
-   "dwell": 12,
-   "pass": 786.1860338066781,
-   "other_arr": 786.1860338066781,
-   "other_dep": 786.1860338066781,
+   "idx": 25,
+   "station": "汨罗东",
+   "code": "G427",
+   "route": "青岛北→广州南",
+   "arr": 1065,
+   "dep": 1070,
+   "dwell": 5,
+   "pass": 1071.5,
+   "other_arr": 1071.5,
+   "other_dep": 1071.5,
    "other_dwell": 0.0,
-   "margin": 2.813966193321903,
-   "grade": "C",
-   "reason": "贴窗口边界 2 分，可能越行"
+   "margin": -1.5,
+   "margin_before": 6.5,
+   "margin_after": -1.5,
+   "delta_flip": [
+    21,
+    26
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_outside"
+   ],
+   "reason": "通过式越行，余量 1.5 分在 3 分估算误差内",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   },
   {
    "idx": 24,
@@ -208,15 +297,30 @@
    "arr": 1040,
    "dep": 1045,
    "dwell": 5,
-   "pass": 1040.3914131866004,
-   "other_arr": 1040.3914131866004,
-   "other_dep": 1040.3914131866004,
+   "pass": 1038.0,
+   "other_arr": 1038.0,
+   "other_dep": 1038.0,
    "other_dwell": 0.0,
-   "margin": 0.3914131866004027,
-   "grade": "C",
-   "reason": "贴窗口边界 0 分，可能越行"
+   "margin": -2.0,
+   "margin_before": -2.0,
+   "margin_after": 7.0,
+   "delta_flip": [
+    21,
+    26
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_outside"
+   ],
+   "reason": "通过式越行，余量 2.0 分在 3 分估算误差内",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
   }
  ],
+ "taken_weak": [],
  "coverage": {
   "total": 21,
   "covered": 19,

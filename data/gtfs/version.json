@@ -1,9 +1,9 @@
 {
- "tag": "gtfs-20261025-140257",
- "published_at": "2026-10-25T14:03:04Z",
- "fetched_at": "2026-10-25 23:59",
- "lines_sha1": "e4eac1b2bc9e12581c36d3dc22ffd7a49981035f",
- "lines_bytes": 695260,
+ "tag": "gtfs-20261121-092339",
+ "published_at": "2026-11-21T09:23:48Z",
+ "fetched_at": "2026-11-23 11:20",
+ "lines_sha1": "4052b0739d1adead62eae091f96103cf62eb009a",
+ "lines_bytes": 659025,
  "lines_count": 759,
  "stops_count": 6678,
  "line_names": [
@@ -766,5 +766,6 @@
   "龙老联络线",
   "龙龙高速线梅龙段",
   "龙龙高速线龙武段"
- ]
+ ],
+ "applied_at": "2026-11-14 23:13"
 }

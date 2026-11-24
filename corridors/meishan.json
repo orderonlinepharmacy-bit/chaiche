@@ -9,17 +9,8 @@
  "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
  "km_note": "里程取自官方线路站表（梅汕线），全线 149 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
  "extra_probes": [],
- "junctions": {
-  "梅州西": [
-   "龙龙高速线梅龙段"
-  ],
-  "潮汕": [
-   "杭深线"
-  ],
-  "汕头": [
-   "甬广高速线汕新段"
-  ]
- },
+ "supplement": false,
+ "junctions": {},
  "stations": [
   {
    "name": "梅州西",
