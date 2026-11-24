@@ -2496,9 +2496,14 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
             # C-29：区间换位只证明「越行发生在这两个共停站之间」，不证明发生在**这一站**。
             # forced 且通过时刻已落到窗口外 >EDGE_TOL 时不再补证，否则 C-29 的降级
             # 会被这里立刻提回 hits（实测 194 条全被提回）。
+            # 2026-11-24 补前置：停站方必须真的构成待避窗口（dw_w >= MIN_DWELL_FOR_WAIT）。
+            # 原来只查通过方（p.dwell < 3），停站方 3–4 分的正常办客也能被区间换位提到 B，
+            # 与 C-5（窗口 ≥5 分）、C-25、C-28（纯通过式容差要求 dw_w ≥5）自相矛盾。
+            # 实测 6 走廊 28 条 flip 提 B 全部落在停站方 3–4 分区间，此门禁一次清掉。
             if (bucket == 'weak' and not _c24_demote
                     and not (forced and (-margin) > EDGE_TOL)
                     and (p.get('dwell') or 0.0) < WEAK_DWELL
+                    and dw_w >= MIN_DWELL_FOR_WAIT
                     and delta_flip is not None
                     and delta_flip[0] < i < delta_flip[1]):
                 bucket, grade = 'hits', 'B'

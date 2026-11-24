@@ -404,7 +404,7 @@ what-if 下算的，会漏标 `jingguang_pu` / `longhai_pu` / `shenshan`），�
 
 ---
 
-## 9. 判定回归清单（2026-11-24 新增；改 C-22 / C-23 / C-24 / C-31 前必跑）
+## 9. 判定回归清单（2026-11-24 新增；改 C-22 / C-23 / C-24 / C-26 / C-31 前必跑）
 
 踩车判定改动的失败方式和推算精度不一样：**它不会报错，只会静默多记或少记事件**。
 2026-11-24 的教训是 C-24 只看「出站段」，把「沿同一条线进站、出站分岔」的真越行
@@ -429,7 +429,14 @@ python tools/regress_c24.py                    # 判定样本
 python verify_corridor.py --all --date <D>     # 110 走廊（长任务放后台）
 node tools/collect_baseline.js --out tmp/bl.json --label 改动后   # 事件/确认/待定三数
 node build_rank.js && node tools/smoke_render.js                  # 榜单与冒烟
+python tools/eval_passtime.py --corridor jinghu hukun_hs huning_hs jingguang_hs jingguang_pu \
+       --day <D> --baseline data/passtime_baseline_v1.json        # 推算精度门禁（rc 0/1/2）
 ```
+
+**影响面核算**（改「确认/待定」口径时，先量再改）：`python tools/scan_c28.py --only-lowconf
+--jobs 8` 会按走廊现算 `profP90`、遍历全池跑判定，输出「负余量无补证的确认 B」等计数。
+2026-11-24 用它核出：25 条低置信走廊里这类事件 **420 条**，且 C-26 补丁落地后
+这些走廊的 `flip_proof` 提 B 归零。
 
 判定变化会移动「确认/待定」，`verify_site.js` 的 41 趟对账必须**先重跑归档再对**：
 归档与引擎同源，只对账不重跑归档时它恒绿，看不出问题。

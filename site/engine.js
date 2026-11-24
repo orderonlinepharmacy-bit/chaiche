@@ -673,8 +673,10 @@
         // C-29：但区间换位只证明「越行发生在这两个共停站之间」，不证明发生在**这一站**。
         // forced 且通过时刻已落到窗口外 >EDGE_TOL 时不再补证——否则 C-29 的降级
         // 会被这里立刻提回 hits，两处口径互相抵消（实测 194 条全被提回）。
+        // 2026-11-24 补前置：停站方必须真的构成待避窗口（dwW >= MIN_DWELL_FOR_WAIT），
+        // 与 C-5 / C-25 / C-28 同口径；只查通过方会把 3–4 分正常办客提到 B。
         if (cl.bucket === 'weak' && !c24Demote && !(forced && -vd.margin > CFG.EDGE_TOL) &&
-            (p.dep - p.arr) < CFG.WEAK_DWELL &&
+            (p.dep - p.arr) < CFG.WEAK_DWELL && dwW >= CFG.MIN_DWELL_FOR_WAIT &&
             deltaFlip && deltaFlip[0] < i && i < deltaFlip[1]) {
           cl.bucket = 'hits'; cl.grade = 'B';
           cl.tags = cl.tags.concat(['flip_proof']);
