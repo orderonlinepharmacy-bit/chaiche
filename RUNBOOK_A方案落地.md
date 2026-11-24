@@ -401,3 +401,36 @@ what-if 下算的，会漏标 `jingguang_pu` / `longhai_pu` / `shenshan`），�
 
 *2026-11-06 · 契约 C-19 已改、A 实现与回归已完成、双口径基线已产出、方案 A 自动化已落地；
 第 0 步影响评估见 `tools/assess_kinds_removal.py` 与评估报告*
+
+---
+
+## 9. 判定回归清单（2026-11-24 新增；改 C-22 / C-23 / C-24 / C-31 前必跑）
+
+踩车判定改动的失败方式和推算精度不一样：**它不会报错，只会静默多记或少记事件**。
+2026-11-24 的教训是 C-24 只看「出站段」，把「沿同一条线进站、出站分岔」的真越行
+（`Z14/K1008@漯河 +7.50`、`G21/G751@南京南 +4.00`）当成不同股道排掉了，
+而所有验收项（110 走廊、41 趟对账、冒烟）都是全绿的——因为归档是按同一份代码重跑的，
+自洽但不正确。
+
+```bash
+# 判定回归（10 例，3 秒）：4 条恢复 + 2 条保持 + 3 条改判 + 1 条拒绝
+python tools/regress_c24.py
+python tools/regress_c24.py --date 2026-11-23 --json tmp/c24_regress.json
+```
+
+样本与理由写在 `tools/regress_c24.py` 头部，条款依据见 `CONTRACT.md` C-31。
+**换包后样本车次可能不在池内**，脚本会打 ⚠ 并以 rc=1 退出——这时要按同一结构重挑样本，
+不要改期望值去迁就。
+
+配套必跑（改动涉及展示层或数据包时）：
+
+```bash
+python tools/regress_c24.py                    # 判定样本
+python verify_corridor.py --all --date <D>     # 110 走廊（长任务放后台）
+node tools/collect_baseline.js --out tmp/bl.json --label 改动后   # 事件/确认/待定三数
+node build_rank.js && node tools/smoke_render.js                  # 榜单与冒烟
+```
+
+判定变化会移动「确认/待定」，`verify_site.js` 的 41 趟对账必须**先重跑归档再对**：
+归档与引擎同源，只对账不重跑归档时它恒绿，看不出问题。
+

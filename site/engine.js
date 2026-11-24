@@ -21,7 +21,11 @@
     STOP_ANOMALY: 30,        // 发车早于到达且差值小于此 → 终点站数据异常，抹平
     MAX_PLAUSIBLE_KPH: 400, // 区间均速兜底上限；走廊可用 vmaxSeg 覆盖（京广普速 200）
     CLOCK_TOL: 240,          // 跨零点归一化容差：下一站不可能比上一站早 4 小时以上
-    FORCED_TOL: 15           // 强制定位时允许偏离窗口的最大分钟数
+    FORCED_TOL: 15,          // 强制定位时允许偏离窗口的最大分钟数
+    // C-24 恢复通道（2026-11-24）：出站分岔但进站段能证明两车同线时不排除。
+    // 两个门槛挡「站名交集假象」（短区间判不出速度、两车从没同过站）。
+    C24_MIN_SPAN_KM: 50,     // 两车在本走廊的共同起跑段至少这么长
+    C24_MIN_COMMON: 2        // 或本站之前共同停靠过至少这么多站
   };
 
   // 2026-11-06 用户裁决：把「区间均速物理上限」与 C-19 的旅行速度 vmax 解耦。
@@ -380,9 +384,6 @@
     return false;
   }
 
-  // C-24：这趟车在 station 这一小段是否走在本走廊所用的线上。
-  //   小段 = 前后两个实际停靠站（停车用全程相邻站；通过用走廊内相邻停靠站）。
-  //   两端都在 onPool（走廊站名 ∪ 线上未收录站）→ true；缺一端 → null（判不了）。
   // C-24：官方线站表索引（data.lineSta 随 rail.js 下发，约 87 KB）。
   // 与 chaiche.lines_between 同义：返回同时包含 a、b 的线；判不出返回 null。
   var _STA_LINE = null, _PAIR_LINE = {};
@@ -427,6 +428,37 @@
       }
     }
     return { lin: linesBetween(a, station), lout: linesBetween(station, b) };
+  }
+
+  // C-24 恢复通道：本站之前（按各自经停顺序）两车共同停靠过的站数。方向无关。
+  // 与 chaiche._prior_common_stops 同源：用经停序列自身顺序取「之前」，
+  // 不借走廊下标（反向车次下标递减，会把「之后」当成「之前」）。
+  function priorCommonStops(pNames, wNames, station) {
+    if (!pNames || !wNames) return 0;
+    var ip = pNames.indexOf(station), iw = wNames.indexOf(station);
+    if (ip < 0 || iw < 0) return 0;
+    var set = {}, j, n = 0;
+    for (j = 0; j < ip; j++) if (pNames[j]) set[pNames[j]] = 1;
+    var seen = {};
+    for (j = 0; j < iw; j++) {
+      var m = wNames[j];
+      if (m && set[m] && !seen[m]) { seen[m] = 1; n++; }
+    }
+    return n;
+  }
+
+  // C-24 恢复通道：两车是否「确实在同一条线上跑到本站」。
+  // 本站之前共同停靠 >= C24_MIN_COMMON 站，或走廊内共同起跑段 >= C24_MIN_SPAN_KM。
+  function c24SameLineStrong(cor, i, pNames, wNames, pSer, wSer, station) {
+    if (priorCommonStops(pNames, wNames, station) >= CFG.C24_MIN_COMMON) return true;
+    if (!pSer || !wSer || !pSer.length || !wSer.length) return false;
+    var st = cor.stations || [];
+    if (!(i >= 0) || i >= st.length) return false;
+    var s0 = Math.max(pSer[0][0], wSer[0][0]);
+    if (!(s0 >= 0) || s0 >= st.length) return false;
+    var k0 = st[s0].km, k1 = st[i].km;
+    if (k0 === null || k0 === undefined || k1 === null || k1 === undefined) return false;
+    return Math.abs(k1 - k0) >= CFG.C24_MIN_SPAN_KM;
   }
 
   function classify(margin, inside, pEntry, dwW, forced, tol) {
@@ -529,7 +561,6 @@
     var tOk = linePaceOk(cor, targetSer);
     var corNames = (cor.stations || []).map(function (s) { return s.name; });
     var lineExtra = cor.lineExtra || [];
-    var onPool = corNames.concat(lineExtra);
 
     for (var other in trains) {
       if (!trains.hasOwnProperty(other) || other === targetCode) continue;
@@ -582,10 +613,31 @@
               (vd.role === 'T') ? targetSer : serFull,
               parseInt(i, 10), nm, corNames, lineExtra)) continue;
         // C-24：出站方向各自唯一所属的线不同 → 不同股道，不构成越行
-        var pSplit0 = linesSplit(pNames, nm, (vd.role === 'T') ? targetSer : serFull, parseInt(i, 10));
-        var wSplit0 = linesSplit(wNames, nm, (vd.role === 'T') ? serFull : targetSer, parseInt(i, 10));
+        // 2026-11-24 增加恢复通道（与 chaiche.py 同源）：出站分岔只说明「之后走不同线」，
+        // 越行可能发生在分歧之前。进站段能证明两车同线且满足强度门槛时不排除；
+        // 进站段是多线共用段（枢纽分场配线特征）时判不出差别，降为待定。
+        var pSer0 = (vd.role === 'T') ? targetSer : serFull;
+        var wSer0 = (vd.role === 'T') ? serFull : targetSer;
+        var pSplit0 = linesSplit(pNames, nm, pSer0, parseInt(i, 10));
+        var wSplit0 = linesSplit(wNames, nm, wSer0, parseInt(i, 10));
+        var c24Demote = false;
+        // C-24b（2026-11-24，与 chaiche.py 同源）：把「同站不同线 = 不同股道」
+        // 从出站段扩到进站段。两侧进站线都唯一且不同 → 停在不同车场，不可能前后越过。
+        // 只要一侧是多线共用段（枢纽分场配线判不出），不判。
+        if (pSplit0.lin && wSplit0.lin && pSplit0.lin.length === 1 &&
+            wSplit0.lin.length === 1 && pSplit0.lin[0] !== wSplit0.lin[0]) continue;
         if (pSplit0.lout && wSplit0.lout && pSplit0.lout.length === 1 &&
-            wSplit0.lout.length === 1 && pSplit0.lout[0] !== wSplit0.lout[0]) continue;
+            wSplit0.lout.length === 1 && pSplit0.lout[0] !== wSplit0.lout[0]) {
+          var sameIn = false;
+          if (pSplit0.lin && wSplit0.lin) {
+            for (var si = 0; si < pSplit0.lin.length; si++) {
+              if (wSplit0.lin.indexOf(pSplit0.lin[si]) >= 0) { sameIn = true; break; }
+            }
+          }
+          if (!sameIn ||
+              !c24SameLineStrong(cor, parseInt(i, 10), pNames, wNames, pSer0, wSer0, nm)) continue;
+          if (pSplit0.lin.length > 1 || wSplit0.lin.length > 1) c24Demote = true;
+        }
         var p = (vd.role === 'T') ? et : eo;
         var w = (vd.role === 'T') ? eo : et;
         var dwW = (w.dep - w.arr) || 0;
@@ -610,11 +662,18 @@
         var tolEff = purePassNow ? Math.max(tol, CFG.EDGE_TOL) : tol;
         if (vd.margin < -tolEff && !forced) continue;
         var cl = classify(vd.margin, vd.inside, p, dwW, forced, tol);
+        // C-24 共用段：进站段含多条线（枢纽分场配线），出站分岔不足以证明不同股道，
+        // 但也不足以证明同股道 → 落待定。必须挡在 C-26 之前，否则会被立刻提回 hits。
+        if (c24Demote && cl.bucket === 'hits') {
+          cl.bucket = 'weak'; cl.grade = 'C';
+          cl.tags = cl.tags.concat(['c24_shared_in']);
+          cl.reason = '出站分岔，但进站段为多线共用（枢纽分场嫌疑）：' + cl.reason;
+        }
         // C-26：余量算不准时，用「区间内位置交换」补证。
         // C-29：但区间换位只证明「越行发生在这两个共停站之间」，不证明发生在**这一站**。
         // forced 且通过时刻已落到窗口外 >EDGE_TOL 时不再补证——否则 C-29 的降级
         // 会被这里立刻提回 hits，两处口径互相抵消（实测 194 条全被提回）。
-        if (cl.bucket === 'weak' && !(forced && -vd.margin > CFG.EDGE_TOL) &&
+        if (cl.bucket === 'weak' && !c24Demote && !(forced && -vd.margin > CFG.EDGE_TOL) &&
             (p.dep - p.arr) < CFG.WEAK_DWELL &&
             deltaFlip && deltaFlip[0] < i && i < deltaFlip[1]) {
           cl.bucket = 'hits'; cl.grade = 'B';

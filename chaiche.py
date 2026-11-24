@@ -56,6 +56,12 @@ FORCED_TOL = 15             # 强制定位时，通过时刻估计允许偏离�
 MAX_PLAUSIBLE_KPH = 400     # 区间均速上限，超出说明里程表与实际径路不符
 MIN_PLAUSIBLE_KPH = 12      # 区间均速下限，低于此说明拟合把时间堆到了别的段上
 
+# C-24 恢复通道（2026-11-24）：出站分岔但进站段能证明两车同线时，越行发生在
+# 分歧之前，不能按「不同股道」排除。下面两个门槛用来挡「站名交集假象」
+# （短区间判不出速度、两车从没同过站，仅凭站名表巧合被判成同线）。
+C24_MIN_SPAN_KM = 50.0      # 两车在本走廊的共同起跑段至少这么长
+C24_MIN_COMMON = 2          # 或本站之前共同停靠过至少这么多站
+
 
 def segment_speed_limit(cor):
     """区间均速物理上限：剖面拟合 / 实测锚点 / 站间时分筛样本用。
@@ -2202,33 +2208,6 @@ def _lines_split(stops, station, ser, i):
             elif idx > i and b is None:
                 b = nm
     return lines_between(a, station), lines_between(station, b)
-def _passer_left_line(p_stops, p_ser, i, station, cor_names, line_extra):
-    """C-23：通过方的通过时刻是**插值**出来的，要检查它中途是否已经离开本线。
-
-    只对「通过方在本站不停车」生效——停车的情形有真实到发时刻，不是插值。
-    取通过方在本走廊内紧邻该站的前后两个停靠站 A、B，看它在 A、B 之间还有哪些
-    实际停靠站；只要有一个既不在本走廊站表、也不在本走廊所用官方线上，
-    就说明中途走的是别的线，本站的通过时刻是沿错误的线插出来的。
-
-    典型：`G1688@三明北`——它在昌福线只停福州、南昌西两端，中途经停
-    建瓯西/南平市/上饶/鹰潭北（合福+沪昆），通过时刻是沿昌福线硬插的。
-    """
-    if p_stops and station in {s.get('station_name') for s in p_stops}:
-        return False                     # 在本站停车 → 真实时刻，不适用
-    prevn = nextn = None
-    for idx, _a, _d, _dw, nm in (p_ser or ()):
-        if idx < i:
-            prevn = nm
-        elif idx > i and nextn is None:
-            nextn = nm
-    if not prevn or not nextn:
-        return False                     # 本站在通过方走廊跨度的边缘
-    full = [s.get('station_name') for s in p_stops]
-    if prevn not in full or nextn not in full:
-        return False
-    a, b = full.index(prevn), full.index(nextn)
-    outside = [x for x in full[a + 1:b] if x and x not in cor_names]
-    return any(x not in line_extra for x in outside)
 
 
 def _passer_left_line(p_stops, p_ser, i, station, cor_names, line_extra):
@@ -2260,32 +2239,45 @@ def _passer_left_line(p_stops, p_ser, i, station, cor_names, line_extra):
     return any(x not in line_extra for x in outside)
 
 
-def _seg_on_line(stops, station, ser, i, on_pool):
-    """C-24：这趟车在 station 这一小段，是否走在本走廊所用的线上。
+def _prior_common_stops(p_stops, w_stops, station):
+    """本站之前（按各自经停顺序）两车共同停靠过的站数。方向无关。
 
-    「小段」= 该车在 station 前后的两个实际停靠站：
-      · 在本站停车 → 取全程经停里的前后站；
-      · 在本站通过 → 取它在走廊内经停序列里紧邻本站的前后站。
-    两端站都在 on_pool（走廊站名 ∪ 本线未收录站）→ True；
-    有一端不在 → False；缺一端 / 缺数据 → None（判不了）。
+    用 stops 自身顺序取「之前」，不借走廊下标——反向车次在走廊里下标递减，
+    拿 `idx < i` 会把「之后」当成「之前」（2026-11-24 踩过）。
     """
-    if not stops:
-        return None
-    full = [s.get('station_name') for s in stops]
-    a = b = None
-    if station in full:
-        k = full.index(station)
-        a = full[k - 1] if k > 0 else None
-        b = full[k + 1] if k + 1 < len(full) else None
-    else:
-        for idx, _x, _y, _z, nm in (ser or ()):
-            if idx < i:
-                a = nm
-            elif idx > i and b is None:
-                b = nm
-    if not a or not b:
-        return None
-    return (a in on_pool) and (b in on_pool)
+    if not p_stops or not w_stops:
+        return 0
+    pn = [s.get('station_name') for s in p_stops]
+    wn = [s.get('station_name') for s in w_stops]
+    if station not in pn or station not in wn:
+        return 0
+    return len(set(pn[:pn.index(station)]) & set(wn[:wn.index(station)]))
+
+
+def _c24_same_line_strong(cor, i, p_stops, w_stops, p_ser, w_ser, station):
+    """C-24 恢复通道：两车是否「确实在同一条线上跑到本站」。
+
+    两个条件任一成立即可：
+      · 本站之前共同停靠 ≥ C24_MIN_COMMON 站（一路同行，站名交集做不出这种一致性）；
+      · 两车在走廊内的共同起跑段 ≥ C24_MIN_SPAN_KM（长区间已过 C-19 速度判据，
+        再用里程兜住「共同停靠少但确实同线」的直达车）。
+
+    都不成立 → 证据不足，维持原排除（宁可漏恢复，不可放大站名交集噪声）。
+    """
+    if _prior_common_stops(p_stops, w_stops, station) >= C24_MIN_COMMON:
+        return True
+    if not p_ser or not w_ser:
+        return False
+    st = cor['stations']
+    if i >= len(st):
+        return False
+    s0 = max(p_ser[0][0], w_ser[0][0])
+    if s0 >= len(st):
+        return False
+    k0, k1 = st[s0].get('km'), st[i].get('km')
+    if k0 is None or k1 is None:
+        return False
+    return abs(k1 - k0) >= C24_MIN_SPAN_KM
 
 
 def _classify(margin, inside, p_entry, dw_w, forced, tol):
@@ -2437,11 +2429,26 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
             if _passer_left_line(_p_stops, _p_ser, i, nm, _cor_names, _line_extra):
                 continue
             # C-24：两车出站方向各自唯一所属的线不同 → 分属不同股道，不构成越行
+            # 2026-11-24 增加恢复通道：出站分岔只说明「之后走不同线」，越行可能发生在
+            # 分歧之前。若进站段能证明两车同线（并满足强度门槛），不排除；
+            # 进站段是「多线共用段」时判不出差别（枢纽分场配线的特征），降为待定。
             _pin, _pout = _lines_split(_p_stops, nm, _p_ser, i)
             _win, _wout = _lines_split(_w_stops, nm, _w_ser, i)
+            _c24_demote = False
+            # C-24b（2026-11-24）：把「同站不同线 = 不同股道」从出站段扩到进站段。
+            # 两车从不同线路进站 → 停在不同车场，本站不可能前后越过。要求两侧都
+            # 唯一：只要有一侧是多线共用段（枢纽分场配线判不出），就不判。
+            if (_pin and _win and len(_pin) == 1 and len(_win) == 1
+                    and _pin != _win):
+                continue
             if (_pout and _wout and len(_pout) == 1 and len(_wout) == 1
                     and _pout != _wout):
-                continue
+                _same_in = bool(_pin and _win and (_pin & _win))
+                if not _same_in or not _c24_same_line_strong(
+                        cor, i, _p_stops, _w_stops, _p_ser, _w_ser, nm):
+                    continue
+                if len(_pin) > 1 or len(_win) > 1:
+                    _c24_demote = True    # 共用段：同一条线分不出，落待定
             if role == 'T':                   # 本车通过、对方在等
                 p, w = et, eo
             else:                             # 对方通过、本车在等
@@ -2476,13 +2483,21 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
             if margin < -_tol_eff and not forced:
                 continue                      # C-6：超出容差且不满足 forced → 不记
             bucket, grade, tags, reason = _classify(margin, inside, p, dw_w, forced, tol)
+            # C-24 共用段：进站段含多条线（枢纽分场配线），出站分岔不足以证明
+            # 不同股道，但也不足以证明同股道 → 落待定，不进确认也不进榜单。
+            # 必须挡在 C-26 之前，否则会被「区间换位」立刻提回 hits。
+            if _c24_demote and bucket == 'hits':
+                bucket, grade = 'weak', 'C'
+                tags = tags + ['c24_shared_in']
+                reason = '出站分岔，但进站段为多线共用（枢纽分场嫌疑）：%s' % reason
             # C-26：余量算不准时，用「区间内位置交换」补证。
             # 通过方在本站不停（或停 <3 分），而两车在相邻两站的先后顺序确实翻转
             # → 越行成立，只是具体差几分算不准。
             # C-29：区间换位只证明「越行发生在这两个共停站之间」，不证明发生在**这一站**。
             # forced 且通过时刻已落到窗口外 >EDGE_TOL 时不再补证，否则 C-29 的降级
             # 会被这里立刻提回 hits（实测 194 条全被提回）。
-            if (bucket == 'weak' and not (forced and (-margin) > EDGE_TOL)
+            if (bucket == 'weak' and not _c24_demote
+                    and not (forced and (-margin) > EDGE_TOL)
                     and (p.get('dwell') or 0.0) < WEAK_DWELL
                     and delta_flip is not None
                     and delta_flip[0] < i < delta_flip[1]):
