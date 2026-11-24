@@ -77,6 +77,12 @@ class Report:
             self.lines.append('**结论：FAIL** —— %d 项失败、%d 项提示、%d 项通过。'
                               '修好失败项再往下走。'
                               % (self.fail, self.warn, self.passn))
+        elif getattr(self, 'coverage_only', False):
+            # 短联络线（hub_link）：2–4 站、区间不足，剖面和踩点结构性验不了。
+            # 与其把它算成「PASS」蒙过去，不如把口径写清楚：只提供站归属。
+            self.lines.append('**结论：PASS（覆盖型）** —— %d 项通过。'
+                              '这类短线只提供站归属，不产生任何越行结论。'
+                              % self.passn)
         elif self.warn:
             self.lines.append('**结论：PASS（有提示）** —— %d 项通过、%d 项需人工确认。'
                               % (self.passn, self.warn))
@@ -114,7 +120,17 @@ def touch_only(cor_names, stops):
 def check_stations(R, cor, lines):
     R.sec('站表')
     st = cor['stations']
-    R.ok('站数 %d（≥5）' % len(st)) if len(st) >= 5 else R.bad('站数只有 %d' % len(st))
+    # 短联络线豁免：枢纽内的连接段（沟海线 4 站、联络线 2 站）天然够不到 5 站，
+    # 但它们是「车流明明有、却一条线都不属于」的唯一出路。这类线只做覆盖——
+    # 站少、间隔离散，剖面拟合不可信，不允许出越行结论。
+    # 豁免必须显式写 `hub_link: true`，不能靠站数自动推断，
+    # 否则「站少=质量差」的普通走廊会跟着混进来。
+    if len(st) >= 5:
+        R.ok('站数 %d（≥5）' % len(st))
+    elif cor.get('hub_link'):
+        R.ok('站数 %d（短联络线豁免 ≥5，只给覆盖、不给越行结论）' % len(st))
+    else:
+        R.bad('站数只有 %d' % len(st))
 
     kms = [s.get('km') for s in st]
     none_n = sum(1 for k in kms if k is None)
@@ -131,11 +147,32 @@ def check_stations(R, cor, lines):
         R.note('没有 chain 字段，无法与官方站表比对（手工建的走廊？）')
         return
     off_names, off_seg = [], []          # 每段的官方站名序列（多段用 '+' 拼接时不能跨段比里程）
-    for seg, _gap in chain:
+    for entry in chain:
+        seg = entry[0]
         rows = lines.get(seg)
         if not rows:
             R.bad('lines.json 里没有线路「%s」（chain 失效）' % seg)
             return
+        # 四元素条目带站区间：只比这一段。跨线走廊常常倒着接，
+        # 反向切出来的序列要和走廊站序同向，否则子序列校验会整段判错。
+        lo = entry[2] if len(entry) > 2 and entry[2] else None
+        hi = entry[3] if len(entry) > 3 and entry[3] else None
+        flip = False
+        if lo or hi:
+            seq = [r[1].strip() for r in rows]
+            if lo and lo not in seq:
+                R.bad('「%s」上没有站「%s」（chain 切片失效）' % (seg, lo))
+                return
+            if hi and hi not in seq:
+                R.bad('「%s」上没有站「%s」（chain 切片失效）' % (seg, hi))
+                return
+            a = seq.index(lo) if lo else 0
+            b = seq.index(hi) if hi else len(seq) - 1
+            if a > b:
+                rows = list(reversed(rows[b:a + 1]))
+                flip = True
+            else:
+                rows = list(rows[a:b + 1])
         names_seg, km_seg = [], {}
         for r in rows:
             nm = r[1].strip()
@@ -146,9 +183,9 @@ def check_stations(R, cor, lines):
             names_seg.append(nm)
             km_seg.setdefault(nm, km)
         off_names.extend(names_seg)
-        off_seg.append((names_seg, km_seg))
+        off_seg.append((names_seg, km_seg, flip))
     off_km = {}
-    for _n, km_seg in off_seg:
+    for _n, km_seg, _f in off_seg:
         off_km.update(km_seg)
 
     # 站序必须是官方序列的子序列：能同时捉住站序颠倒、漏站、站名错字。
@@ -165,7 +202,7 @@ def check_stations(R, cor, lines):
             i += 1
     if hit == len(pool_st):
         R.ok('站序是官方「%s」的子序列（%d/%d 命中%s）'
-             % (' + '.join(n for n, _ in chain), hit, len(pool_st),
+             % (' + '.join(e[0] for e in chain), hit, len(pool_st),
                 ('，另有 %d 个补进去的站：%s' % (len(extra), '、'.join(extra)))
                 if extra else ''))
     else:
@@ -179,10 +216,13 @@ def check_stations(R, cor, lines):
     bad = []
     for a, b in zip(st, st[1:]):
         d_off = None
-        for names_seg, km_seg in off_seg:
+        for names_seg, km_seg, flip in off_seg:
             if a['name'] in km_seg and b['name'] in km_seg:
                 if names_seg.index(a['name']) < names_seg.index(b['name']):
                     d_off = km_seg[b['name']] - km_seg[a['name']]
+                    # 反向切片（跨线走廊倒着接）官方里程是递减的，翻成正向再比
+                    if flip:
+                        d_off = -d_off
                     break
         if d_off is None:
             continue                       # 跨段或补进去的站（北京西），不参与
@@ -232,12 +272,10 @@ def check_pool(R, cor, payload):
         (R.ok if med >= 4 else R.note)(
             '真跑本线的车 %d 趟，走廊内经停中位 %.0f 站（≥4 才算跑得够长）'
             % (len(real_spans), med))
-    kinds = {}
-    for code in pool:
-        g = C.kind_group(code)
-        kinds[g] = kinds.get(g, 0) + 1
-    R.info('车种构成：%s' % ' / '.join('%s %d' % (k, kinds[k])
-                                     for k in C.KIND_ORDER if k in kinds))
+    # 2026-11-06 裁决 A：分档按实测 pace（F/M/S），不再按车次首字母。
+    fine, _wide = C.kind_buckets(pool, cor)
+    R.info('速度档构成（按实测 pace，不读字头）：%s'
+           % ' / '.join('%s %d' % (g, len(fine[g])) for g in C.KIND_ORDER))
 
     touch = []
     for code, st in pool.items():
@@ -259,9 +297,9 @@ def check_pool(R, cor, payload):
 def check_profile(R, cor, payload):
     R.sec('剖面')
     pool = payload['stops']
-    fine, wide = C.kind_buckets(pool)
+    fine, wide = C.kind_buckets(pool, cor)
     sub = pool if len(pool) else {}
-    # 用最大的一档做验收（高铁线就是 H 档）
+    # 用最大的一档做验收（按实测 pace 分档后取样本最多的一组）
     best_g, best_n = None, 0
     for g in C.KIND_ORDER:
         if len(fine[g]) > best_n:
@@ -269,11 +307,38 @@ def check_profile(R, cor, payload):
     if best_g:
         sub = fine[best_g]
 
+    # C-19/C-20：剖面拟合只用「确实跑本线」的车。借道并行高速线的车判定时
+    # 就已经整趟剔除（`_line_pace_ok`），把它们留在拟合样本里，残差量的是两条
+    # 物理线路的混合体——沈大线 34.7 分就是这么来的（117 趟 G 车跑的是沈大高速线）。
+    # 这里只换样本，阈值、拟合算法、分档口径都不动。
+    sub_is_pool = sub is pool
+    sub_raw = len(sub)
+    sub, n_off = C.online_train(cor, pool, sub)
+    if n_off:
+        R.info('拟合样本剔除 %d 趟 C-19 判为不跑本线的车（%d → %d 趟）'
+               % (n_off, sub_raw, len(sub)))
+
     prof = C.fit_profile(cor, sub, verbose=False)
+    fell_back = False
+    if not prof and pool and not sub_is_pool:
+        # 与生产 kind_candidates() / build_site.py 的兜底链一致：按实测 pace 分出的
+        # 细档可能因「快车停站少、区间缺独立观测」拟合失败，此时退回全池再验。
+        # 这不是放宽阈值，只是让验收工具与生产使用同一套兜底口径。
+        sub = pool
+        prof = C.fit_profile(cor, sub, verbose=False)
+        fell_back = True
     if not prof:
         R.bad('剖面拟合失败（样本 %d 趟）' % len(sub))
         return
-    is_pu = bool(cor.get('vmax')) or best_g != 'H'
+    if fell_back:
+        R.note('分档子池拟合失败，已按生产口径退回全池（%d 趟）复核；'
+               '残差阈值按混合池放宽到 25 分' % len(sub))
+    # 2026-11-06 裁决 A：分档改为按实测 pace 的 F/M/S，F = 最快档（原 H 档语义）
+    # 2026-11-06 解耦后 29 条走廊都写了 vmax（P95 校准值），不能再拿
+    # bool(cor['vmax']) 当「普速线」标记。区间均速上限低于 400 才等价于
+    # 「原本声明过 vmax 的普速走廊」，与旧行为逐条一致。
+    is_pu = True if fell_back else (
+        C.segment_speed_limit(cor) < C.MAX_PLAUSIBLE_KPH or best_g != 'F')
     limit = 25.0 if is_pu else 10.0
 
     r = prof['resid_med']
@@ -293,7 +358,7 @@ def check_profile(R, cor, payload):
 
     kms = [s.get('km') for s in cor['stations']]
     u = prof['u']
-    vmax = float(cor.get('vmax') or C.MAX_PLAUSIBLE_KPH)
+    vmax = C.segment_speed_limit(cor)
     vs = []
     for i in range(len(u)):
         if kms[i] is None or kms[i + 1] is None:
@@ -319,9 +384,10 @@ def check_profile(R, cor, payload):
             if hi > C.MAX_PLAUSIBLE_KPH * (1 - 1e-9):
                 R.info('有区间均速顶在物理上限（短区间缺乏独立观测，运行时分被钉在 '
                        '%.0f km/h；判定靠锚点，不受影响）' % C.MAX_PLAUSIBLE_KPH)
-            if cor.get('vmax') and hi > float(cor['vmax']):
-                R.info('有区段均速 %0.f 高于走廊声明的 vmax（%s）——拟合残差，'
-                       '判定靠锚点，不受影响' % (hi, cor['vmax']))
+            _seg = C.segment_speed_limit(cor)
+            if _seg < C.MAX_PLAUSIBLE_KPH and hi > _seg:
+                R.info('有区段均速 %.0f 高于区间均速上限 vmax_seg（%.0f）——拟合残差，'
+                       '判定靠锚点，不受影响' % (hi, _seg))
 
     # 全线隐含均速：只作参考，不作判据。
     # 它是「纯运行」口径（Σu 不含停站与加减速），而池内实测均速含停站，
@@ -373,16 +439,28 @@ def mirror_check(R, cor, payload, day, n_train=3, n_hit=3, budget=12):
         if len(idx) < 3:
             continue
         span = idx[-1] - idx[0]
-        if span <= 0:
+        # 只排除「没有跨度」（起止同站）：span < 0 恰恰是反向车（站序递减），
+        # 旧写法 `span <= 0` 把反向全剔掉，「两个方向各取一半」从未成立过。
+        if span == 0:
             continue
-        cand.append((len(idx) / float(span), span, idx[-1] > idx[0], code))
-    cand.sort(key=lambda x: (x[0], -x[1]))
+        cand.append((len(idx) / float(abs(span)), span, idx[-1] > idx[0], code))
+    cand.sort(key=lambda x: (x[0], -abs(x[1])))
 
     # 两个方向各取一半：踩人（快车）与被踩（慢车）两个角色都要覆盖
     picked = []
+    n_up = n_down = n_cand_up = n_cand_down = 0
     for up in (True, False):
         side = [c for c in cand if c[2] is up]
-        picked.extend(code for _d, _s, _u, code in side[:budget // 2])
+        take = side[:budget // 2]
+        if up:
+            n_up += len(take)
+            n_cand_up += len(side)
+        else:
+            n_down += len(take)
+            n_cand_down += len(side)
+        picked.extend(code for _d, _s, _u, code in take)
+    R.info('镜像抽样：正向 %d 趟 / 反向 %d 趟（候选池 正向 %d / 反向 %d）'
+           % (n_up, n_down, n_cand_up, n_cand_down))
 
     analyzed = []
     for code in picked:
@@ -397,7 +475,7 @@ def mirror_check(R, cor, payload, day, n_train=3, n_hit=3, budget=12):
     if not analyzed:
         R.note('抽了 %d 趟都没有踩点——这条走廊可能确实车流稀疏，'
                '但也可能是池子不全或站表有问题，建议人工看一眼' % len(picked))
-        return 0, 0, 0, 0, []
+        return 0, 0, 0, 0, [], 0, 0
 
     chosen = analyzed[:max(1, n_train)]
     R.info('抽样 %d 趟，其中 %d 趟有踩点；下面核对踩点最多的 %d 趟'
@@ -408,78 +486,119 @@ def mirror_check(R, cor, payload, day, n_train=3, n_hit=3, budget=12):
                   len({h['code'] for h in res['taken'] + res['taken_weak']}),
                   ('%.1f' % res['prof']['resid_med']) if res['prof'] else '—'))
 
-    matched = explainable = broken = total = 0
+    def _dwell_at(opp, sta):
+        for x in pool.get(opp) or []:
+            if x.get('station_name') == sta:
+                a, d = C.m(x.get('arrive_time')), C.m(x.get('start_time'))
+                if a is not None and d is not None:
+                    return max(0, d - a) if d >= a else 0
+                return None
+        return None
+
+    def _rec(lst, code_, sta):
+        for x in lst:
+            if x['code'] == code_ and x['station'] == sta:
+                return x
+        return None
+
+    def _judge(h, want):
+        """want='K' 要求对方记「确认」，want='P' 要求对方记「待定」。
+
+        状态档必须一致（D6）：A 说确认而 B 只给待定、或反过来，都算破缺；
+        等级 A/B 的细分不同**不算**破缺（不比 grade），`pass` 不参与比对。
+        返回 (结局, 说明)，结局 ∈ match / status / forced / explain / break / skip
+        """
+        opp, sta = h['code'], h['station']
+        dwell = _dwell_at(opp, sta)
+        if dwell is None:
+            return 'skip', ''
+        res2 = C._analyze_on(opp, cor, payload, pool[opp], verbose=False)
+        if not res2:
+            return 'explain', ''
+        rec_k = _rec(res2['taken'], code, sta)
+        rec_p = _rec(res2['taken_weak'], code, sta)
+        got = 'K' if rec_k else ('P' if rec_p else None)
+        if got == want:
+            return 'match', ''
+        if want == 'K' and h.get('forced'):
+            # 强制定位：结论由 Δ 翻转锁定（区间内唯一长停站），但估计的通过
+            # 时刻不可靠——既可能落在对方窗口之外（对方没记），也可能让对方
+            # 只给出待定档。计划 §P02-4 规定这类条目**整条豁免**，单独计数。
+            return 'forced', ''
+        if got is not None:
+            return 'status', ('%s 在 %s 与 %s 状态不一致：一端记确认、一端记待定（D6）'
+                              % (code, sta, opp))
+        if dwell < C.MIN_DWELL_FOR_WAIT:
+            return 'explain', ''
+        if touch_only(names, pool.get(opp) or [])[0]:
+            # 对方也只是「碰上」本走廊，它自己的被踩列表同样不可信
+            return 'explain', ''
+        # 最后一种可解释情形：在对方那套锚点下重算，若落点与窗口只差
+        # 几分钟（≤ FORCED_TOL），说明是两套锚点的正常差异，不是错误。
+        arr2 = _pass_in_other_view(res2['cor'], res2['prof'], res2['points'],
+                                   pool[opp], sta)
+        own = C.stop_series(res2['cor'], pool[opp])
+        win = [(x[1], x[2]) for x in own if x[4] == sta]
+        gap = None
+        if arr2 is not None and win:
+            a2, d2 = win[0]
+            gap = 0 if a2 <= arr2 <= d2 else min(abs(arr2 - a2), abs(arr2 - d2))
+        if gap is not None and gap <= C.FORCED_TOL:
+            return 'explain', ''
+        return 'break', ('%s 在 %s 踩 %s，但 %s 停 %d 分却没记「被踩」%s'
+                         % (code, sta, opp, opp, round(dwell),
+                            '' if gap is None else '（两套锚点差 %.0f 分）' % gap))
+
+    matched = explainable = broken = forced_skipped = status_broken = total = 0
     detail = []
     for _, code, res in chosen:
-        used = 0
-        for h in res['hits']:
-            if used >= n_hit:
-                break
-            opp, sta = h['code'], h['station']
-            dwell = None
-            for x in pool.get(opp) or []:
-                if x.get('station_name') == sta:
-                    a, d = C.m(x.get('arrive_time')), C.m(x.get('start_time'))
-                    if a is not None and d is not None:
-                        dwell = max(0, d - a) if d >= a else 0
+        # 两个方向都要核：`hits` 是「我确认踩了谁」（对方应记确认档），
+        # `weak` 是「疑似我踩了谁」（对方应记待定档）。
+        # 只核 hits 会漏掉「一侧确认一侧待定」这种矛盾，正是 D6 要消灭的东西。
+        for want, records in (('K', res['hits']), ('P', res['weak'])):
+            used = 0
+            for h in records:
+                if used >= n_hit:
                     break
-            if dwell is None:
-                continue
-            used += 1
-            total += 1
-            res2 = C._analyze_on(opp, cor, payload, pool[opp], verbose=False)
-            if not res2:
-                explainable += 1
-                continue
-            found = any((x['code'] == code and x['station'] == sta)
-                        for x in res2['taken'] + res2['taken_weak'])
-            if found:
-                matched += 1
-            elif h.get('forced'):
-                # 强制定位：结论由 Δ 翻转锁定（区间内唯一长停站），但估计的通过
-                # 时刻可能落在对方窗口之外，所以对方的「被踩」里不会有这条。
-                explainable += 1
-            elif dwell < C.MIN_DWELL_FOR_WAIT:
-                explainable += 1
-            elif touch_only(names, pool.get(opp) or [])[0]:
-                # 对方也只是「碰上」本走廊，它自己的被踩列表同样不可信
-                explainable += 1
-            else:
-                # 最后一种可解释情形：在对方那套锚点下重算，若落点与窗口只差
-                # 几分钟（≤ FORCED_TOL），说明是两套锚点的正常差异，不是错误。
-                arr2 = _pass_in_other_view(res2['cor'], res2['prof'], res2['points'],
-                                           pool[opp], sta)
-                own = C.stop_series(res2['cor'], pool[opp])
-                win = [(x[1], x[2]) for x in own if x[4] == sta]
-                gap = None
-                if arr2 is not None and win:
-                    a2, d2 = win[0]
-                    gap = 0 if a2 <= arr2 <= d2 else min(abs(arr2 - a2), abs(arr2 - d2))
-                if gap is not None and gap <= C.FORCED_TOL:
+                kind, msg = _judge(h, want)
+                if kind == 'skip':
+                    continue
+                used += 1
+                total += 1
+                if kind == 'match':
+                    matched += 1
+                elif kind == 'status':
+                    broken += 1
+                    status_broken += 1
+                    detail.append(msg)
+                elif kind == 'forced':
+                    forced_skipped += 1
+                elif kind == 'explain':
                     explainable += 1
                 else:
                     broken += 1
-                    detail.append('%s 在 %s 踩 %s，但 %s 停 %d 分却没记「被踩」%s'
-                                  % (code, sta, opp, opp, round(dwell),
-                                     '' if gap is None else '（两套锚点差 %.0f 分）' % gap))
-    return matched, explainable, broken, total, detail
+                    detail.append(msg)
+    return (matched, explainable, broken, total, detail,
+            forced_skipped, status_broken)
 
 
 def check_verdict(R, cor, payload, day, sample):
     R.sec('判定与镜像一致性')
-    m, e, b, t, detail = mirror_check(R, cor, payload, day, n_train=max(2, sample))
+    m, e, b, t, detail, fs, sb = mirror_check(R, cor, payload, day,
+                                             n_train=max(2, sample))
     if not t:
         R.note('没有可抽样的踩点，镜像一致性无法检验')
         return
-    ok_n = m + e
     rate = m / float(t)
     if b == 0:
         R.ok('镜像核对 %d 对：吻合 %d、可解释 %d、破缺 0（吻合率 %.0f%%）。'
-             '可解释 = 对方停站 <5 分 / Δ 翻转强制定位 / 双方锚点差 %.0f 分内'
-             % (t, m, e, rate * 100, C.FORCED_TOL))
+             '可解释 = 对方停站 <5 分 / Δ 翻转强制定位 / 双方锚点差 %.0f 分内；'
+             '强制定位豁免 %d 条（计入抽样、不计入破缺）'
+             % (t, m, e, rate * 100, C.FORCED_TOL, fs))
     else:
-        R.bad('镜像核对 %d 对：吻合 %d、可解释 %d、**破缺 %d**。例：%s'
-              % (t, m, e, b, detail[0]))
+        R.bad('镜像核对 %d 对：吻合 %d、可解释 %d、**破缺 %d**'
+              '（其中状态档不一致 %d 条）、强制定位豁免 %d 条。例：%s'
+              % (t, m, e, b, sb, fs, detail[0]))
 
 
 # ── 回归：既有车次的走廊归属不能悄悄变 ────────────────────────────
@@ -543,6 +662,22 @@ def verify(key, day, sample, reuse=14):
 
     R = Report('%s（%s）　日期 %s' % (cor['name'], key, day))
     lines = load_lines()
+    if cor.get('hub_link'):
+        # 短联络线走独立判定：站表能对上、池里有车，就算可用；
+        # 剖面/踩点/镜像这三项结构性验不了（2–3 站只有 1–2 个区间），
+        # 硬跑只会得到「拟合失败」这种与质量无关的假 FAIL。
+        R.coverage_only = True
+        check_stations(R, cor, lines)
+        R.sec('车次池（覆盖型）')
+        n = len(payload.get('stops') or {})
+        if n >= 8:
+            R.ok('池内 %d 趟（覆盖型不套 20 趟门槛）' % n)
+        else:
+            R.bad('池内仅 %d 趟，连覆盖都不够' % n)
+        R.sec('跳过项')
+        R.info('剖面拟合 / 踩点抽样 / 镜像一致性：区间不足 2 段，验不了，也不假装验过')
+        R.info('本走廊只能把站归到线上，**不产出任何越行结论**')
+        return R.verdict(), R.fail
     check_stations(R, cor, lines)
     check_pool(R, cor, payload)
     check_profile(R, cor, payload)

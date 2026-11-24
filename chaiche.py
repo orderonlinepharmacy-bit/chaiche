@@ -55,6 +55,26 @@ TOL_CAP = 10                # 判定容差上限：剖面残差再大也不超�
 FORCED_TOL = 15             # 强制定位时，通过时刻估计允许偏离停站窗口的最大分钟数
 MAX_PLAUSIBLE_KPH = 400     # 区间均速上限，超出说明里程表与实际径路不符
 MIN_PLAUSIBLE_KPH = 12      # 区间均速下限，低于此说明拟合把时间堆到了别的段上
+
+
+def segment_speed_limit(cor):
+    """区间均速物理上限：剖面拟合 / 实测锚点 / 站间时分筛样本用。
+
+    2026-11-06 用户裁决：**与 C-19 的 `vmax` 解耦**，不再共用一个字段。
+
+    · `vmax`      = C-19 线路归属判据的上限，口径是走廊首末站之间的
+                    **旅行速度（含停站）**，2026-11-06 起写 with 池 P95×1.10 校准值；
+    · `vmax_seg`  = 这里用的**区间均速（不含停站）**上限，天然高于旅行速度，
+                    还兼着「剔除只共站名的跨线车」的活（京广普速里的 G 车）。
+
+    若两者共用，把 P95 旅行速度（如 shenda 90）拿去卡区间均速会误杀正常车
+    （实测 9 条走廊剖面拟合失败）。未声明 `vmax_seg` 的走廊按历史行为
+    回退到 `vmax`，再回退到 MAX_PLAUSIBLE_KPH。
+    """
+    v = cor.get('vmax_seg')
+    if v is not None:
+        return float(v)
+    return float(cor.get('vmax') or MAX_PLAUSIBLE_KPH)
 C_MIN = 0.5                 # 每中间停站的加减速惩罚下限（分），必须为正
 C_MAX = 40.0                # 上限。超过 40 分说明参数共线，u 已经不可信了
 DELAY = 0.25                # 单次请求间隔（秒）
@@ -216,6 +236,67 @@ def load_corridors():
     return out
 
 
+# ─────────────────────── C2-B-GEO 径路证据（站级）───────────────────────
+# 由 tools/build_route_evidence.py 离线生成，前端用同一份语义
+# （site/data/route_evidence.js）。只收录「该事件键下全部记录都是 grade=C 且
+# 非 forced、且通过方的 GTFS shape 距该站 >2000 m」的键 —— 即「这趟车根本
+# 不经过这个站」，事件是走廊站名插值出来的虚构通过。
+#
+# 三条硬约束，缺一不可：
+#   1. 只查表，不解析 shapes.txt（201 MB，浏览器端不可能现算）；
+#   2. 证据的数据日必须等于本次车池的日期，不匹配一律不启用（宁漏不错）；
+#   3. 只对 grade=C 且非 forced 记录生效，A/B/forced 永不因径路证据消失。
+_ROUTE_EV = None
+_ROUTE_EV_PATH = os.path.join(DIR_DATA, 'route_evidence.json')
+# 生成证据时必须关掉过滤，否则会「自证」：用已被过滤的事件去造下一版证据。
+# tools/build_route_evidence.py 在扫描前把它置 False。
+ROUTE_FILTER_ENABLED = True
+
+
+def route_evidence():
+    """懒加载并索引径路证据；文件缺失/损坏时返回空索引（等同不启用）。"""
+    global _ROUTE_EV
+    if _ROUTE_EV is None:
+        idx, meta = {}, {}
+        try:
+            with open(_ROUTE_EV_PATH, encoding='utf-8') as fp:
+                raw = json.load(fp)
+            meta = raw.get('meta') or {}
+            for ck, by_train in (raw.get('excl') or {}).items():
+                d = {}
+                for tr, pairs in by_train.items():
+                    m = {}
+                    for st, dw in pairs:
+                        m.setdefault(st, set()).add(dw)
+                    d[tr] = m
+                idx[ck] = d
+        except Exception:
+            idx, meta = {}, {}
+        _ROUTE_EV = {'idx': idx, 'meta': meta}
+    return _ROUTE_EV
+
+
+def route_excluded(cor_key, pool_day, passer, dweller, station, rec):
+    """该条记录是否被径路证据否决（C2-B-GEO）。
+
+    passer  = 造成「通过」的那趟车（hits/weak 是本车，taken 是对方车）
+    dweller = 在该站停站让行的那趟车
+    """
+    if not ROUTE_FILTER_ENABLED:
+        return False
+    if not (cor_key and passer and dweller and station):
+        return False
+    if rec.get('grade') != 'C' or rec.get('forced'):
+        return False
+    ev = route_evidence()
+    if (ev['meta'] or {}).get('data_day') != pool_day:
+        return False
+    m = (ev['idx'].get(cor_key) or {}).get(passer)
+    if not m:
+        return False
+    return dweller in (m.get(station) or ())
+
+
 # ────────────────────────────── 走廊方向 ──────────────────────────────
 
 def normalize_corridor(cor, tstops):
@@ -367,23 +448,19 @@ def corr_sig(cor):
 
 
 def kind_ok(cor, code):
-    """车种过滤。
+    """车种过滤（**已废止字母判断**，2026-11-06 用户裁决 A）。
 
-    有些走廊的高铁与普速线共用车名（兰新：哈密、乌鲁木齐、张掖西…都同名），
-    但两者走的是不同物理线路、里程差很远。混在一个池里拟合剖面会彻底崩掉
-    （实测兰新残差 381 分，参考速度 78 km/h），所以走廊可以声明只收哪几种车。
+    原实现按 `kinds` 白/黑名单读车次首字母（`DGC` / `!G` 等）隔离高铁与普速。
+    国铁 2026 版《列车车次编排规定》分两批重定义字头（12 月下旬 T/K 从普速字头
+    翻转为动车组字头），按首字母判断车种会确定性失效。
+    `CONTRACT.md` C-19 已改为「线路归属不得读取车次首字母」，改由
+    `_line_pace_ok()` 的 `vmax` 上限 / 参考速度下限承担线别隔离。
 
-    kinds 是「白名单」：只收首字母在 kinds 里的车（如 "DGC" 只收动车组）。
-    以 "!" 开头则是「黑名单」：排除首字母在 kinds[1:] 里的车（如 "!G" 排除高铁、
-    收其余全部）——用于普速线隔离「只是碰站名」的过速高铁，又不想漏掉
-    纯数字 / 临客（L）等 P 档普速车（白名单枚举不完）。
+    保留函数签名是为了不漏改 4 个调用点（`:531` `:659` `:2303`、
+    `build_site.py:237`）；`kinds` 字段作为历史配置保留，判定代码不读取。
+    JS 同源实现见 `site/engine.js kindOk()`。
     """
-    kinds = cor.get('kinds')
-    if not kinds:
-        return True
-    if kinds.startswith('!'):
-        return bool(code) and code[0] not in kinds[1:]
-    return bool(code) and code[0] in kinds
+    return bool(code)
 
 
 def gtfs_covers(day):
@@ -525,30 +602,27 @@ def gtfs_pool_path():
     return os.path.join(DIR_DATA, 'gtfs', 'output_gtfs.zip')
 
 
-def build_pool_from_gtfs(cor, day, verbose=True):
-    """从 chinese-railway-gtfs 的 GTFS 包建池：**0 次网络请求**。
+# 建池时额外并入的第二个 GTFS 包（可选）。用来补新包漏掉的图定车次：
+# 只补「新包里完全没有这个车次号」的，同一车次号一律以新包为准。
+GTFS_EXTRA = None
 
-    12306 逐车抓一次要几百次请求、四五分钟，还可能被拦；而 GTFS 包里有全网
-    每一趟车的到发时刻，一次下载之后任何走廊都能离线建池。
 
-    实测与 12306 逐车抓取一致：G10 四站到发、1462 的 22 站站名与时刻逐条相同。
-    差别在**完整性**——GTFS 能按「走廊内经停 ≥2 站」精确筛选，所以能出表的
-    车次比爬取更多（京沪 797 vs 312），爬取只能捞到 OD 探测恰好碰上的车。
+def set_gtfs_extra(path):
+    """命令行设副包路径；传 None 关掉并集。"""
+    global GTFS_EXTRA
+    GTFS_EXTRA = path or None
+    return GTFS_EXTRA
 
-    坑：包内只有 calendar_dates.txt（没有 calendar.txt），exception_type 全是 1，
-    所以「某天开行」只能靠 service_id 是否出现在该日期里判断。
+
+def _gtfs_build(path, day, cor, verbose=False):
+    """从一个 GTFS 包里算出「车次号 → 走廊内经停」。
+
+    抽成独立函数是为了让 build_pool_from_gtfs 能读两个包做并集：
+    主包给当天的图定，副包只补主包缺失的车次号。
     """
     import csv
     import io
     import zipfile
-
-    path = gtfs_pool_path()
-    if not os.path.exists(path):
-        raise SystemExit('没有 GTFS 包：%s\n'
-                         '下载：curl -L -H "Accept: application/octet-stream" \\\n'
-                         '  -o output_gtfs.zip \\\n'
-                         '  https://api.github.com/repos/wensimehrp/'
-                         'chinese-railway-gtfs/releases/assets/<asset_id>' % path)
 
     ymd = day.replace('-', '')
     names = {s['name'] for s in cor['stations']}
@@ -558,9 +632,6 @@ def build_pool_from_gtfs(cor, day, verbose=True):
         with zf.open(fn) as fp:
             yield from csv.DictReader(
                 io.TextIOWrapper(fp, encoding='utf-8-sig', newline=''))
-
-    if verbose:
-        warn('[GTFS] 读 %s（%s）' % (os.path.basename(path), day))
 
     # 当天开行的 service
     day_svc = {r['service_id'] for r in rows('calendar_dates.txt')
@@ -596,7 +667,7 @@ def build_pool_from_gtfs(cor, day, verbose=True):
             return '----'
         return '%02d:%02d' % (h, mi)
 
-    stops, index, dropped, wrongk = {}, {}, 0, 0
+    stops, dropped, wrongk = {}, 0, 0
     for tid, seq in per.items():
         code = trip_svc[tid][1]
         if not code:
@@ -625,18 +696,70 @@ def build_pool_from_gtfs(cor, day, verbose=True):
                 continue
         stops[code] = recs
 
-    payload = {'date': day, 'corridor': cor.get('_key'), 'index': index,
+    return stops, {'trips': len(per), 'dropped': dropped, 'wrongk': wrongk}
+
+
+def build_pool_from_gtfs(cor, day, verbose=True):
+    """从 chinese-railway-gtfs 的 GTFS 包建池：**0 次网络请求**。
+
+    12306 逐车抓一次要几百次请求、四五分钟，还可能被拦；而 GTFS 包里有全网
+    每一趟车的到发时刻，一次下载之后任何走廊都能离线建池。
+
+    实测与 12306 逐车抓取一致：G10 四站到发、1462 的 22 站站名与时刻逐条相同。
+    差别在**完整性**——GTFS 能按「走廊内经停 ≥2 站」精确筛选，所以能出表的
+    车次比爬取更多（京沪 797 vs 312），爬取只能捞到 OD 探测恰好碰上的车。
+
+    坑：包内只有 calendar_dates.txt（没有 calendar.txt），exception_type 全是 1，
+    所以「某天开行」只能靠 service_id 是否出现在该日期里判断。
+    """
+    import csv
+    import io
+    import zipfile
+
+    path = gtfs_pool_path()
+    if not os.path.exists(path):
+        raise SystemExit('没有 GTFS 包：%s\n'
+                         '下载：curl -L -H "Accept: application/octet-stream" \\\n'
+                         '  -o output_gtfs.zip \\\n'
+                         '  https://api.github.com/repos/wensimehrp/'
+                         'chinese-railway-gtfs/releases/assets/<asset_id>' % path)
+
+    if verbose:
+        warn('[GTFS] 读 %s（%s）' % (os.path.basename(path), day))
+
+    stops, st = _gtfs_build(path, day, cor)
+    dropped, wrongk = st['dropped'], st['wrongk']
+
+    # 并集模式：副包只补主包完全没有的车次号，同名车次一律以主包为准
+    extra_n = 0
+    if GTFS_EXTRA and os.path.exists(GTFS_EXTRA):
+        try:
+            ex, _ = _gtfs_build(GTFS_EXTRA, day, cor)
+        except SystemExit:
+            ex = {}
+            if verbose:
+                warn('[GTFS] 副包日历不含 %s，跳过并集' % day)
+        for code, recs in ex.items():
+            if code not in stops:
+                stops[code] = recs
+                extra_n += 1
+        if verbose:
+            warn('[GTFS] 并集补入 %d 趟（副包 %s）'
+                 % (extra_n, os.path.basename(GTFS_EXTRA)))
+
+    payload = {'date': day, 'corridor': cor.get('_key'), 'index': {},
                'stops': stops, 'built_at': datetime.now().isoformat(timespec='seconds'),
                'corr_sig': corr_sig(cor), 'net_calls': 0,
-               'source': 'gtfs'}
+               'source': 'gtfs+extra' if extra_n else 'gtfs'}
     p = cache_path(cor.get('_key'), day)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'w', encoding='utf-8') as fp:
         json.dump(payload, fp, ensure_ascii=False)
     if verbose:
-        warn('[GTFS] %s：当天 %d 趟车，收入 %d 趟（剔除车种不符 %d 趟、与走廊无关 %d 趟），'
+        warn('[GTFS] %s：当天 %d 趟车，收入 %d 趟（剔除车种不符 %d 趟、与走廊无关 %d 趟%s），'
              '0 次网络请求'
-             % (cor['name'], len(per), len(stops), wrongk, dropped))
+             % (cor['name'], st['trips'], len(stops), wrongk, dropped,
+                '，并集补 %d 趟' % extra_n if extra_n else ''))
         warn('[缓存] %s' % p)
     return payload
 
@@ -810,19 +933,16 @@ def coverage_info(cor, stops, corridors=None):
             'ratio': (covered / total) if total else 1.0, 'gaps': gaps}
 
 
-KIND_ORDER = ('H', 'Z', 'T', 'K', 'P')
+# 按**实测旅行速度**分档（C-19：不得按车次首字母）。F/M/S = 快/中/慢。
+KIND_ORDER = ('F', 'M', 'S')
 
 
 def kind_group(code):
-    """车种分组：H = 动车组（D/G/C）；Z / T / K 各自一组；其余普速归 P。"""
-    if not code:
-        return 'P'
-    c = code[0]
-    if c in 'DGC':
-        return 'H'
-    if c in 'ZTK':
-        return c
-    return 'P'
+    """（已废止字母分档）兜底档名，仅供 kind_candidates 在 pace 缺失时排序用。
+
+    实际分档由 `kind_buckets(pool, cor)` 按 `train_pace()` 完成；本函数不再读车次号。
+    """
+    return 'M'
 
 
 def mirror_cor(cor):
@@ -876,14 +996,36 @@ def kind_pace(cor, subset):
     return ps[len(ps) // 2] if ps else None
 
 
-def kind_buckets(pool):
-    """细档：H（动车）/ Z / T / K / P（其余普速）；宽档：PW = 普速全部合并。"""
+def kind_buckets(pool, cor=None):
+    """按实测旅行速度分档（2026-11-06 裁决 A，替代按车次首字母分 H/Z/T/K/P）。
+
+    `CONTRACT.md` C-6 要求 tol 来自「按速度分档后的剖面」，原来用字母近似速度档；
+    字头重定义后字母不再表达速度，改由 `train_pace()` 的实测 pace 三分位切
+    F（快）/ M（中）/ S（慢）。`wide` 仍为全池，供 `kind_candidates` 兜底。
+
+    `cor` 为空（如外部工具只给池）或样本 <6 趟时全归 M 档，不读任何车次号。
+    """
     fine = {g: {} for g in KIND_ORDER}
-    for c, st in pool.items():
-        fine[kind_group(c)][c] = st
-    wide = {}
-    for g in ('Z', 'T', 'K', 'P'):
-        wide.update(fine[g])
+    wide = dict(pool)
+    if cor is None or len(pool) < 6:
+        fine['M'] = dict(pool)
+        return fine, wide
+    paces = {c: train_pace(cor, st) for c, st in pool.items()}
+    valid = sorted(p for p in paces.values() if p and p > 0)
+    if len(valid) < 6:
+        fine['M'] = dict(pool)
+        return fine, wide
+    # 高速线（中位旅行速度 ≥180 km/h）速度结构同质，全池即最合适的档。
+    # C-6 要「按速度分档」是为了避免把不同等级混在一个剖面里；整池都是动车组时
+    # 这个问题本就不存在，硬切三份只会把样本切碎、抬高残差——实测京沪高铁
+    # 全池残差 3.68 分、切出 F 档后 5.22 分，贴边踩点会因此掉出窗口（C-30 G54）。
+    if valid[len(valid) // 2] >= 180:
+        fine['M'] = dict(pool)
+        return fine, wide
+    q1, q2 = valid[len(valid) // 3], valid[2 * len(valid) // 3]
+    for c, p in paces.items():
+        g = 'F' if (p and p >= q2) else ('S' if (p and p < q1) else 'M')
+        fine[g][c] = pool[c]
     return fine, wide
 
 
@@ -894,14 +1036,13 @@ def kind_candidates(cor, pool, target_code, min_n=5):
     按前缀会落到 H 组，跟一堆 280 km/h 的京广高铁车混在一起，剖面残差 34 分、
     c 顶到上限 40；而它跟 Z 组（103 km/h）几乎同速，用 Z 组只有 2.7 分。
 
-    所以分组仍按前缀（Z/T/K/H/P），但**给哪趟车用哪一组，看它自己在这条走廊上
-    跑多快**。兰新那种真混跑也没问题：D2703 实测 154 km/h，H 组 168、Z 组 109，
-    它自然还是选 H。
+    所以现在**分组本身也按实测 pace 切 F/M/S 三档**（2026-11-06 裁决 A，
+    不再用车次首字母近似速度），再按「给哪趟车用哪一组，看它自己在这条走廊上
+    跑多快」排序。兰新那种真混跑没问题：D2703 实测 154 km/h，会落进与它同速的档。
 
-    Z/T/K 细分之后，某些线上某一档车太少（兰新的 K 只有 14 趟）拟合不出剖面，
-    这时退到宽档 PW（Z+T+K+P 合并，35 趟），再退全池。
+    某一档车太少（< min_n）拟合不出剖面时，退到全池宽档，再退全池。
     """
-    fine, wide = kind_buckets(pool)
+    fine, wide = kind_buckets(pool, cor)
     tp = train_pace(cor, pool.get(target_code))
 
     def _order(buckets):
@@ -924,7 +1065,14 @@ def kind_candidates(cor, pool, target_code, min_n=5):
 
 
 def pick_profile(cor, pool, code, verbose=False):
-    """由近及远试拟合，返回 (组名, 样本集, 剖面)。样本太少或矩阵不满秩就退下一档。"""
+    """由近及远试拟合，返回 (组名, 样本集, 剖面)。样本太少或矩阵不满秩就退下一档。
+
+    每组样本先按 C-19/C-20 线路归属筛一遍（`online_train`）**再拟合**：借道
+    并行线的车不参与本线剖面。但返回的样本集仍是**未筛的整组**——锚点
+    （`anchor_points`）必须两端同源：网页端池文件里是整组车，这里若返筛过的
+    子集，同一段实测锚点会一端有一端无，直接破坏镜像一致性（实测 D35/孝感）。
+    分档口径（codeGroup）与锚点样本都不动，只换拟合样本。
+    """
     cands = kind_candidates(cor, pool, code)
     if cor.get('kind_mode') == 'same':
         cands = [('*', pool)] + cands
@@ -933,11 +1081,12 @@ def pick_profile(cor, pool, code, verbose=False):
         if g in seen:
             continue
         seen.add(g)
-        prof = fit_profile(cor, sub, verbose=False)
+        sub_on, _n_off = online_train(cor, pool, sub)
+        prof = fit_profile(cor, sub_on, verbose=False)
         if prof:
             if verbose and g != '*':
-                warn('[剖面] 按速度档次选 %s 组（%d 趟），残差 %.1f 分'
-                     % (g, len(sub), prof['resid_med']))
+                warn('[剖面] 按速度档次选 %s 组（%d 趟拟合），残差 %.1f 分'
+                     % (g, len(sub_on), prof['resid_med']))
             return g, sub, prof
     return '*', pool, None
 
@@ -955,10 +1104,11 @@ def fit_profile(cor, stops_by_train, verbose=True):
         ser = stop_series(cor, stops)
         if len(ser) < 3:
             continue                      # 只有 2 站的样本约束太弱，会拉高残差
-        # 排除径路异常（区间均速不可能）的样本。走廊声明了 vmax 时按 vmax 判：
+        # 排除径路异常（区间均速不可能）的样本。用 vmax_seg（区间均速口径），
+        # 不是 C-19 的 vmax（旅行速度口径）——见 segment_speed_limit()：
         # 京广普速池里那群走京广高铁的车在这条线上「跑」出 280 km/h，
         # 它们是另一条物理线路的车，不该参与这份剖面（否则 H 档残差 34 分）。
-        vlim = float(cor.get('vmax') or MAX_PLAUSIBLE_KPH)
+        vlim = segment_speed_limit(cor)
         bad = False
         for k in range(len(ser) - 1):
             k1 = cor['stations'][ser[k][0]].get('km')
@@ -1118,11 +1268,13 @@ def fit_profile(cor, stops_by_train, verbose=True):
         resid.append(abs(pred - val))
     resid.sort()
     med = resid[len(resid) // 2] if resid else 0.0
+    # C-6：候选召回容差按该走廊残差 P90 定（不是全局 3 分）
+    p90 = resid[min(len(resid) - 1, int(len(resid) * 0.9))] if resid else 0.0
     if verbose:
         warn('[剖面] %d 趟 / %d 观测 / %d 段，停站惩罚 c=%.2f 分，残差中位数 %.1f 分'
              % (used, len(A), n - 1, c, med))
     return {'u': u, 'c': c, 'cum': [0.0] + [sum(u[:i]) for i in range(1, n)],
-            'resid_med': med, 'degenerate': degen}
+            'resid_med': med, 'resid_p90': p90, 'degenerate': degen}
 
 
 def anchor_points(cor, stops_by_train, target_ser):
@@ -1139,12 +1291,13 @@ def anchor_points(cor, stops_by_train, target_ser):
     返回 {(i0,i1): {i: (前向分钟, 后向分钟)}}，两个方向都可能为 None。
     """
     kms = [s.get('km') for s in cor['stations']]
-    vmax = float(cor.get('vmax') or MAX_PLAUSIBLE_KPH)
+    vmax = segment_speed_limit(cor)
 
     def _ok(ka, kb, t):
-        """实测时分是否物理上说得通。走廊声明了 vmax（例如京广普速 200）时，
-        走别的线路的过路车会被筛掉——否则「北京西→石家庄 60 分钟」这种
-        京广高铁的样本会被当成普速的实测值，把整段插值压成一团。"""
+        """实测时分是否物理上说得通。用 vmax_seg 的区间均速口径（例如京广普速 200）
+        筛掉走别的线路的过路车——否则「北京西→石家庄 60 分钟」这种
+        京广高铁的样本会被当成普速的实测值，把整段插值压成一团。
+        2026-11-06 起不再读 C-19 的 vmax（旅行速度口径）。"""
         if ka is None or kb is None or t <= 0:
             return True
         return (kb - ka) / (t / 60.0) <= vmax
@@ -1255,8 +1408,347 @@ def pass_times(cor, target_ser, prof, points=None):
 
 # ────────────────────────────── 判定 ──────────────────────────────
 
-def judge_overtaken(cor, code, target_ser, prof, points, pool_stops, tol=None):
-    """谁踩了我：目标车在站里长停，别的车从它眼前通过。
+# ── 同源通过时刻（P04-IMPLEMENT-L2）──────────────────────────────
+# 问题：判「A 踩 B」时，A 视角用 A 自己的锚点估「B 通过该站的时刻」，
+# 而 B 视角用 B 自己的锚点估「A 通过该站的时刻」——同一个 (车, 站) 有两份估计，
+# 差值实测 0–3.58 分，与 EDGE_TOL=3 同量级，足以让记录在确认/待定之间翻转。
+# 解法：每走廊建一张「实测站间时分表」，与目标车无关；两端都查同一张表，
+# 于是「同一列车在同一站」只存在一份估计。
+_MEAS_CACHE = {}     # {corridor_key: {(a, b): 分钟}}
+_TOL_CACHE = {}      # {(走廊, 池日期): tol}  C-6 走廊级容差
+_REF_CACHE = {}      # {(走廊, 池日期): 参考速度}  C-20 速度下限基准
+_P90_CACHE = {}      # {(走廊, 池日期): 分档剖面残差 P90}  低置信走廊判定
+_PROF_CACHE = {}     # {corridor_key: {档名: prof}}  —— 同档共用一份剖面，避免重复拟合
+# S4（B2′）：B 端复用 A 端「anchor_points(同档子池) + 本车剖面 + pass_times」的通过时刻。
+# 键 = (走廊+方向, 池日期, 车次) —— 走廊/方向/日期/车次四级隔离，禁止跨分析任务串用。
+# 值附站序指纹：命中时指纹不一致说明池被换过，登记异常（不得静默复用）。
+_PT_CACHE = {}
+_PT_ANOM = []        # {'kind': 'cache_sig_mismatch'|'dir_mismatch_query', ...}
+
+
+def build_meas(cor, pool):
+    """实测站间时分表：T[(a,b)] = min over 池内车 (到(b) − 发(a))，a < b。
+
+    与 anchor_points() **逐对等价**：后者对目标车的相邻锚点对 (i0,i1) 内的
+    每个中间站 i，也是遍历全池取 `arr_i − dep_i0` 的最小值。区别只是
+    anchor_points 按目标车逐次重算，这里一次算全部站对。
+
+    前向、后向共用一张表：`fwd[i] = T[(i0,i)]`、`bwd[i] = T[(i,i1)]`，
+    两者都是「到后站 − 发前站」，只是前站取法不同。
+
+    物理校验与 anchor_points 一致：按 vmax_seg 的区间均速口径，走别条线的过路车
+    （京广高铁的 60 分钟石家庄）不能当普速实测值。不读 C-19 的旅行速度 vmax。
+    """
+    kms = [s.get('km') for s in cor['stations']]
+    vmax = segment_speed_limit(cor)
+
+    def _ok(ka, kb, t):
+        if ka is None or kb is None or t <= 0:
+            return True
+        return (kb - ka) / (t / 60.0) <= vmax
+
+    out = {}
+    for st in pool.values():
+        ser = stop_series(cor, st)
+        if len(ser) < 2:
+            continue
+        pos = {s[0]: s for s in ser}
+        ks = sorted(pos)
+        for ai in range(len(ks)):
+            a = ks[ai]
+            da = pos[a][2]
+            for bi in range(ai + 1, len(ks)):
+                b = ks[bi]
+                t = pos[b][1] - da
+                if t > 0 and _ok(kms[a], kms[b], t):
+                    old = out.get((a, b))
+                    if old is None or t < old:
+                        out[(a, b)] = t
+    return out
+
+
+def meas_points(ser, meas):
+    """把实测表裁成 pass_times 需要的 points 结构：{(i0,i1): {i: (fwd, bwd)}}。"""
+    out = {}
+    for k in range(len(ser) - 1):
+        i0, i1 = ser[k][0], ser[k + 1][0]
+        if i1 - i0 < 2:
+            continue
+        pts = {}
+        for i in range(i0 + 1, i1):
+            f = meas.get((i0, i))
+            b = meas.get((i, i1))
+            if f is not None or b is not None:
+                pts[i] = (f, b)
+        if pts:
+            out[(i0, i1)] = pts
+    return out
+
+
+def _dir_key(cor):
+    """缓存键必须带方向：normalize_corridor 会按目标车方向翻转走廊站序，
+    而同一个 _key 可能对应正反两种站序 —— 只按 _key 缓存会让反向车
+    拿到正向车的实测表（实测：verify_site 立刻出现 7 处两端不一致）。"""
+    st = cor.get('stations') or []
+    return (cor.get('_key'), st[0]['name'] if st else '', st[-1]['name'] if st else '')
+
+
+def corridor_ref_pace(cor, pool):
+    """本走廊的参考速度（km/h）= 全长 ÷ 剖面纯运行时分。C-20 的速度下限基准。"""
+    key = (cor.get('_key'), cor.get('_pool_day') or '')
+    hit = _REF_CACHE.get(key)
+    if hit is not None:
+        return hit
+    st = cor.get('stations') or []
+    prof = fit_profile(cor, pool, verbose=False)
+    ref = None
+    if prof and st and st[-1].get('km') is not None and st[0].get('km') is not None:
+        span = abs(st[-1]['km'] - st[0]['km'])
+        u = sum(prof.get('u') or [])
+        if u > 0:
+            ref = span / (u / 60.0)
+    _REF_CACHE[key] = ref
+    return ref
+
+
+def _line_pace_ok(cor, ser, ref=None):
+    """C-19/C-20 线路归属：这趟车到底跑不跑这条线。
+
+    上限（C-19）：实测旅行速度 > 走廊声明的 `vmax` → 不是本线。
+    下限（C-20）：实测旅行速度 < 走廊参考速度 × 0.5 → 不是本线
+                 （它在并行的另一条线上，只是与本线共用了几个站名）。
+
+    上下限都拿掉「高铁与普速互相统计」这一类错误，且不需要逐条线配 kinds：
+      · 长珲城际 参考 173，K1984 只有 67（0.38）→ 剔除（它跑的是长图线）
+      · 石太客专 参考 159，借道的 Z/K 是 123（0.77）→ 保留（确有普速真借道）
+      · 长株城际 参考 85，普速中位 81（0.95）→ 保留
+      · 沪昆高铁 参考 196，只共站名的 K/T 是 73（0.37）→ 剔除
+    """
+    vmax = cor.get('vmax')
+    if len(ser) < 2:
+        return True
+    st = cor.get('stations') or []
+    i0, i1 = ser[0][0], ser[-1][0]
+    if not (0 <= i0 < len(st) and 0 <= i1 < len(st)):
+        return True
+    k0, k1 = st[i0].get('km'), st[i1].get('km')
+    if k0 is None or k1 is None:
+        return True
+    dt = ser[-1][1] - ser[0][2]
+    if dt <= 0:
+        return True
+    dist = abs(k1 - k0)
+    # 短区间不做判定：时刻是整分钟的，30 km 差 1 分钟就是 30 km/h 的误差，
+    # 会把「跑得正好的车」误杀。50 km 以上才有稳定的速度分辨力。
+    if dist < 50:
+        return True
+    pace = dist / (dt / 60.0)
+    if vmax and pace > float(vmax):
+        return False
+    if ref and pace < float(ref) * 0.5:
+        return False
+    return True
+
+
+def online_train(cor, pool, subset=None, min_keep=6):
+    """C-19/C-20 线路归属：哪些车**确实跑这条物理线**。
+
+    返回 `(在线样本, 被剔除趟数)`。剖面拟合只该用「在线」样本。
+
+    `pool` 必须是**整池**，`subset` 才是要筛的那一组（默认整池）。这一点是硬的：
+    参考速度 `corridor_ref_pace` 按（走廊, 池日期）缓存，用子池调用会把一个
+    只由该档车算出的参考速度写进缓存，污染整条走廊后续所有判定——C-20 的
+    速度下限随之错位，同一批车在别的档里会被误判成「不跑本线」。
+
+    为什么必须在这里筛：`fit_profile` 原用「某区间均速 > `segment_speed_limit`」
+    当排除代理，可那个量是**拟合约束**（区间均速上限 vmax_seg），不是线路归属
+    判据。普速线声明 `vmax`=90 时，借道并行高速线的 G 车区间均速 180–198 仍能
+    从 200 这道口子穿过去，于是两条物理线路的车混进同一个拟合样本：沈大线
+    202 趟池里 117 趟是在沈大高速线上跑的 G 车，中速档（pace 84–193，跨过
+    两条线的空档）只剩 14 趟可用样本、18 个未知量，解被岭回归与边界钉住，
+    残差 34.7 分——这不是这条线烂，是样本里混进了另一条线。
+
+    判定本身一直用 `_line_pace_ok`（C-19 上限 vmax、C-20 下限 ref×0.5），
+    这里把同一口径用到样本筛选上，阈值一个不改。
+
+    样本太薄（< `min_keep` 趟）时原样返回，不做无根据的裁剪。
+    """
+    src = pool if subset is None else subset
+    if not src:
+        return dict(src), 0
+    ref = corridor_ref_pace(cor, pool)
+    kept = {}
+    for code, stops in src.items():
+        if _line_pace_ok(cor, stop_series(cor, stops), ref):
+            kept[code] = stops
+    if len(kept) < min_keep:
+        return dict(src), 0
+    return kept, len(src) - len(kept)
+
+
+def corridor_tol(cor, pool):
+    """C-6：候选召回容差。
+
+    两步，缺一不可：
+
+    1. **按分档剖面算 P90，不按全池**。判定实际用的是按速度分档的剖面
+       （H/Z/T/K），全池混合剖面把不同等级混在一起，残差没有意义：
+       实测 兰新 111 分 → H 档 6.4；京哈普速 88 → 6.8；沪昆高铁 59 → 7.0。
+    2. **上限压到 3 分（EDGE_TOL），不跟着残差放大**。通过时刻来自实测锚点插值，
+       物理误差就是 ±1–2 分；剖面残差大，说明**这条线的结论整体不可靠**，
+       应该标「低置信走廊」，而不是放宽容差把窗口外 8 分钟的车捞进来当待定。
+       旧口径 27 条走廊顶在 9 分，直接后果就是车次页一片「窗外 6–8 分的候补」。
+
+    正反共用一个值（取两方向较大者），否则同一事件两端容差不同。
+    """
+    key = (cor.get('_key'), cor.get('_pool_day') or '')
+    hit = _TOL_CACHE.get(key)
+    if hit is not None:
+        return hit
+    fine, _wide = kind_buckets(pool, cor)
+    # 只从细档取样本量：wide（全池）是 pick_profile 拟合不出时的兜底，
+    # 不能拿来量 tol。原实现把 ('PW', wide) 一起丢进候选再 max(len)，而全池
+    # 永远是最长的那个 → 100% 选中全池，C-6「tol 来自按速度分档后的剖面」
+    # 被完全架空（实测沪宁高速真实 P90 2.86，线上写 33.7）。
+    cands = [(g, sub) for g, sub in fine.items() if len(sub) >= 5]
+    if not cands:
+        # 细档全都凑不满 5 趟才退全池——这才是 C-6 的兜底语义
+        cands = [('*', pool)]
+    _g, sub = max(cands, key=lambda x: len(x[1]))
+    p90s = []
+    for c in (cor, mirror_cor(cor)):
+        pf = fit_profile(c, sub, verbose=False)
+        if pf and pf.get('resid_p90') is not None:
+            p90s.append(pf['resid_p90'])
+    p90 = max(p90s) if p90s else None
+    if p90 is None:
+        tol = EDGE_TOL
+    else:
+        # 下限 1（极其精确的走廊不放水），上限 3（物理误差量级）
+        tol = max(1, min(int(round(p90)), EDGE_TOL))
+    _TOL_CACHE[key] = tol
+    _P90_CACHE[key] = p90
+    return tol
+
+
+def corridor_p90(cor, pool):
+    """该走廊分档剖面的残差 P90；> 5 分标「低置信走廊」，页面提示结论仅供参考。"""
+    corridor_tol(cor, pool)
+    return _P90_CACHE.get((cor.get('_key'), cor.get('_pool_day') or ''))
+
+
+def meas_table(cor, pool):
+    """取（或建）本走廊的实测表。按 (走廊, 方向) 缓存，跨车次复用。"""
+    key = _dir_key(cor)
+    hit = _MEAS_CACHE.get(key)
+    if hit is not None:
+        return hit
+    t = build_meas(cor, pool)
+    _MEAS_CACHE[key] = t
+    return t
+
+
+def profile_cached(cor, pool, code):
+    """pick_profile 的缓存版：同一走廊同一档只拟合一次。
+
+    与 pick_profile 的候选顺序完全一致（kind_candidates → 逐个试），
+    只是把「试出来的剖面」按 (走廊, 档名) 留住。不做这层缓存的话，
+    同源改造会让每个对手车都重跑一次最小二乘（单次 10–90 ms × 池规模）。
+    """
+    key = _dir_key(cor)
+    cache = _PROF_CACHE.setdefault(key, {})
+    cands = kind_candidates(cor, pool, code)
+    if cor.get('kind_mode') == 'same':
+        cands = [('*', pool)] + cands
+    seen = set()
+    for g, sub in cands:
+        if g in seen:
+            continue
+        seen.add(g)
+        if g in cache:
+            prof = cache[g]
+        else:
+            # 与 pick_profile 同口径：拟合样本先按 C-19/C-20 线路归属筛一遍
+            # （`online_train`，必须传整池，见该函数里关于 ref_pace 缓存的说明）。
+            # 漏这一步会让 same_source_pt（走本函数）与 anchor_points（走
+            # pick_profile）拿到两份不同的剖面——S4「同源」在 Python 内部就破了，
+            # 再和网页端分叉一次。实测 42 趟抽检里 24 趟残差不同（京沪 M 档
+            # 3.54 vs 3.66、京沪普速 S 档 73.99 vs 73.76）。
+            sub_on, _n_off = online_train(cor, pool, sub)
+            prof = fit_profile(cor, sub_on, verbose=False)
+            cache[g] = prof
+        if prof:
+            return g, sub, prof
+    return '*', pool, cache.get('*') if '*' in cache else None
+
+
+def same_source_pt(cor, pool_stops, code, prof=None):
+    """该车在走廊各站的通过时刻：**A 端同款三步**——S4（B2′ 裁决口径）。
+
+    B2′ 之前（L2 现状）：这里走全池 MEAS 实测表 + 调用方传入的 prof，
+    与 A 端（anchor_points(同档子池) + 本车剖面 + pass_times）是两套估计，
+    同一 (车, 站) 的时刻差足以让镜像走廊一端确认一端待定（实测 58/57 条）。
+
+    S4：完全复用 A 端的算路——`anchor_points(同档子池) + 本车剖面 +
+    pass_times`，只是为「谁踩了我」的每个对手车各算一份，并按
+    (走廊+方向, 池日期, 车次) 缓存。**调用方传入的 prof 参数被忽略**
+    （那是目标车的剖面，不是本车的）；A 端原有通过时刻（_analyze_on
+    里那份 pt）不受本函数影响。
+    """
+    st = (pool_stops or {}).get(code)
+    if not st:
+        return None
+    ser = stop_series(cor, st)
+    if len(ser) < 2:
+        return None
+    up = ser[-1][0] > ser[0][0]
+    dk = _dir_key(cor)
+    k = (dk, cor.get('_pool_day') or '', code)
+    sig = tuple(s[0] for s in ser)          # 站序指纹：防池被换后静默复用
+    hit = _PT_CACHE.get(k)
+    if hit is not None:
+        got_sig, got = hit
+        if got_sig != sig:
+            _PT_ANOM.append({'kind': 'cache_sig_mismatch', 'key': str(k),
+                             'old': list(got_sig)[:6], 'new': list(sig)[:6]})
+        return got
+    if not up:
+        # cor 已按目标车方向归一，judge_overtaken 又只查同向车；这里出现
+        # 反向说明调用方漏了同向过滤——登记异常（与模拟口径一致，仍现算）。
+        _PT_ANOM.append({'kind': 'dir_mismatch_query', 'cor': str(dk), 'code': code})
+    _g, sub, prof2 = profile_cached(cor, pool_stops, code)
+    if prof2 is None:
+        _PT_CACHE[k] = (sig, None)
+        return None
+    v = pass_times(cor, ser, prof2, anchor_points(cor, sub, ser))
+    _PT_CACHE[k] = (sig, v)
+    return v
+
+
+def _true_terminal_name(stops):
+    """该车**全程完整经停序列**的最后一站名；拿不到就返回 None。
+
+    必须用 12306 图定的完整经停（cache 里 stops 的原始序列），**不能**用
+    stop_series() 的结果——后者只保留本走廊内的站，它的末站是「走廊末站」。
+    T56 到北京丰台（arr 623 / dep 693）就是被「走廊末站」误判成终到站的：
+    那趟车在北京丰台之后还要继续开去天津，那 70 分钟是真实停站。
+
+    None 表示数据缺失（序列为空/全无站名）。调用方**不得**猜测终到站，
+    只按「不做过滤、保持旧口径」处理，并把 no_terminal_data 记进结果。
+    """
+    if not stops:
+        return None
+    for s in reversed(stops):
+        nm = s.get('station_name')
+        if nm:
+            return nm
+    return None
+
+
+def _legacy_judge_overtaken(cor, code, target_ser, prof, points, pool_stops, tol=None,
+                            target_stops=None):
+    """【已废弃】CONTRACT v1 起由 judge_pair() 取代，保留仅为历史比对，禁止调用。
+    谁踩了我：目标车在站里长停，别的车从它眼前通过。
 
     judge() 回答的是「我踩了谁」。但慢车（普速、被待避的车）永远是「被踩」那一方，
     那个方向恒为 0，报告里只剩一片踩空，什么信息都没有。这个函数补上反方向。
@@ -1268,10 +1760,15 @@ def judge_overtaken(cor, code, target_ser, prof, points, pool_stops, tol=None):
     两个必查的前提：
       · **必须同方向**。对向车也会在同一站先后到达，但那不是越行，只是会让。
       · 对方必须经过这个站（落在它的经停区间内），否则谈不上通过。
+
+    终到站口径（P03-FIX）：`target_stops` 传目标车的**完整经停序列**，
+    其最后一站是「全程真终到站」。车到终点后不再发车，那里的长时间停留
+    不是待避窗口，要从 waits 里排除。传 None 时不做过滤（旧行为）。
     """
     tol = EDGE_TOL if tol is None else tol
+    term = _true_terminal_name(target_stops) if target_stops else None
     waits = [(i, a, d, dw, nm) for (i, a, d, dw, nm) in target_ser
-             if dw >= MIN_DWELL_FOR_WAIT]
+             if dw >= MIN_DWELL_FOR_WAIT and not (term and nm == term)]
     if not waits:
         return [], []
     cmap = {s['name']: i for i, s in enumerate(cor['stations'])}
@@ -1291,7 +1788,13 @@ def judge_overtaken(cor, code, target_ser, prof, points, pool_stops, tol=None):
         ser = stop_series(cor, stops)
         if len(ser) < 2:
             continue
-        pt = pass_times(cor, ser, prof, points)
+        # 同源（L2）：求「对方车 other」通过各站的时刻，用它**自己的**剖面与
+        # 实测表，不再借用目标车的 points/prof。否则同一 (车, 站) 会有两份
+        # 估计（差值实测 0–3.58 分），足以让同一事件在两端一确认一待定。
+        # 取不到时回退旧路径，保证不因数据缺失把整趟车的记录清空。
+        pt = same_source_pt(cor, pool_stops, other, prof)
+        if pt is None:
+            pt = pass_times(cor, ser, prof, points)
         route = '%s→%s' % (stops[0]['station_name'], stops[-1]['station_name'])
         for (i, a, d, dw, nm) in waits:
             e = pt.get(i)
@@ -1320,8 +1823,9 @@ def judge_overtaken(cor, code, target_ser, prof, points, pool_stops, tol=None):
     return hits, weak
 
 
-def judge(cor, target_code, target_ser, pt, pool_stops, tol=None):
-    """三重校验判定，返回 (确认踩点, 弱候选, 未定位)。
+def _legacy_judge(cor, target_code, target_ser, pt, pool_stops, tol=None):
+    """【已废弃】CONTRACT v1 起由 judge_pair() 取代，保留仅为历史比对，禁止调用。
+    三重校验判定，返回 (确认踩点, 弱候选, 未定位)。
 
     校验一  Δ 翻转：两车共同办客站的到达时刻差 Δ 变号 → 越行必发生于该区间
     校验二  长停站签名：待避必然表现为超出正常办客的延长停站
@@ -1372,6 +1876,14 @@ def judge(cor, target_code, target_ser, pt, pool_stops, tol=None):
         ser = [s for s in ser if lo <= s[0] <= hi]
         if len(ser) < 2:
             continue
+        # 终到站口径（P03-FIX）：候选车（被越行、正在等待的那趟）的
+        # **全程真终到站**不进候选窗口——车到终点后不再发车，那段长停不是待避。
+        # 注意这里取的是候选车自己的完整经停（stops），不是被分析车，也不是
+        # stop_series 的末站（那是「走廊末站」）。
+        cterm = _true_terminal_name(stops)
+        if cterm is None:
+            notes.append((code, 'no_terminal_data（候选车经停缺站名，未做终到站过滤）',
+                          None))
         route = '%s→%s' % (stops[0]['station_name'], stops[-1]['station_name'])
         diverged = off_route(ser, stops, lo, hi)
 
@@ -1396,12 +1908,14 @@ def judge(cor, target_code, target_ser, pt, pool_stops, tol=None):
                              'reason': '区间内停靠走廊外车站，径路已分岔，按径路否决'})
             continue
 
-        # 候选停站：非目标车办客站、Δ 翻转区间内部
+        # 候选停站：非目标车办客站、Δ 翻转区间内部、且**不是候选车自己的真终到站**
         pool = []
         for i, a, d, dw, nm in ser:
             if i not in pt or pt[i]['stop']:
                 continue
             if delta_flip is not None and not (delta_flip[0] < i < delta_flip[1]):
+                continue
+            if cterm and nm == cterm:
                 continue
             if dw >= WEAK_DWELL:
                 pool.append((i, a, d, dw, nm))
@@ -1450,15 +1964,27 @@ def judge(cor, target_code, target_ser, pt, pool_stops, tol=None):
                'margin_before': tp - a, 'margin_after': d - tp,
                'delta_flip': delta_flip, 'forced': forced}
 
-        if forced and dw >= MIN_DWELL_FOR_WAIT:
+        # L3-严（B2′ 裁决口径）：0 <= margin < EDGE_TOL 一律待定（含 forced 命中）；
+        # margin < 0 仍走原有 near / forced 独立规则（forced 仍进确认候选）。
+        _l3_weak = (0 <= margin < EDGE_TOL)
+        _l3_bucket = weak if _l3_weak else hits
+        # C-29：forced 只证明区间内发生交换，不证明在**本站**发生。
+        # 通过时刻落在窗口外超过 EDGE_TOL → 降为待定，站点标存疑（与 _classify 同口径）。
+        if forced and (not inside) and (-margin) > EDGE_TOL:
+            rec['grade'] = 'C'
+            rec['tags'] = ['edge_outside', 'anchor_uncertain']
+            rec['reason'] = ('区间内唯一长停站，但推算通过时刻在停站窗口外 %.1f 分，站点存疑'
+                             % (-margin))
+            weak.append(rec)
+        elif forced and dw >= MIN_DWELL_FOR_WAIT:
             rec['grade'] = 'A' if (dw >= STRONG_DWELL and inside and margin >= 3) else (
                 'B' if dw >= STRONG_DWELL else 'C')
             rec['reason'] = '区间内唯一长停站，由「越行只能发生在车站」强制锁定'
-            hits.append(rec)
+            _l3_bucket.append(rec)
         elif forced:
             rec['grade'] = 'C'
             rec['reason'] = '区间内唯一长停站但仅 %d 分，勉强' % round(dw)
-            hits.append(rec)
+            _l3_bucket.append(rec)
         elif inside and dw >= MIN_DWELL_FOR_WAIT:
             if dw >= STRONG_DWELL and margin >= 3:
                 rec['grade'] = 'A'
@@ -1469,7 +1995,7 @@ def judge(cor, target_code, target_ser, pt, pool_stops, tol=None):
             if margin < 1:
                 rec['reason'] = '通过时刻贴窗口边界，余量不足 1 分'
                 rec['grade'] = 'C'
-            hits.append(rec)
+            _l3_bucket.append(rec)
         elif inside:
             rec['grade'] = 'C'
             rec['reason'] = '停站 %d 分，落在正常办客与待避之间' % round(dw)
@@ -1493,6 +2019,508 @@ def judge(cor, target_code, target_ser, pt, pool_stops, tol=None):
             keep.append(r)
         pool[:] = keep
     return hits, weak, notes
+
+
+# ── 统一判定（CONTRACT v1，C-1 ~ C-12）──────────────────────────────
+# 旧 judge() / judge_overtaken() 已废弃为 _legacy_*，**不得再调用**。
+# 本函数对每一对 (本车, 对方车) 只判定一次，同时产出两个方向的记录：
+#   本车是通过方 → hits / weak      本车是停站方 → taken / taken_weak
+# 两个方向共用同一次判定，因此「一端有一端没有」在结构上不可能发生。
+
+def _pair_verdict(et, eo):
+    """单站定序：谁的 [arr,dep] 整体落在对方窗口内。
+
+    et / eo 为 {'arr','dep','dwell','stop','name'}。
+    返回 (role, margin, inside)：
+      role='T' 本车是通过方；'O' 对方是通过方；None 无法判定
+      margin>0 严格嵌套的余量；=0 同刻贴边；<0 越界（负余量）
+    """
+    aT, dT = et['arr'], et['dep']
+    aO, dO = eo['arr'], eo['dep']
+    if abs(aT - aO) < 1e-9 and abs(dT - dO) < 1e-9:
+        return None, 0.0, False
+    vT = max(aO - aT, dT - dO)      # 本车越出对方窗口的量
+    vO = max(aT - aO, dO - dT)      # 对方越出本车窗口的量
+    if vT <= 0 < vO:
+        return 'T', -vT, vT < 0
+    if vO <= 0 < vT:
+        return 'O', -vO, vO < 0
+    if vT <= 0 and vO <= 0:
+        return None, 0.0, False     # 两个方向都嵌套（窗口相同）→ 无法判定
+    if abs(vT - vO) < 1e-9:
+        return None, 0.0, False     # 两侧越界量相同：窗口刚接触/对称，无法判定谁越行
+    if vT < vO:
+        return 'T', -vT, False
+    return 'O', -vO, False
+
+
+def _stop_index(stops, nm):
+    for k, s in enumerate(stops or ()):
+        if s.get('station_name') == nm:
+            return k
+    return -1
+
+
+def _pair_on_corridor(nm, cor_names, p_stops, w_stops):
+    """C-22：越行必须发生在「同一条走廊的同一段径路」上。
+
+    两条判据，任一不成立就不记（两端同判，保持对称）：
+
+    1. **停站方必须真的在这条线上**：它在本站的前后两个停靠站，至少要有一个
+       在本走廊内。都不在 → 它只是在本站「端点接入」，本走廊对它没有任何
+       径路证据，两车很可能分属不同车场。
+       实测：成都东的 G969（前新都东 / 后内江北）、福州的 G1644
+       （前福州南 / 后建瓯西）都是这一类，它们只在枢纽站与本走廊共用一个站名。
+
+    2. **通过方必须到过这一站**：通过方在本站不能是它的始发站。始发车没有
+       「到达」，不存在「后到先走」，它先开走不等于越过了谁。
+       实测：成都东 18:58 始发的 G8559 就是这一类。
+
+    任一方缺原始经停数据时不做该条判定（保持原行为，不因缺数据而误删）。
+    """
+    if w_stops:
+        k = _stop_index(w_stops, nm)
+        if k >= 0:
+            prev = w_stops[k - 1].get('station_name') if k > 0 else None
+            nxt = (w_stops[k + 1].get('station_name')
+                   if k + 1 < len(w_stops) else None)
+            if prev not in cor_names and nxt not in cor_names:
+                return False
+    if p_stops:
+        if _stop_index(p_stops, nm) == 0:
+            return False
+    return True
+
+
+_LINE_STA_CACHE = {}
+
+
+def _line_stations():
+    """{官方线名: {站名}}，来自 data/gtfs/lines.json（759 条线，只读一次）。"""
+    if not _LINE_STA_CACHE:
+        p = os.path.join(BASE, 'data', 'gtfs', 'lines.json')
+        try:
+            d = json.load(open(p, encoding='utf-8'))
+        except Exception:
+            d = {}
+        _LINES_RAW.update(d)
+        for k, rows in d.items():
+            _LINE_STA_CACHE[k] = {(r[1] or '').strip() for r in rows
+                                  if (r[1] or '').strip()}
+    return _LINE_STA_CACHE
+
+
+def corridor_line_extra(cor):
+    """本走廊所用官方线（chain）上的站名，扣掉走廊站表已有的那些。
+
+    用途见 C-23：判断某趟车在走廊内的「中途实停站」是否还在这条线上。
+    扣掉走廊站名是为了体积——只剩「线上有、走廊没收录」的差集。
+    """
+    names = {s['name'] for s in cor['stations']}
+    u = set()
+    for entry in (cor.get('chain') or []):
+        # 四元素条目（带站区间切片）取线与整条线一致：多收几个站只是让 C-23
+        # 更保守（更不容易判「离开本线」），不会凭空造出站来。
+        u |= _line_stations().get(entry[0], set())
+    return u - names
+
+
+_LINE_IDX = {}
+_STA_LINES = {}
+_PAIR_LINES = {}
+_LINES_RAW = {}
+
+
+def _line_index():
+    """{线名: {站名: 站序}} 与 {站名: {线名}}，供 C-24 判断「同一对站分属哪几条线」。"""
+    if _LINE_IDX:
+        return
+    _line_stations()                    # 确保 _LINES_RAW 已加载
+    for ln, rows in _LINES_RAW.items():
+        idx = {}
+        for r in rows:
+            nm = (r[1] or '').strip()
+            if nm and nm not in idx:
+                idx[nm] = len(idx)
+        _LINE_IDX[ln] = idx
+        for nm in idx:
+            _STA_LINES.setdefault(nm, set()).add(ln)
+
+
+def line_station_lists():
+    """{官方线名: [站名, ...]}，打包给网页端做 C-24（同站不同线）判定。约 87 KB。"""
+    _line_stations()
+    out = {}
+    for ln, rows in _LINES_RAW.items():
+        names = []
+        for r in rows:
+            nm = (r[1] or '').strip()
+            if nm and (not names or names[-1] != nm):
+                names.append(nm)
+        if names:
+            out[ln] = names
+    return out
+
+
+def lines_between(a, b):
+    """同时包含 a、b 的官方线集合（不区分先后）。判不出返回 None。"""
+    if not a or not b or a == b:
+        return None
+    key = (a, b)
+    if key in _PAIR_LINES:
+        return _PAIR_LINES[key]
+    _line_index()
+    la, lb = _STA_LINES.get(a), _STA_LINES.get(b)
+    out = None
+    if la and lb:
+        hit = la & lb
+        out = set(hit) or None
+    _PAIR_LINES[key] = out
+    return out
+
+
+def _lines_split(stops, station, ser, i):
+    """C-24：该车在 station 的「进站段」与「出站段」各属于哪些官方线。
+
+    返回 (lin, lout)，各自可能是 None（判不出）。
+    太原的例子：太原南→太原 同时属于石太客专与大西高速（共用段），
+    所以进站段判不出差别；差别在出站段——太原→阳泉北只属石太、
+    太原→忻州西只属大西。因此判据取**出站段**。
+    """
+    if not stops:
+        return None, None
+    full = [s.get('station_name') for s in stops]
+    a = b = None
+    if station in full:
+        k = full.index(station)
+        a = full[k - 1] if k > 0 else None
+        b = full[k + 1] if k + 1 < len(full) else None
+    else:
+        for idx, _x, _y, _z, nm in (ser or ()):
+            if idx < i:
+                a = nm
+            elif idx > i and b is None:
+                b = nm
+    return lines_between(a, station), lines_between(station, b)
+def _passer_left_line(p_stops, p_ser, i, station, cor_names, line_extra):
+    """C-23：通过方的通过时刻是**插值**出来的，要检查它中途是否已经离开本线。
+
+    只对「通过方在本站不停车」生效——停车的情形有真实到发时刻，不是插值。
+    取通过方在本走廊内紧邻该站的前后两个停靠站 A、B，看它在 A、B 之间还有哪些
+    实际停靠站；只要有一个既不在本走廊站表、也不在本走廊所用官方线上，
+    就说明中途走的是别的线，本站的通过时刻是沿错误的线插出来的。
+
+    典型：`G1688@三明北`——它在昌福线只停福州、南昌西两端，中途经停
+    建瓯西/南平市/上饶/鹰潭北（合福+沪昆），通过时刻是沿昌福线硬插的。
+    """
+    if p_stops and station in {s.get('station_name') for s in p_stops}:
+        return False                     # 在本站停车 → 真实时刻，不适用
+    prevn = nextn = None
+    for idx, _a, _d, _dw, nm in (p_ser or ()):
+        if idx < i:
+            prevn = nm
+        elif idx > i and nextn is None:
+            nextn = nm
+    if not prevn or not nextn:
+        return False                     # 本站在通过方走廊跨度的边缘
+    full = [s.get('station_name') for s in p_stops]
+    if prevn not in full or nextn not in full:
+        return False
+    a, b = full.index(prevn), full.index(nextn)
+    outside = [x for x in full[a + 1:b] if x and x not in cor_names]
+    return any(x not in line_extra for x in outside)
+
+
+def _passer_left_line(p_stops, p_ser, i, station, cor_names, line_extra):
+    """C-23：通过方的通过时刻是**插值**出来的，要检查它中途是否已经离开本线。
+
+    只对「通过方在本站不停车」生效——停车的情形有真实到发时刻，不是插值。
+    取通过方在本走廊内紧邻该站的前后两个停靠站 A、B，看它在 A、B 之间还有哪些
+    实际停靠站；只要有一个既不在本走廊站表、也不在本走廊所用官方线上，
+    就说明中途走的是别的线，本站的通过时刻是沿错误的线插出来的。
+
+    典型：`G1688@三明北`——它在昌福线只停福州、南昌西两端，中途经停
+    建瓯西/南平市/上饶/鹰潭北（合福+沪昆），通过时刻是沿昌福线硬插的。
+    """
+    if p_stops and station in {s.get('station_name') for s in p_stops}:
+        return False                     # 在本站停车 → 真实时刻，不适用
+    prevn = nextn = None
+    for idx, _a, _d, _dw, nm in (p_ser or ()):
+        if idx < i:
+            prevn = nm
+        elif idx > i and nextn is None:
+            nextn = nm
+    if not prevn or not nextn:
+        return False                     # 本站在通过方走廊跨度的边缘
+    full = [s.get('station_name') for s in p_stops]
+    if prevn not in full or nextn not in full:
+        return False
+    a, b = full.index(prevn), full.index(nextn)
+    outside = [x for x in full[a + 1:b] if x and x not in cor_names]
+    return any(x not in line_extra for x in outside)
+
+
+def _seg_on_line(stops, station, ser, i, on_pool):
+    """C-24：这趟车在 station 这一小段，是否走在本走廊所用的线上。
+
+    「小段」= 该车在 station 前后的两个实际停靠站：
+      · 在本站停车 → 取全程经停里的前后站；
+      · 在本站通过 → 取它在走廊内经停序列里紧邻本站的前后站。
+    两端站都在 on_pool（走廊站名 ∪ 本线未收录站）→ True；
+    有一端不在 → False；缺一端 / 缺数据 → None（判不了）。
+    """
+    if not stops:
+        return None
+    full = [s.get('station_name') for s in stops]
+    a = b = None
+    if station in full:
+        k = full.index(station)
+        a = full[k - 1] if k > 0 else None
+        b = full[k + 1] if k + 1 < len(full) else None
+    else:
+        for idx, _x, _y, _z, nm in (ser or ()):
+            if idx < i:
+                a = nm
+            elif idx > i and b is None:
+                b = nm
+    if not a or not b:
+        return None
+    return (a in on_pool) and (b in on_pool)
+
+
+def _classify(margin, inside, p_entry, dw_w, forced, tol):
+    """把一个已定序的候选分成 (bucket, grade, tags, reason)。
+
+    2026-10-30 用户裁决（10 条案例）后调整三处：
+      ② 0 分停站不再降级——「这是我们这么定义的」，按普通通过处理，只留 `zero_dwell` 标签；
+      ④ 贴边不再一律待定——**通过式越行**（通过方不在该站停车、停站方停 ≥5 分）在
+         估算误差内直接确认，因为「位置交换」本身是强证据；
+      ⑤ forced 从「恒待定」升为「确认 B」，但锚点站标 `anchor_uncertain`
+         ——踩车成立，只是无法精确到某一站。
+    """
+    tags = []
+    pdw = p_entry.get('dwell') or 0.0
+    if p_entry.get('stop'):
+        if pdw <= 0:
+            tags.append('zero_dwell')
+        elif pdw < MIN_DWELL_FOR_WAIT:
+            tags.append('dual_stop')
+        else:
+            tags.append('dual_stop_long')
+    tags.append('wait_evidence' if dw_w >= MIN_DWELL_FOR_WAIT else 'wait_unknown')
+    if forced:
+        tags.append('forced')
+    pure_pass = (not p_entry.get('stop')) and dw_w >= MIN_DWELL_FOR_WAIT
+
+    if margin > 0 and inside:
+        if 'dual_stop_long' in tags:
+            return 'weak', 'C', tags, '双长停（通过方也停 ≥5 分），可能不同车场'
+        if margin < 1:
+            if pure_pass:
+                return ('hits', 'B', tags + ['edge_inside'],
+                        '通过式越行，余量不足 1 分但在估算误差内')
+            return ('weak', 'C', tags + ['edge_inside'],
+                    '通过时刻贴窗口内边界，余量不足 1 分')
+        if pure_pass:
+            # C-21：通过式越行——「后车从眼前过去」本身就是强证据，
+            # 余量 >=1 分即给 B；只有停站够长且余量够大才升 A。
+            g = 'A' if (dw_w >= STRONG_DWELL and margin >= 3) else 'B'
+        elif dw_w >= STRONG_DWELL and margin >= 3:
+            g = 'A'
+        elif dw_w >= STRONG_DWELL or margin >= 2:
+            g = 'B'
+        else:
+            g = 'C'
+        if 'dual_stop' in tags and g == 'A':
+            g = 'B'          # C-4：双停最高 B
+        reason = ('双停越行：通过方也停 %d 分' % round(pdw)) if 'dual_stop' in tags \
+            else '本车停站期间该车进站又出站（后到先走）'
+        return ('hits' if g in ('A', 'B') else 'weak'), g, tags, reason
+    if margin >= 0:
+        if pure_pass:
+            # C-28：通过式越行 + 与边界同刻，位置交换成立，按 3 分误差直接确认
+            return ('hits', 'B', tags + ['edge_touch'],
+                    '通过时刻与窗口边界同刻（估算误差内），按位置交换确认')
+        return 'weak', 'C', tags + ['edge_touch'], '通过时刻与窗口边界同刻，无法判定'
+    if forced:
+        # C-29：forced 只证明「区间内位置交换成立」，不证明交换发生在**这一站**。
+        # 通过时刻落在窗口外 ≤EDGE_TOL 还在估算误差内，按确认 B 保留；
+        # 超出 EDGE_TOL 说明「本站没发生待避」已有定量依据，降为待定、站点标存疑。
+        if -margin <= EDGE_TOL:
+            return ('hits', 'B', tags + ['edge_outside', 'anchor_uncertain'],
+                    '区间内位置交换成立（±%d 分估算误差），具体站可能不在此处' % FORCED_TOL)
+        return ('weak', 'C', tags + ['edge_outside', 'anchor_uncertain'],
+                '区间内位置交换成立，但推算通过时刻在停站窗口外 %.1f 分，站点存疑' % (-margin))
+    if -margin <= EDGE_TOL and pure_pass:
+        # C-28：通过式越行，窗口外 3 分以内一律确认（原来只放到 1 分）
+        return ('hits', 'B', tags + ['edge_outside'],
+                '通过式越行，余量 %.1f 分在 3 分估算误差内' % (-margin))
+    return ('weak', 'C', tags + ['edge_outside'],
+            '通过时刻在窗口外 %.1f 分，容差内候补' % (-margin))
+
+
+def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
+               target_stops=None):
+    """一次判定，两次投影。返回 dict：hits / weak / taken / taken_weak / notes。"""
+    hits, weak, taken, taken_weak, notes = [], [], [], [], []
+    lo, hi = target_ser[0][0], target_ser[-1][0]
+    t_up = target_ser[-1][0] > target_ser[0][0]
+    _cor_names = {s['name'] for s in cor['stations']}
+    _line_extra = corridor_line_extra(cor)
+    term_t = _true_terminal_name(target_stops) if target_stops else None
+    if target_stops is not None and term_t is None:
+        notes.append((code, 'no_terminal_data（本车经停缺站名，未做终到站过滤）', None))
+    if pt is None:
+        pt = pass_times(cor, target_ser, prof, None)
+    # C-19：本车是否属于本走廊（不通过时整趟不产出事件，两端同时不记，保持对称）
+    _ref = corridor_ref_pace(cor, pool_stops)
+    _t_ok = _line_pace_ok(cor, target_ser, _ref)
+    if not _t_ok:
+        notes.append((code, 'off_line（本车在本走廊的实测速度超过 vmax，判定为不跑本线）', None))
+
+    for other, stops_o in pool_stops.items():
+        if other == code:
+            continue
+        ser_o_full = stop_series(cor, stops_o)
+        if len(ser_o_full) < 2:
+            continue
+        if (ser_o_full[-1][0] > ser_o_full[0][0]) != t_up:
+            continue
+        # C-19：任一方不属于本线，这一对根本不构成越行（两端同判，保持对称）
+        if not _t_ok or not _line_pace_ok(cor, ser_o_full, _ref):
+            continue
+        # C-20：线别隔离——高铁与普速不互相统计
+        if not kind_ok(cor, other):
+            continue
+        pt_o = same_source_pt(cor, pool_stops, other, prof)
+        if pt_o is None:
+            pt_o = pass_times(cor, ser_o_full, prof, None)
+        if not pt_o:
+            continue
+        term_o = _true_terminal_name(stops_o)
+        if term_o is None:
+            notes.append((other, 'no_terminal_data（对方经停缺站名，未做终到站过滤）', None))
+        route_o = '%s→%s' % (stops_o[0]['station_name'], stops_o[-1]['station_name'])
+
+        # Δ 翻转（C-11：只作加分，不再当硬门禁）。样本 = 两车都办客的站。
+        # 必须同时算两个方向：本车越过对方（flip_t）与对方越过本车（flip_o）。
+        # 只算一个方向的话，同一对车从两侧看会得到符号相反的区间，
+        # forced 就在一侧成立、另一侧不成立（jinghu 实测 113 条）。
+        common = sorted(i for i in pt if pt[i].get('stop')
+                        and i in pt_o and pt_o[i].get('stop'))
+        flip_t = flip_o = None
+        if len(common) >= 2:
+            ds = [(i, pt_o[i]['arr'] - pt[i]['arr']) for i in common]
+            for k in range(len(ds) - 1):
+                if flip_t is None and ds[k][1] < 0 <= ds[k + 1][1]:
+                    flip_t = (ds[k][0], ds[k + 1][0])
+                if flip_o is None and ds[k][1] > 0 >= ds[k + 1][1]:
+                    flip_o = (ds[k][0], ds[k + 1][0])
+
+        cands = []
+        for i in sorted(set(pt) & set(pt_o)):
+            et, eo = pt[i], pt_o[i]
+            nm = cor['stations'][i]['name'] if i < len(cor['stations']) else et.get('name')
+            if nm in (term_t, term_o):
+                continue                      # C-8：两侧真终到站都不算窗口
+            role, margin, inside = _pair_verdict(et, eo)
+            if role is None:
+                continue
+            # C-22：两端都要「真的在这条线上」（停站方不是端点接入、通过方不是始发）
+            _p_stops = target_stops if role == 'T' else stops_o
+            _w_stops = stops_o if role == 'T' else target_stops
+            if not _pair_on_corridor(nm, _cor_names, _p_stops, _w_stops):
+                continue
+            # C-23：通过时刻是插值时，还要证明它中途没离开本线
+            _p_ser = target_ser if role == 'T' else ser_o_full
+            _w_ser = ser_o_full if role == 'T' else target_ser
+            if _passer_left_line(_p_stops, _p_ser, i, nm, _cor_names, _line_extra):
+                continue
+            # C-24：两车出站方向各自唯一所属的线不同 → 分属不同股道，不构成越行
+            _pin, _pout = _lines_split(_p_stops, nm, _p_ser, i)
+            _win, _wout = _lines_split(_w_stops, nm, _w_ser, i)
+            if (_pout and _wout and len(_pout) == 1 and len(_wout) == 1
+                    and _pout != _wout):
+                continue
+            if role == 'T':                   # 本车通过、对方在等
+                p, w = et, eo
+            else:                             # 对方通过、本车在等
+                p, w = eo, et
+            dw_w = w.get('dwell') or 0.0
+            if dw_w < WEAK_DWELL:
+                continue                      # C-5：停站方不够长停，不构成窗口
+            # C-25：双方都停 ≥5 分 → 都在办客，谁也没从谁眼前过去，不构成越行
+            if (p.get('dwell') or 0.0) >= MIN_DWELL_FOR_WAIT:
+                continue
+            # C-27：通过方在本站有真实到发时刻（它停车了）→ 没有估算误差，
+            # 余量为负就是没发生越行，不该套容差当作「候补」。
+            # 容差是为「插值出来的通过时刻」准备的，用在实测时刻上只会制造假待定。
+            if margin < 0 and _p_stops and \
+                    nm in {s.get('station_name') for s in _p_stops}:
+                continue
+            delta_flip = flip_t if role == 'T' else flip_o
+            # C-7：区间内唯一长停站时才允许强制定位（两端同一条规则）
+            forced = False
+            if margin < 0 and not inside and delta_flip is not None \
+                    and delta_flip[0] < i < delta_flip[1] and -margin <= FORCED_TOL:
+                # 计数只用「停站方的经停序列」——两端拿的是同一个数组，
+                # 不依赖 pt 字典的覆盖范围，也不受浮点 dwell 差异影响。
+                w_ser = ser_o_full if role == 'T' else target_ser
+                w_wait = [s for s in w_ser
+                          if delta_flip[0] < s[0] < delta_flip[1]
+                          and s[3] >= WEAK_DWELL]
+                forced = len(w_wait) == 1
+            # C-28：通过式越行的容差固定 3 分（用户裁决），不受走廊 tol（1–3）限制
+            _pure_pass = (not p.get('stop')) and dw_w >= MIN_DWELL_FOR_WAIT
+            _tol_eff = max(tol, EDGE_TOL) if _pure_pass else tol
+            if margin < -_tol_eff and not forced:
+                continue                      # C-6：超出容差且不满足 forced → 不记
+            bucket, grade, tags, reason = _classify(margin, inside, p, dw_w, forced, tol)
+            # C-26：余量算不准时，用「区间内位置交换」补证。
+            # 通过方在本站不停（或停 <3 分），而两车在相邻两站的先后顺序确实翻转
+            # → 越行成立，只是具体差几分算不准。
+            # C-29：区间换位只证明「越行发生在这两个共停站之间」，不证明发生在**这一站**。
+            # forced 且通过时刻已落到窗口外 >EDGE_TOL 时不再补证，否则 C-29 的降级
+            # 会被这里立刻提回 hits（实测 194 条全被提回）。
+            if (bucket == 'weak' and not (forced and (-margin) > EDGE_TOL)
+                    and (p.get('dwell') or 0.0) < WEAK_DWELL
+                    and delta_flip is not None
+                    and delta_flip[0] < i < delta_flip[1]):
+                bucket, grade = 'hits', 'B'
+                tags = tags + ['flip_proof']
+                reason = '两端区间内位置交换成立（通过时刻差 %.1f 分，估算误差内）' % abs(margin)
+            # C-9：停站方在本走廊的最后停站 ≠ 其全程末站 → 跨线长停
+            _w_last = ser_o_full[-1][4] if role == 'T' else target_ser[-1][4]
+            _w_term = term_o if role == 'T' else term_t
+            if nm == _w_last and _w_term and nm != _w_term:
+                tags.append('cross_line_long_stop')
+            rec = {'idx': i, 'station': nm, 'code': other, 'route': route_o,
+                   'arr': w['arr'], 'dep': w['dep'], 'dwell': dw_w,
+                   'pass': p['arr'], 'other_arr': p['arr'], 'other_dep': p['dep'],
+                   'other_dwell': p.get('dwell') or 0.0,
+                   'margin': margin, 'margin_before': p['arr'] - w['arr'],
+                   'margin_after': w['dep'] - p['dep'],
+                   'delta_flip': delta_flip, 'forced': forced,
+                   'grade': grade, 'tags': tags, 'reason': reason,
+                   'bucket': bucket, 'role': role}
+            cands.append(rec)
+
+        if not cands:
+            continue
+        # C-10 锚点：已确认 > forced > 待定，再按 margin、停站、站序
+        def _akey(c):
+            pri = 0 if c['bucket'] == 'hits' else (1 if 'forced' in c['tags'] else 2)
+            return (pri, -c['margin'], -c['dwell'], c['idx'])
+        cands.sort(key=_akey)
+        anchor = cands[0]
+        extra = [c['station'] for c in cands[1:]]
+        anchor['extra_stations'] = extra
+        target_list = hits if anchor['bucket'] == 'hits' else weak
+        if anchor['role'] == 'O':
+            target_list = taken if anchor['bucket'] == 'hits' else taken_weak
+        target_list.append(anchor)
+    return {'hits': hits, 'weak': weak, 'taken': taken,
+            'taken_weak': taken_weak, 'notes': notes}
 
 
 def rows_table(sts, tgt, by_idx, weak_idx, pt, lo, hi, code, start_no=None,
@@ -1693,7 +2721,10 @@ def build_report(cor, target_code, target_ser, pt, hits, weak, notes, prof, day,
         A('## 未定位')
         A('')
         for code, why, iv in notes:
-            A('- %s：%s（Δ 翻转区间 %d→%d 站）' % (code, why, iv[0], iv[1]))
+            if iv:
+                A('- %s：%s（Δ 翻转区间 %d→%d 站）' % (code, why, iv[0], iv[1]))
+            else:
+                A('- %s：%s' % (code, why))
         A('')
 
     A('## 数据与精度')
@@ -1895,7 +2926,29 @@ def plan_route(code, corridors, day, reuse=SNAPSHOT_REUSE):
             g['guess'] = guess_gap(g['names'], corridors, used)
             g['has_pool'] = bool(g['guess']['key'] and g['guess']['key'] in pools)
 
-    return {'names': names, 'segs': segs, 'covered': best[0], 'pools': pools,
+    # 「衔接站」：只占 1 站的缺口，且该站已经在某条走廊的站表里。
+    # 与 engine.js 的 planRoute 是同一套规则，两边必须逐字一致，
+    # 否则对账里的 route 一项会立刻报「切分计划不一致」。
+    # 归属不唯一时不单选（合肥南同时在合福高速线与宁蓉线），列全部候选。
+    sta2cor = {}
+    for key, cor in corridors.items():
+        for st in cor['stations']:
+            sta2cor.setdefault(st['name'], []).append(key)
+    hubs = 0
+    for gi, g in enumerate(segs):
+        if g['type'] != 'gap' or g['count'] != 1:
+            continue
+        cd = sorted(sta2cor.get(g['from']) or [])
+        if not cd:
+            continue
+        segs[gi] = {'type': 'hub', 'start': g['start'], 'end': g['end'],
+                    'names': g['names'], 'from': g['from'], 'to': g['to'],
+                    'count': 1, 'cands': cd,
+                    'cand_names': [corridors[k]['name'] for k in cd]}
+        hubs += 1
+
+    return {'names': names, 'segs': segs, 'covered': best[0], 'hubs': hubs,
+            'pools': pools,
             'dep': raw[0].get('start_time'), 'arr': raw[-1].get('arrive_time'),
             'source': src}
 
@@ -1937,6 +2990,11 @@ def build_route_report(code, plan, corridors, day, verbose=True,
         if g['type'] == 'gap':
             blocks.append(g)
             continue
+        # 衔接站没有走廊段可算，直接当块留着排版用（旧的 gap 分支会把它漏掉，
+        # 下一行 g['key'] 会 KeyError）
+        if g['type'] == 'hub':
+            blocks.append(dict(g))
+            continue
         key = g['key']
         cor = corridors[key]
         payload = plan['pools'][key]
@@ -1975,6 +3033,7 @@ def build_route_report(code, plan, corridors, day, verbose=True,
 
     cor_blocks = [b for b in blocks if b['type'] == 'cor']
     gap_blocks = [b for b in blocks if b['type'] == 'gap']
+    hub_blocks = [b for b in blocks if b['type'] == 'hub']
     if not cor_blocks:
         return None
 
@@ -2028,6 +3087,8 @@ def build_route_report(code, plan, corridors, day, verbose=True,
         A('# %s 踩车分析（跨 %d 条线）' % (code, len(cor_blocks)))
     elif gap_blocks:
         A('# %s 踩车分析（1 条走廊 + 缺口）' % code)
+    elif hub_blocks:
+        A('# %s 踩车分析（%d 条走廊，含单站停靠）' % (code, len(cor_blocks)))
     else:
         A('# %s 踩车分析' % code)
     A('')
@@ -2039,10 +3100,23 @@ def build_route_report(code, plan, corridors, day, verbose=True,
         span = '%s → %s' % (names[0], names[-1])
     A('- 全程：**%s**' % span)
     A('- 图定日期：%s' % day)
-    if gap_blocks:
-        A('- 覆盖：**全程 %d 个停站，已分析 %d 个（%d%%）**——下面带 ⚠️ 的区段'
-          '没有走廊，**不能当作「没有踩车」**'
-          % (len(names), plan['covered'], round(100.0 * plan['covered'] / len(names))))
+    if gap_blocks or hub_blocks:
+        A('- 覆盖：**全程 %d 个停站，已分析 %d 个（%d%%）**%s'
+          % (len(names), plan['covered'], round(100.0 * plan['covered'] / len(names)),
+             '——下面带 ⚠️ 的区段没有走廊，**不能当作「没有踩车」**'
+             if gap_blocks else ''))
+        if hub_blocks:
+            role_of = {}
+            for k, b in enumerate(blocks):
+                if b['type'] != 'hub':
+                    continue
+                role_of[id(b)] = ('起点站' if k == 0 else
+                                  ('终点站' if k == len(blocks) - 1 else '衔接站'))
+            A('- 单站停靠 %d 个（%s）：归属已知但没有区间，不计入踩/被踩'
+              % (len(hub_blocks),
+                 '、'.join('%s %s' % (b['from'], role_of.get(id(b), '衔接站'))
+                           for b in hub_blocks[:6]) +
+                 ('…' if len(hub_blocks) > 6 else '')))
     A('- 中间站 %d 个｜踩 **%d** 趟（%d 站）｜被踩 **%d** 趟（%d 站）｜'
       '待定 %d 站｜踩空 %d 站'
       % (max(0, plan['covered'] - 2), len(hit_tr), len(hit_st), len(take_tr), len(take_st),
@@ -2053,7 +3127,9 @@ def build_route_report(code, plan, corridors, day, verbose=True,
                                b['hi'] - b['lo'] + 1 - (1 if b.get('join') else 0))
         for k, b in enumerate(cor_blocks)))
     if gap_blocks:
-        A('- 缺口：%d 段，共 %d 站' % (len(gap_blocks), sum(b['count'] for b in gap_blocks)))
+        A('- 缺口：%d 段，共 %d 站%s'
+          % (len(gap_blocks), sum(b['count'] for b in gap_blocks),
+             ('；另有单站停靠 %d 个（不算缺口）' % len(hub_blocks)) if hub_blocks else ''))
     if snap_day and snap_day != day:
         A('- 数据快照：**%s**（复用近期快照，未按 %s 重建；跨调图时可能不准，'
           '要重建请加 `--fresh`）' % (snap_day, day))
@@ -2066,6 +3142,18 @@ def build_route_report(code, plan, corridors, day, verbose=True,
     no = 0
     seg_no = 0
     for k, b in enumerate(blocks):
+        if b['type'] == 'hub':
+            role = ('起点站' if k == 0 else
+                    ('终点站' if k == len(blocks) - 1 else '衔接站'))
+            A('### %s｜%s' % (role, b['from']))
+            A('')
+            A('- 属：%s' % ('、'.join(b.get('cand_names') or []) or '未知'))
+            A('- 这趟车在这里只停 1 站，取不出区间（区间要求两端都落在同一条走廊的'
+              '站表里），所以**不给越行结论**')
+            A('- 它不是「缺一条铁路」：站名已经在上面这些走廊的站表里，'
+              '缺的是它到相邻停站之间的归属')
+            A('')
+            continue
         if b['type'] == 'gap':
             A('### ⚠️ 未预置｜%s → %s（%d 站）' % (b['from'], b['to'], b['count']))
             A('')
@@ -2129,7 +3217,10 @@ def build_route_report(code, plan, corridors, day, verbose=True,
         A('## 未定位')
         A('')
         for c2, why, iv in notes:
-            A('- %s：%s（Δ 翻转区间 %d→%d 站）' % (c2, why, iv[0], iv[1]))
+            if iv:
+                A('- %s：%s（Δ 翻转区间 %d→%d 站）' % (c2, why, iv[0], iv[1]))
+            else:
+                A('- %s：%s' % (c2, why))
         A('')
 
     A('## 数据与精度')
@@ -2158,6 +3249,10 @@ def _analyze_on(code, cor, payload, tstops, verbose=True):
     analyze() 负责定位、取池、建池，本函数只负责判定。
     """
     cor, _rev = normalize_corridor(cor, tstops)
+    # S4 缓存键的日期锚：用车池自己的快照日期（payload['date']），不是请求日。
+    # 降级复用旧快照时（latest_cache），池数据是那一天的，缓存也必须按那一天隔离。
+    # normalize 可能返回新 dict（反向走廊），所以必须在它之后挂。
+    cor['_pool_day'] = (payload.get('date') or '') if isinstance(payload, dict) else ''
     ser = stop_series(cor, tstops)
     if len(ser) < 2:
         return None
@@ -2167,12 +3262,34 @@ def _analyze_on(code, cor, payload, tstops, verbose=True):
     if verbose and points:
         warn('[锚点] %d 段有实测，覆盖 %d 个中间站'
              % (len(points), sum(len(v) for v in points.values())))
-    tol = max(EDGE_TOL, min(int(round((prof or {}).get('resid_med', 0) or 0)), TOL_CAP))
-    hits, weak, notes = judge(cor, code, ser, pt, payload['stops'], tol)
-    taken, taken_weak = judge_overtaken(cor, code, ser, prof, points,
-                                        payload['stops'], tol)
+    # C-6：容差按该走廊全池剖面残差 P90 定（clamp 1–9），剖面不可用时退回 3 分
+    tol = corridor_tol(cor, payload['stops'])
+    tol_src = 'p90'
+    # 终到站口径（P03-FIX）：反向判定要排除「本车全程真终到站」的长停窗口，
+    # 所以必须把**完整经停序列**（tstops）传下去——ser 只是走廊内的切片。
+    term = _true_terminal_name(tstops)
+    if verbose and term is None:
+        warn('[no_terminal_data] %s 经停序列缺终到站，反向后不做终到站过滤' % code)
+    _pair = judge_pair(cor, code, ser, pt, payload['stops'], tol, prof, tstops)
+    hits, weak, notes = _pair['hits'], _pair['weak'], _pair['notes']
+    taken, taken_weak = _pair['taken'], _pair['taken_weak']
+    # C2-B-GEO：按径路证据剔除「整趟车不经过该站」的插值虚构事件。
+    # 站级、逐条判断；只对 grade=C 且非 forced 生效（A/B/forced 永不消失）。
+    # hits/weak 的通过方是本车 code，taken/taken_weak 的通过方是记录里的 code。
+    _ck, _pd = cor.get('_key'), cor.get('_pool_day')
+    if _ck:
+        hits = [r for r in hits if not route_excluded(
+            _ck, _pd, code, r.get('code'), r.get('station'), r)]
+        weak = [r for r in weak if not route_excluded(
+            _ck, _pd, code, r.get('code'), r.get('station'), r)]
+        taken = [r for r in taken if not route_excluded(
+            _ck, _pd, r.get('code'), code, r.get('station'), r)]
+        taken_weak = [r for r in taken_weak if not route_excluded(
+            _ck, _pd, r.get('code'), code, r.get('station'), r)]
     return {'cor': cor, 'ser': ser, 'pt': pt, 'prof': prof, 'tol': tol,
-            'group': gkey, 'points': points,
+            'tol_src': tol_src,
+            'group': gkey, 'points': points, 'terminal': term,
+            'no_terminal_data': term is None,
             'hits': hits, 'weak': weak, 'notes': notes,
             'taken': taken, 'taken_weak': taken_weak}
 
@@ -2311,15 +3428,18 @@ def analyze(code, day=None, corridor=None, verbose=True, reuse=SNAPSHOT_REUSE,
     if use_plan and verbose:
         cseg = [g for g in plan['segs'] if g['type'] == 'cor']
         gseg = [g for g in plan['segs'] if g['type'] == 'gap']
-        warn('[拼接] 全程 %d 站 → %d 条走廊%s'
+        hseg = [g for g in plan['segs'] if g['type'] == 'hub']
+        warn('[拼接] 全程 %d 站 → %d 条走廊%s%s'
              % (len(plan['names']), len(cseg),
-                ('＋ %d 段缺口' % len(gseg)) if gseg else '（无缺口）'))
+                ('＋ %d 段缺口' % len(gseg)) if gseg else '（无缺口）',
+                ('＋ %d 个单站停靠' % len(hseg)) if hseg else ''))
 
     if use_plan:
         cseg = [g for g in plan['segs'] if g['type'] == 'cor']
         gseg = [g for g in plan['segs'] if g['type'] == 'gap']
-        # 单段且无缺口 = 本来就看全了，用原报告（口径与旧版完全一致）
-        if len(cseg) > 1 or gseg:
+        hseg = [g for g in plan['segs'] if g['type'] == 'hub']
+        # 单段且无缺口、无衔接站 = 本来就看全了，用原报告（口径与旧版完全一致）
+        if len(cseg) > 1 or gseg or hseg:
             md = build_route_report(code, plan, corridors, day, verbose,
                                     snap_day=snap_day, calls=calls, stale=stale,
                                     cache_res={key: res})
@@ -2360,11 +3480,11 @@ def check_corridor(key, day, reuse=14):
     stops_by_train = payload['stops']
 
     # 每段的最短直接观测运行时分：两端都办客、且在站序上相邻。
-    # 超过走廊 vmax 的样本要排掉——京广普速池里混着走京广高铁的车，
+    # 超过 vmax_seg（区间均速上限）的样本要排掉——京广普速池里混着走京广高铁的车，
     # 拿它们的时分当「最快实测」会得出 300 km/h 的隐含均速，
     # 体检报告就变成一片误报。
     kms = [s.get('km') for s in sts]
-    vchk = float(cor.get('vmax') or MAX_PLAUSIBLE_KPH)
+    vchk = segment_speed_limit(cor)
     best = [None] * (n - 1)
     for code, st in stops_by_train.items():
         ser = stop_series(cor, st)
@@ -2406,7 +3526,7 @@ def check_corridor(key, day, reuse=14):
 
     if speeds:
         # 只用「看起来合理」的长区间均速作基准，否则被单个异常值带偏。
-        # 合理带要跟着走廊的 vmax 走：原来写死 150–330，京广普速上线后
+        # 合理带要跟着走廊的 vmax_seg 走：原来写死 150–330，京广普速上线后
         # 没有一段落在带内，基准掉到 250 km/h，于是全线都被判「均速偏低、
         # 里程偏小」——16 处全部是误报。
         lo, hi = 0.4 * vchk, min(vchk, 330.0)
@@ -2634,6 +3754,13 @@ def main(argv):
         if a < SNAPSHOT_STALE:
             print('全部在 %d 天以内，本次无需重建。' % SNAPSHOT_STALE)
             return 0
+        # --check：只报鲜度，不重建。车次包换新走 sync --feed + 离线 GTFS 重建
+        # （0 次 12306 请求），已经不需要靠 maintain 联网抓一遍来「保鲜」。
+        if '--check' in argv:
+            print('最旧的是 %s（%d 天前），--check 模式：只报不建。'
+                  % (k, a) if a < 10 ** 6 else
+                  '最旧的是 %s（从未建池），--check 模式：只报不建。' % k)
+            return 0
         print('最旧的是 %s（%s），开始重建…' % (k, ('%d 天' % a) if a < 10 ** 6 else '从未建池'))
         try:
             payload = build_pool_auto(c, day)
@@ -2666,6 +3793,8 @@ def main(argv):
         day = opt('--date') or _date.today().isoformat()
         fresh = '--fresh' in argv
         from_gtfs = '--from-gtfs' in argv
+        if from_gtfs and opt('--extra-gtfs'):
+            set_gtfs_extra(opt('--extra-gtfs'))
         if fresh and not key:
             print('--fresh 必须指定走廊，避免一次重建全部（必撞限流）：')
             print('  chaiche.py warm jinghu --fresh')
@@ -2688,8 +3817,15 @@ def main(argv):
     if cmd == 'sync':
         # 线路数据（站表/里程/分岔点）自动同步；车次仍由 warm 建池
         import subprocess
-        args = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                             'import_lines.py'), '--sync']
+        here = os.path.dirname(os.path.abspath(__file__))
+        if '--feed' in argv:
+            # 车次包（图定时刻）单独一条线：只报有没有新包，不下 59 MB 全包
+            args = [sys.executable, os.path.join(here, 'feed_sync.py')]
+            for f in ('--record', '--download'):
+                if f in argv:
+                    args.append(f)
+            return subprocess.call(args)
+        args = [sys.executable, os.path.join(here, 'import_lines.py'), '--sync']
         for f in ('--check', '--dry-run'):
             if f in argv:
                 args.append(f)

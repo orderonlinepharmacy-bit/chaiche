@@ -81,23 +81,60 @@ def junctions(rows):
     return out
 
 
+def seg_spec(seg):
+    """chain 条目 → (线名, 接续 km, 起始站, 终止站)。
+
+    两元素 `[线名, gap]` 表示整条官方线；四元素 `[线名, gap, 起点站, 终点站]`
+    表示只取这条线上的一段，起点站在线序里靠后就**自动反向**——
+    跨线走廊常常要倒着接（合蚌高速线的线序是 蚌埠南→合肥，而走廊要从合肥那头往北走）。
+    缺省用 None 表示「从这头到那头」。
+    """
+    seg = list(seg)
+    name = seg[0]
+    gap = seg[1] if len(seg) > 1 else 0
+    lo = seg[2] if len(seg) > 2 and seg[2] else None
+    hi = seg[3] if len(seg) > 3 and seg[3] else None
+    return name, gap, lo, hi
+
+
 def build(spec, lines):
     stations, skipped, junc = [], [], {}
     offset = 0.0
     prev_last = None
-    for seg_name, gap in spec['segs']:
+    for seg in spec['segs']:
+        seg_name, gap, lo, hi = seg_spec(seg)
+        gap = float(gap or 0)
         rows = lines.get(seg_name)
         if not rows:
             raise SystemExit('lines.json 里没有线路：%s（用 --list 搜索线名）' % seg_name)
+
+        # 站区间切片：不合法的站名必须报错，静默取整条线会把走廊撑坏
+        flip = False
+        if lo or hi:
+            names = [r[1].strip() for r in rows]
+            if lo and lo not in names:
+                raise SystemExit('%s 上没有站「%s」' % (seg_name, lo))
+            if hi and hi not in names:
+                raise SystemExit('%s 上没有站「%s」' % (seg_name, hi))
+            i = names.index(lo) if lo else 0
+            j = names.index(hi) if hi else len(names) - 1
+            if i > j:
+                i, j = j, i
+                flip = True
+            rows = list(rows[i:j + 1])
+            if flip:
+                rows.reverse()
+
         if prev_last is not None:
             offset = prev_last + gap
+        sign = -1.0 if flip else 1.0
         first_km = km_of(rows[0][7]) or 0.0
         for r in rows:
             nm = r[1].strip()
             km = km_of(r[7])
             if km is None:
                 continue
-            km_abs = offset + (km - first_km)
+            km_abs = offset + (km - first_km) * sign
             code = N2C.get(nm)
             if not code:
                 skipped.append(nm)
@@ -108,17 +145,25 @@ def build(spec, lines):
             jx = [x.strip() for x in r[10:] if x and x.strip()]
             if jx:
                 junc[nm] = jx
-        prev_last = offset + ((km_of(rows[-1][7]) or 0) - first_km)
+        prev_last = offset + ((km_of(rows[-1][7]) or 0) - first_km) * sign
+
+    chain = []
+    for seg in spec['segs']:
+        n, g, lo, hi = seg_spec(seg)
+        chain.append([n, g] if not (lo or hi) else [n, g, lo, hi])
 
     out = {
         'name': spec['name'],
         # chain 是自动同步的钥匙：没有它，--sync 就不知道该拿哪几段官方线路来重建
-        'chain': [[n, g] for n, g in spec['segs']],
+        'chain': chain,
         'source': 'chinese-railway-gtfs lines.json @20261025（官方线路里程）',
         'km_note': '里程取自官方线路站表（%s），全线 %.0f km；线路所/无 12306 码的站已剔除，'
                    '不影响越行判定（越行必有一方在办客站停站）'
-                   % (' + '.join(n for n, _ in spec['segs']), stations[-1]['km']),
+                   % (' + '.join(seg_spec(s)[0] for s in spec['segs']), stations[-1]['km']),
         'extra_probes': spec.get('extra_probes') or [],
+        # 补充走廊标记：为跨线盲区手工拼的线路，sync 重建时必须原样留住，
+        # 否则下一轮同步会把它变回普通走廊、抢走车站页的默认线。
+        'supplement': bool(spec.get('supplement')),
         'junctions': junc,
         'stations': stations,
     }
@@ -284,7 +329,8 @@ def rebuild_one(key, lines, dry=False):
 
     chain = old.get('chain')
     if chain:
-        segs = [(c[0], float(c[1])) for c in chain]
+        # 原样透传：四元素条目带站区间（跨线走廊），降成两元素会静默退化成整条线
+        segs = [list(c) for c in chain]
         name = old['name']
     elif key in CHAINS:
         segs = list(CHAINS[key]['segs'])
@@ -292,11 +338,13 @@ def rebuild_one(key, lines, dry=False):
     else:
         return 'nochain', [], '没有 chain 记录，也不知道对应哪几段官方线路，跳过'
 
-    missing = [s for s, _ in segs if s not in lines]
+    missing = [seg_spec(s)[0] for s in segs if seg_spec(s)[0] not in lines]
     if missing:
         return 'missing', [], '官方数据里找不到线路：%s（可能改名或撤销）' % '、'.join(missing)
 
-    spec = {'name': name, 'segs': segs, 'extra_probes': old.get('extra_probes') or []}
+    spec = {'name': name, 'segs': segs,
+            'extra_probes': old.get('extra_probes') or [],
+            'supplement': old.get('supplement')}
     try:
         new, skipped, bad = build(spec, lines)
     except SystemExit as e:
@@ -460,8 +508,20 @@ def main():
         gap = float(opt('--gap', 0))
         segs = []
         for part in chain.split('+'):
-            segs.append((part.strip(), gap if segs else 0))
-        spec = {'name': opt('--name', key), 'segs': segs}
+            part = part.strip()
+            # 站区间切片：`合蚌高速线:合肥北城-蚌埠南`（起站在线序里靠后会自动反向）。
+            # 只取一条线上的一段时用这个——跨线盲区拼的补充走廊全靠它。
+            lo = hi = None
+            if ':' in part:
+                part, rng = part.split(':', 1)
+                if '-' in rng:
+                    lo, hi = (x.strip() for x in rng.split('-', 1))
+            seg = [part.strip(), gap if segs else 0]
+            if lo or hi:
+                seg += [lo, hi]
+            segs.append(seg)
+        spec = {'name': opt('--name', key), 'segs': segs,
+                'supplement': '--supplement' in sys.argv}
         out, skipped, bad = write(key, spec, lines)
         if bad:
             print('   [警告] 里程非单调：%s' % bad)

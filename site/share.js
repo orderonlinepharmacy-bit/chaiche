@@ -21,18 +21,38 @@
   var SCALE = 2;
   var CW = W - PAD * 2;
 
-  var CL = {
-    paper: '#f5f3ee',
-    ink: '#16181a',
-    ink2: '#46474b',
-    mute: '#8d897f',
-    line: '#e5e1d8',
-    line2: '#efebe3',
+  // 兜底色表：只在页面 CSS 变量取不到时使用（与 style.css :root 同值）。
+  var CL_BASE = {
+    paper: '#f1f3f4',
+    ink: '#202a32',
+    ink2: '#55616a',
+    mute: '#727b80',
+    line: '#d8dee2',
+    line2: '#e7ebee',
     hit: '#b03a2e',
     pend: '#96700f',
-    gold: '#c8a24a',
-    zero: '#c9c5ba'
+    gold: '#b79d63',
+    zero: '#727b80'
   };
+  var CL = Object.assign({}, CL_BASE);
+
+  // 分享图跟着页面当前皮肤走：挂了独立皮肤层就读冷中性 token，
+  // 摘掉皮肤层读 style.css 的原 token，两边始终同色。
+  // 每次绘制都重读，避免「先开过分享卡、再摘皮肤」留下旧颜色。
+  var CL_MAP = {
+    paper: '--paper', ink: '--ink', ink2: '--ink-2', mute: '--mute',
+    line: '--line', line2: '--line-2', hit: '--hit', pend: '--pend',
+    gold: '--gold', zero: '--zero'
+  };
+  function syncPalette() {
+    var cs = null, next = {};
+    try { cs = getComputedStyle(document.documentElement); } catch (e) { cs = null; }
+    Object.keys(CL_BASE).forEach(function (k) {
+      var v = cs ? String(cs.getPropertyValue(CL_MAP[k] || '').trim() || '') : '';
+      next[k] = /^(#|rgb)/i.test(v) ? v : CL_BASE[k];
+    });
+    CL = next;
+  }
 
   var SANS = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ' +
              '-apple-system, "Segoe UI", sans-serif';
@@ -109,6 +129,7 @@
   }
 
   function draw(spec) {
+    syncPalette();
     var h = height(spec);
     var cv = document.createElement('canvas');
     cv.width = W * SCALE;

@@ -7,6 +7,14 @@
 # ── 本地安全备份（P02 覆盖 site/data 前的快照，只在本机，不入库）────
 /.backup/
 
+# ── 切换期基线（2026-11-06 留存：纯旧号 GTFS 包 + 11-08 快照，约 143 MB）──
+# 日历窗口滚动后不可再生，只在本机留存，勿入库
+/baseline/
+
+# ── 12306 对照表原始 JS 原件（第三方前端代码，只在本机留存，不入库）──
+# 快照 JSON 与差异报告仍入库，便于跨机器/其他智能体使用
+/data/train_prefix_map/raw/
+
 # ── 大体积原始包（58.2 MB），按 data/gtfs/version.json 的 tag 可重新获取
 /data/gtfs/output_gtfs.zip
 # 与 lines.json 同尺寸的冗余备份

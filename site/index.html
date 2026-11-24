@@ -1,88 +1,99 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="输入一个车次，看它在沿途每一站踩了谁；输入一个站名，看这个站今天谁在让谁。基于 12306 图定时刻的越行与待避分析。">
+<html lang="zh-CN" data-page-node-id="2Zeov7gr817fD6TQSnMC5w">
+<head data-page-node-id="FaHUjOfjwDUCDfZkqVPTA7">
+<meta charset="utf-8" data-page-node-id="EWbl36iS7ewBDIxSoay4BX">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" data-page-node-id="QASAkYFHSnRZVBVd1TCFZ5">
+<meta name="description" content="输入一个车次，看它在沿途每一站踩了谁；输入一个站名，看这个站今天谁在让谁。基于 12306 图定时刻的越行与待避分析。" data-page-node-id="e5FuCXz9g8qG31tOYWXh0T">
 <title>踩车表 · 高铁越行查询</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css" data-page-node-id="1lG3Efl5XHllCINBdx1gnA">
+<!-- 可摘除的视觉皮肤层：删掉这一行即回到落地前，详见 style.baseline.css 头部说明 -->
+<link rel="stylesheet" href="style.baseline.css">
 </head>
-<body>
+<body data-page-node-id="EjKseZPPZ9Lf74xTiLAePH">
 
-<header class="top">
-  <div class="wrap">
-    <div class="bar">
-      <div class="logo">
-        <span class="plate">踩</span>
-        <div>
-          <h1>踩车表</h1>
-          <p>高铁越行与待避查询</p>
+<header class="top" data-page-node-id="xssftbMoFVJjyvhFGB8MQD">
+  <div class="wrap" data-page-node-id="i4ZwW2d1wdVtJFB0GPHd00">
+    <div class="bar" data-page-node-id="0xb2FfD4pRrSyD61duj1vD">
+      <div class="logo" data-page-node-id="tHlyfur36A3CY8FEgkYdXs">
+        <span class="plate" data-page-node-id="NKfKlHgXvUOItVqFaYGX0s">踩</span>
+        <div data-page-node-id="TFcPrNSRxz0g08a5LrYAjs">
+          <h1 data-page-node-id="hi2ayM9YBmhHDMNmKl5aJv">踩车表</h1>
+          <p data-page-node-id="fKnNKDHl6LtGG4SG4tUaAr">高铁越行与待避查询</p>
         </div>
       </div>
-      <div class="meta" id="meta"></div>
+      <div class="meta" id="meta" data-page-node-id="POfPtWmmMJIqcNmc8fIQG5"></div>
     </div>
-    <div class="lines" id="lines" hidden></div>
+    <div class="lines" id="lines" hidden data-page-node-id="FqRmpzmLUIWD8kzO8mhfT4"></div>
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" data-page-node-id="CanAAL4LytGdn7FBX34yPU">
 
-  <p class="lede">
-    车迷说的「踩」，就是后车在车站越过了先到的前车。输入一个车次，
-    看它在沿途每一站<em>踩了谁</em>、又在哪里<em>踩空</em>；
-    输入一个站名，看这个站今天<em>谁在让谁</em>。
-  </p>
-
-  <form class="search" id="search" autocomplete="off">
+  <form class="search" id="search" autocomplete="off" data-page-node-id="fEkWOukP9wju6D8x3bXiUH">
     <input id="q" type="text" placeholder="车次或站名，如 G10 / 徐州东" spellcheck="false"
            autocapitalize="characters" enterkeyhint="search" aria-label="车次或站名"
            role="combobox" aria-autocomplete="list" aria-expanded="false"
-           aria-controls="sg">
-    <button type="submit" aria-label="查询">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-        <path d="M10.5 3a7.5 7.5 0 1 0 4.55 13.46l4.24 4.25 1.42-1.42-4.25-4.24A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z" fill="currentColor"/>
+           aria-controls="sg" data-page-node-id="At57y6yguEcWjD7daZgXNC">
+    <button type="submit" aria-label="查询" data-page-node-id="UoRx60kyZinWHM3wGytBXN">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" data-page-node-id="PDjQCn7aOcanNFAh3ju7eA">
+        <path d="M10.5 3a7.5 7.5 0 1 0 4.55 13.46l4.24 4.25 1.42-1.42-4.25-4.24A7.5 7.5 0 0 0 10.5 3zm0 2a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11z" fill="currentColor" data-page-node-id="LUSHPxt99rAHA5uP9hCd86"/>
       </svg>
     </button>
-    <div class="sg" id="sg" role="listbox" aria-label="站名候选" hidden></div>
+    <div class="sg" id="sg" role="listbox" aria-label="站名候选" hidden data-page-node-id="LAjGKMUONEODCNjTkU6V7Q"></div>
   </form>
 
-  <div class="examples" id="examples"></div>
+  <div class="examples" id="examples" data-page-node-id="Agrc28zKcOEbkm1tCdCNFY"></div>
 
-  <section id="out" aria-live="polite"></section>
+  <section id="out" aria-live="polite" data-page-node-id="Ta6gbiUjmzPiPnMaiGfVcP"></section>
 
-  <details class="about">
-    <summary>这个结果是怎么算出来的</summary>
-    <div class="about-body">
-      <p><strong>越行只能发生在车站。</strong>区间里没有到发线，后车超不过去。所以每一个踩点，
+  <details class="about" data-page-node-id="SikFXmCKu8hxcXNYcTSwtW">
+    <summary data-page-node-id="XAc6f7CaDHuhoOryWgGRys">这个结果是怎么算出来的</summary>
+    <div class="about-body" data-page-node-id="EeARNwlxp0SwWb4uMyVrE7">
+  <p class="lede" data-page-node-id="pbyT5JQRArbyPcBihfh370">
+    车迷说的「踩」，就是后车在车站越过了先到的前车。输入一个车次，
+    看它在沿途每一站<em data-page-node-id="7BuBD12Pv6OtMgvUk3KvwZ">踩了谁</em>、又在哪里<em data-page-node-id="xzEESbDTWolC09HAwC8AUM">踩空</em>；
+    输入一个站名，看这个站今天<em data-page-node-id="E9O4dNu78GoRMmP3g2ECfX">谁在让谁</em>。
+  </p>
+      <p data-page-node-id="rlnkjS2j7kjOyMdwcuEh9l"><strong data-page-node-id="o5gfxcHgiFoNRLQeFlhWz5">越行只能发生在车站。</strong>区间里没有到发线，后车超不过去。所以每一个踩点，
         必然对应被踩车在某一站多停了一会儿——这就是排查的起点。</p>
-      <p>每个候选都要同时过三关：</p>
-      <ol>
-        <li><strong>Δ 翻转</strong>：两车共同停靠的站上，到达时刻差会由负变正，越行必定发生在这个区间。</li>
-        <li><strong>长停站签名</strong>：待避一定表现为超出正常办客的延长停站（≥5 分）。</li>
-        <li><strong>嵌套不等式</strong>：目标车的通过时刻必须落在对方的停车窗口 <em>到 &lt; 通过 ≤ 发</em> 之内。</li>
-      </ol>
-      <p>通过时刻不是猜的：用「同时停靠锚点站与该站的其它车」反推实测走行时分，
+      <p data-page-node-id="D0IEiq3R5a6B1jdvrhmu0B"><strong data-page-node-id="ds7OGxl6su2uqhlfXoY2sE">判定只有一条：后车的到发区间完整落在前车的停站窗口内</strong>
+        （到 &lt; 后车到 且 后车发 &lt; 发），即「后到先走」。
+        Δ 翻转只作交叉验证，不再是硬门禁；通过方停不停车也不影响是否记录。</p>
+      <p data-page-node-id="40uXHoMEywidfiyiiSF7h0">停站时长只影响标签与等级：通过方在该站 <strong data-page-node-id="CSvAW2seql3hGbWAxVu0wH">0 分停站</strong>
+        （到发同刻）视同通过，正常定级；通过方也停车记 <code data-page-node-id="txmC0DGPAZuNeF0XhkPl49">双停</code>，等级最高 B。
+        但<strong>始发站不算</strong>——始发车没有「到达」，不存在「后到先走」。</p>
+      <p>两条不算越行的情形：<strong>双方都停 ≥5 分</strong>（各占一股道，谁也没从谁眼前过去）；
+        <strong>两车在该站的出站方向分属不同线路</strong>（如太原的石太客专 vs 大西高铁，很可能不同车场）。
+        另外，通过方只是在本线两端「借道」、中途走的是别的线时，它的通过时刻是插值臆造的，也不计入。</p>
+      <p data-page-node-id="w1s1mbKPFrgq6d23jVvLOj">通过时刻不是猜的：用「同时停靠锚点站与该站的其它车」反推实测走行时分，
         再钉在目标车自己的到发时刻上。12306 不提供通过时刻，这是能拿到的最好近似。</p>
-      <p><strong>置信等级</strong>：A = 停站 ≥8 分且通过时刻离窗口边界 ≥3 分；
-        B = 停站 ≥8 分，或停站 ≥5 分且余量充足；C = 停站偏短，或通过时刻贴着窗口边界。</p>
-      <p><strong>车站视角</strong>用的是同一套判定，只是把方向对调：逐趟取出这个站里
+      <p data-page-node-id="4732yDKtF8vP1XrKvXLDwz"><strong data-page-node-id="4MrAuuF6oOfSFtES6gw1p6">证据等级</strong>：A / B = 时刻表确认（计划时刻与径路足以支持，不代表当日实绩）；
+        C = 待定。通过式越行（对方不停、本车停 ≥5 分）在 ±3 分估算误差内按 B 确认；
+        位置交换成立但推算落点超出 3 分时，标「站点存疑」降为 C。
+        本工具没有实际运行数据，因此不提供「实绩确认」。</p>
+      <p data-page-node-id="VuHVadDgM0sHwAHcVVLn6A"><strong data-page-node-id="HOce5EiQuqB0vsDszWo6fx">车站视角</strong>用的是同一套判定，只是把方向对调：逐趟取出这个站里
         停得久（≥5 分）的车，看长停期间谁从它们眼前通过。所以同一份数据，
         从车次能查到站，从站也能查到车。</p>
-      <p class="dim">局限：只在车站层面判断，不区分股道；跨线车若中途转线离开本线，
+      <p class="dim" data-page-node-id="IGp5TrTGGizpkZLzXqIyL8">局限：只在车站层面判断，不区分股道；跨线车若中途转线离开本线，
         按径路否决不计入。数据为离线快照，调图后需重新抓取。</p>
     </div>
   </details>
 
 </main>
 
-<footer class="foot">
-  <div class="wrap">
-    <p id="foot-note"></p>
+<button class="backtop" id="backtop" type="button" title="回到顶部，换个车次" data-page-node-id="2BEKxX1BeDcAqENlxJmtem">↑ 重新查询</button>
+
+<footer class="foot" data-page-node-id="TW7hQaoFBA6PuwVAQ4aP3B">
+  <div class="wrap" data-page-node-id="jvcfnwhBYoDZ5ixxhDtQ1F">
+    <p class="dim" data-page-node-id="XM5htr3nMZzwngJLiW60EK">本页基于公开图定时刻推断，<strong data-page-node-id="dmoS1IAhXJdaR99L7yoKDH">不代表当日实际运行</strong>。
+      等级 A / B 为时刻表确认，C 为待定。</p>
+    <p id="foot-note" data-page-node-id="BJiUgE02l96w8TkVvMlfNl"></p>
   </div>
 </footer>
 
 <script src="data/rail.js"></script>
 <script src="data/rank.js"></script>
+<script src="data/route_evidence.js"></script>
 <script src="engine.js"></script>
 <script src="share.js"></script>
 <script src="app.js"></script>

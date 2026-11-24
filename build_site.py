@@ -21,6 +21,23 @@ import chaiche as C
 
 OUT_DIR = os.path.join(BASE, 'site', 'data')
 VER_FILE = os.path.join(BASE, 'data', 'gtfs', 'version.json')
+EXC_FILE = os.path.join(BASE, 'data', 'cutover_exceptions.json')
+
+
+def cutover_exceptions():
+    """切换期例外走廊（逐走廊门禁未达标，2026-11-06 裁决）。
+
+    名单由 `tools/assess_kinds_removal.py --exceptions-out` 产出。这些走廊在
+    A 全库启用后仍可能混入跨线车，按 C-12 走「待定」：页面标低置信、
+    不进确认/榜单，并写进已知局限。名单缺失/损坏时返回空集合，不影响打包。
+    """
+    if not os.path.exists(EXC_FILE):
+        return set()
+    try:
+        with open(EXC_FILE, encoding='utf-8') as fp:
+            return {e['key'] for e in json.load(fp).get('exceptions', [])}
+    except Exception:
+        return set()
 
 
 def read_lines_version():
@@ -105,7 +122,157 @@ def pack_prof(prof):
             'c': round(prof['c'], 3),
             'cum': [round(v, 3) for v in prof['cum']],
             'residMed': round(prof.get('resid_med') or 0, 2),
+            'residP90': round(prof.get('resid_p90') or 0, 2),
             'degenerate': prof.get('degenerate', 0)}
+
+
+def miss_index(day, codes, verbose=True):
+    """把「查不到这趟车」拆成能说清原因的几类。
+
+    网页只收**基准日开行**的车次，日历外的一律搜不到。可「搜不到」有三种
+    完全不同的原因，页面原来只有一句「没找到」，用户没法分辨：
+
+      · 这天不开（D2701 只在周六日一开，基准日周四 → 查不到）
+      · 只在某条走廊擦过 1 站（跨线车，没有可判断的区间）
+      · 车次号根本不存在（抄错 / 记错）
+
+    这里从 GTFS 全量里算两份索引，跟基准日无关：
+      off —— 在已收录走廊内 ≥2 站、但基准日不开的车次（本该能查，只是这天歇）
+              附「最近开行日」和「起讫站—走廊」，让人知道该换哪天来看
+      has —— 全网有、本页未收录的车次号（擦边或走廊外），用来把
+              「线路没收录」和「没这趟车」分开
+
+    数据量：off 约 760 条、has 约 3,400 个车次号，合计 60 KB 上下。
+    """
+    import csv
+    import io
+    import zipfile
+
+    path = C.gtfs_pool_path()
+    if not os.path.exists(path):
+        return None
+
+    # 同一份 GTFS 包 + 同一天，结果不变，缓存下来（全量扫 stop_times 要几十秒）
+    cache_p = os.path.join(C.DIR_DATA, 'miss_%s.json' % day)
+    try:
+        if (os.path.exists(cache_p)
+                and os.path.getmtime(cache_p) > os.path.getmtime(path)):
+            with open(cache_p, encoding='utf-8') as fp:
+                return json.load(fp)
+    except Exception:
+        pass
+
+    ymd = day.replace('-', '')
+
+    # 站名 → 所属走廊（可能多条，取车站数最多的那条做代表）
+    cors = {}
+    for fn in sorted(os.listdir(C.DIR_COR)):
+        if not fn.endswith('.json'):
+            continue
+        with open(os.path.join(C.DIR_COR, fn), encoding='utf-8') as fp:
+            cor = json.load(fp)
+        cor['_key'] = fn[:-5]
+        cors[cor['_key']] = cor
+    st_cor = {}
+    for k, cor in cors.items():
+        for s in cor.get('stations') or []:
+            st_cor.setdefault(s['name'], []).append(k)
+
+    zf = zipfile.ZipFile(path)
+
+    def rows(fn):
+        with zf.open(fn) as fp:
+            yield from csv.DictReader(
+                io.TextIOWrapper(fp, encoding='utf-8-sig', newline=''))
+
+    stop_name = {r['stop_id']: r['stop_name'] for r in rows('stops.txt')}
+    meta = {}
+    for r in rows('trips.txt'):
+        meta[r['trip_id']] = (r['service_id'],
+                              (r['trip_short_name'] or '').strip(),
+                              (r['trip_headsign'] or '').strip())
+
+    svc_dates = {}
+    for r in rows('calendar_dates.txt'):
+        if r.get('exception_type') == '1':
+            svc_dates.setdefault(r['service_id'], set()).add(r['date'])
+
+    # 每趟车在收录走廊内的站数 + 首末站（只留有用的部分，别把全网经停存下来）
+    per = {}
+    for r in rows('stop_times.txt'):
+        tid = r['trip_id']
+        if tid not in meta:
+            continue
+        nm = stop_name.get(r['stop_id'])
+        rec = per.get(tid)
+        if rec is None:
+            rec = per[tid] = {'n': 0, 'first': nm, 'last': nm, 'cors': {}}
+        rec['last'] = nm
+        hit = st_cor.get(nm)
+        if hit:
+            rec['n'] += 1
+            for k in hit:
+                rec['cors'][k] = rec['cors'].get(k, 0) + 1
+
+    # 按车次号聚合：同号多交路时，取走廊内站数最多的那条做代表
+    code_svcs = {}
+    for tid, (svc, code, _h) in meta.items():
+        if code:
+            code_svcs.setdefault(code, set()).add(svc)
+
+    best = {}
+    for tid, rec in per.items():
+        svc, code, head = meta[tid]
+        if not code or rec['n'] < 2:
+            continue
+        old = best.get(code)
+        if old is None or rec['n'] > old['n']:
+            best[code] = {'n': rec['n'], 'cors': rec['cors'],
+                          'a': rec['first'], 'b': rec['last']}
+
+    # 该车次号所有交路的开行日并集（按车次缓存，避免重复求并集）
+    day_of_code = {}
+
+    def days_of(code):
+        ds = day_of_code.get(code)
+        if ds is None:
+            ds = set()
+            for svc in code_svcs.get(code) or ():
+                ds |= svc_dates.get(svc, set())
+            day_of_code[code] = ds
+        return ds
+
+    later = sorted({d for ds in svc_dates.values() for d in ds if d > ymd})
+
+    def upcoming(ds):
+        return [d[4:6] + '-' + d[6:] for d in later if d in ds][:3]
+
+    off, has = {}, []
+    for code, rec in best.items():
+        k = max(rec['cors'], key=lambda x: rec['cors'][x])
+        cor = cors[k]
+        if not C.kind_ok(cor, code):
+            continue          # 车种和走廊对不上，本来也不会收
+        ds = days_of(code)
+        if ymd in ds:
+            continue          # 基准日开行，正常收录
+        off[code] = [upcoming(ds), rec['a'], rec['b'], cor.get('name'), k]
+
+    all_codes = {v[1] for v in meta.values() if v[1]}
+    for c in sorted(all_codes - set(codes)):
+        has.append(c)
+
+    # 压缩：off 里的车次号也要进 has（前端先查 off 再查 has，顺序固定）
+    out = {'day': day, 'n': len(all_codes), 'off': off, 'has': ','.join(has)}
+    try:
+        with open(cache_p, 'w', encoding='utf-8') as fp:
+            json.dump(out, fp, ensure_ascii=False)
+    except Exception:
+        pass
+    if verbose:
+        print('  查不到索引：日历外可查车次 %d 个、全网未收录 %d 个（共 %.0f KB）'
+              % (len(off), len(has), len(json.dumps(out, ensure_ascii=False).encode('utf-8')) / 1024.0))
+    return out
 
 
 def main():
@@ -129,6 +296,27 @@ def main():
            # 每次构建换一个 buildId，前端拼在池的 URL 上破缓存。
            'buildId': str(int(time.time()))}
     pools = {}
+    exceptions = cutover_exceptions()
+
+    # 几何证据覆盖：多少趟车在车次包里没有 shape_id。
+    # 这是数据源的硬限制（实测 32%），口径是「接受但标出来」——
+    # 页面上对这类车次单独打「未做线形核验」，不能让人把「没验过」当成「验过没问题」。
+    geo_path = os.path.join(BASE, 'data', 'geo_stats.json')
+    if os.path.exists(geo_path):
+        try:
+            g = json.load(open(geo_path, encoding='utf-8'))
+            out['geo'] = {
+                'trains': g.get('trains'), 'noShape': g.get('noShape'),
+                'pct': g.get('pct'), 'note': g.get('note'),
+                'dataDate': g.get('dataDate'),
+            }
+            out['noShape'] = {c: 1 for c in (g.get('noShapeCodes') or [])}
+            print('几何核验覆盖 %d/%d（缺 %s%%）'
+                  % (g.get('withShape') or 0, g.get('trains') or 0, g.get('pct')))
+        except Exception as e:
+            print('  geo_stats.json 读取失败：%s' % e)
+    else:
+        print('  data/geo_stats.json 不存在，页面不标几何核验覆盖（python tools/geo_stats.py 生成）')
 
     lines = read_lines_version()
     if lines:
@@ -136,6 +324,17 @@ def main():
         print('线路数据 %s（%s %s UTC）' % (lines['tag'], lines['date'], lines['at'] or ''))
     else:
         print('  data/gtfs/version.json 不存在，页面不显示线路数据版本')
+
+    # C-24：把 759 条官方线的站表下发（约 87 KB），网页端据此判断
+    # 「两车在该站的出站方向是否属于不同线路」。
+    out['lineSta'] = C.line_station_lists()
+
+    # 站名 → 默认走廊（车站视角打开时先看哪条线）。
+    # 以前由引擎「取第一条非 supplement」猜，插入顺序一变默认线路就变：
+    # 蚌埠南的真实干线是京沪高铁（801 趟），按顺序猜只会给到 5 站的合福蚌埠段
+    # （36 趟），比补充走廊（51 趟）还少。这里改成按「该站经停趟数」一次算准，
+    # 前端只查表，不再运行时猜。
+    sta_stops = {}
 
     for fn in sorted(os.listdir(C.DIR_COR)):
         if not fn.endswith('.json'):
@@ -159,13 +358,25 @@ def main():
         # 前端按目标车自己的旅行速度选档，所以每组都要带上它的速度中位数。
         # 混在一起为什么不行：京广普速全池残差 20.2 分，Z 档 2.7、T 档 6.3、K 档 9.0。
         prof_by_kind = {}
-        fine, wide = C.kind_buckets(stops)
+        # 2026-11-06 裁决 A：分档按实测 pace（F/M/S），不再按车次首字母。
+        # 前端 kindOf 改为查 codeGroup 表，保证 Python / JS 用同一份分档（V6 对拍）。
+        fine, wide = C.kind_buckets(stops, cor)
+        code_group = {}
+        for g, sub in fine.items():
+            for c in sub:
+                code_group[c] = g
         groups = [(g, sub) for g, sub in fine.items() if len(sub) >= 5]
         if len(wide) >= 5:
             groups.append(('PW', wide))
         for g, sub in groups:
-            pf = C.fit_profile(cor, sub, verbose=False)
-            pr = C.fit_profile(rev, sub, verbose=False)
+            # C-19/C-20：借道并行线的车不参与本线剖面（分档口径不变，只换样本）
+            # 参考速度必须按整池算，否则会污染 corridor_ref_pace 的缓存
+            sub_on, n_off = C.online_train(cor, stops, sub)
+            if n_off:
+                print('    %s 组拟合样本剔除 %d 趟不跑本线的车（%d → %d）'
+                      % (g, n_off, len(sub), len(sub_on)))
+            pf = C.fit_profile(cor, sub_on, verbose=False)
+            pr = C.fit_profile(rev, sub_on, verbose=False)
             if not pf or not pr:
                 continue
             prof_by_kind[g] = {
@@ -174,24 +385,64 @@ def main():
                 'pace': C.kind_pace(cor, sub),
             }
         if not prof_by_kind:
+            stops_on, _n_off = C.online_train(cor, stops)
             prof_by_kind['*'] = {
-                'fwd': pack_prof(C.fit_profile(cor, stops, verbose=False)),
-                'rev': pack_prof(C.fit_profile(rev, stops, verbose=False)),
+                'fwd': pack_prof(C.fit_profile(cor, stops_on, verbose=False)),
+                'rev': pack_prof(C.fit_profile(rev, stops_on, verbose=False)),
                 'pace': C.kind_pace(cor, stops),
             }
 
+        # C-6：走廊级容差 = 全池剖面残差 P90（clamp 1–9），正反各一份。
+        # 必须与 chaiche.corridor_tol() 用同一份输入（全池、不分档），
+        # 否则 Python 与网页会拿到不同的 tol，同一事件一端记一端不记。
+        # 容差、参考速度、剖面质量一律**复用 chaiche 里的同一份实现**，
+        # 不在这里重写一遍——重写就是给两端埋漂移（tol 差 1 分就够让事件一端有一端无）。
+        cor['_pool_day'] = day
+        tol_all = C.corridor_tol(cor, stops)
+        tol_fwd = tol_rev = tol_all
+        ref_pace = C.corridor_ref_pace(cor, stops)
+        if ref_pace is not None:
+            ref_pace = round(ref_pace, 1)
+        _p90 = C.corridor_p90(cor, stops)
+
         trains, ext = pack_trains(cor, stops)
+        # 该站经停趟数（有的站经停 = 池里有一行，含通过不停），用于定默认线路。
+        _sts = cor['stations']
+        for _rows in trains.values():
+            for _r in _rows:
+                if _r[0] < len(_sts):
+                    _nm = _sts[_r[0]]['name']
+                    _sk = (_nm, key)
+                    sta_stops[_sk] = sta_stops.get(_sk, 0) + 1
         out['corridors'][key] = {
             'key': key,
             'name': cor['name'],
+            'tolFwd': tol_fwd,
+            'tolRev': tol_rev,
+            'tol': tol_all,
+            'refPace': ref_pace,
+            'lineExtra': sorted(C.corridor_line_extra(cor)),
+            'profP90': round(_p90, 1) if _p90 is not None else None,
+            # 切换期例外走廊强制低置信（C-12 待定），与剖面残差导致的低置信并列
+            'lowConf': bool((_p90 is not None and _p90 > 5) or key in exceptions),
+            'cutoverException': key in exceptions,
             'source': cor.get('source'),
+            # 补充走廊（为跨线盲区手工拼的，如 合蚌直通）：只用来补车次页的断段，
+            # 不当车站页的默认线路——它站少车少，抢了默认会把合肥南从 200 趟缩到 65 趟。
+            'supplement': bool(cor.get('supplement')),
             'kmNote': cor.get('km_note'),
+            # 2026-11-06 解耦：vmax 是 C-19 判线用的旅行速度上限（P95 校准值），
+            # vmaxSeg 是剖面/锚点筛样本用的区间均速上限（保留原值）。
+            # JS 的 segSpeedLimit() 读后者，linePaceOk() 读前者，必须同源打包。
             'vmax': cor.get('vmax'),
+            'vmaxSeg': C.segment_speed_limit(cor),
+            'kinds': cor.get('kinds'),
             'stations': [{'name': s['name'], 'code': s['code'],
                           'km': s.get('km')} for s in cor['stations']],
             'junctions': cor.get('junctions') or {},
             'extraProbes': cor.get('extra_probes') or [],
             'profByKind': prof_by_kind,
+            'codeGroup': code_group,
         }
         pools[key] = {'trains': trains, 'ext': ext}
         out['codes'][key] = ','.join(sorted(trains))
@@ -200,7 +451,37 @@ def main():
                         for g, v in sorted(prof_by_kind.items()))
         print('     剖面残差（车种:正/反）%s 分' % stat)
 
+    # 汇总默认线路：非补充走廊优先；同类里取「该站经停趟数」最多的那条。
+    # 趟数相同按走廊 key 排，保证同一份数据每次构建结果一致。
+    _by_sta = {}
+    for (_nm, _k), _n in sta_stops.items():
+        _by_sta.setdefault(_nm, []).append((_k, _n))
+    station_default, n_sup_default = {}, 0
+    for _nm, _lst in _by_sta.items():
+        _main = [x for x in _lst if not out['corridors'][x[0]].get('supplement')]
+        _pick = _main or _lst
+        _pick.sort(key=lambda x: (-x[1], x[0]))
+        station_default[_nm] = _pick[0][0]
+        if not _main:
+            n_sup_default += 1
+    out['stationDefault'] = station_default
+    # 车站视角的默认线路：多走廊枢纽 131 个，其中极少数只有补充走廊可选（有则如实记）
+    print('车站默认线路 %d 个（其中 %d 个只能落在补充走廊）'
+          % (len(station_default), n_sup_default))
+
     os.makedirs(OUT_DIR, exist_ok=True)
+
+    # 「查不到」的解释索引：基准日不开的车次（周末车、临客）和全网未收录的车次号。
+    # 页面靠它把一句「没找到」说成「这趟车周四不开，最近 11-07」。
+    _known = set()
+    for _v in out['codes'].values():
+        _known.update(x for x in _v.split(',') if x)
+    try:
+        _mi = miss_index(day, _known)
+        if _mi:
+            out['miss'] = _mi
+    except Exception as _e:
+        print('  查不到索引生成失败（不影响主数据）：%s' % _e)
 
     # 站名 → 所属官方线路。前端拿它把一句干巴巴的「未预置」说成
     # 「这段在武九客专线上」，用户才知道缺的是哪条。
@@ -232,9 +513,15 @@ def main():
     head = ('// 自动生成，勿手改。来源：12306 图定快照 %s\n'
             '// 站表与里程来自 chinese-railway-gtfs；判定逻辑在 engine.js 里。\n' % day)
 
+    # N-2：不再「先删全部再重写」——那会一次删 70+ 个文件，撞环境批量删除阈值，
+    # 首跑失败并让 site/data 只剩一半。改为**只删本次不产出的过期池**，
+    # 且在全部写完之后才删，写到一半失败也不会丢包。
+    stale = []
     for f in os.listdir(OUT_DIR):
         if f.startswith('pool_') and f.endswith('.js'):
-            os.remove(os.path.join(OUT_DIR, f))
+            k = f[5:-3]
+            if k not in pools:
+                stale.append(os.path.join(OUT_DIR, f))
 
     total = 0
     for key, pool in sorted(pools.items()):
@@ -253,6 +540,14 @@ def main():
     p = os.path.join(OUT_DIR, 'rail.js')
     with open(p, 'w', encoding='utf-8') as fp:
         fp.write(js)
+    # 全部写完后才清理过期池（N-2），失败也不会留下半套数据
+    for fp0 in stale:
+        try:
+            os.remove(fp0)
+        except OSError as e:
+            print('  过期池清理失败 %s: %s' % (fp0, e))
+    if stale:
+        print('  已清理过期池 %d 个' % len(stale))
     print('已写入 %s（索引 %.0f KB）＋ %d 个车次池（合计 %.0f KB）'
           % (p, len(js.encode('utf-8')) / 1024.0, len(pools), total))
     # 榜单是拿 rail.js + 各池现算的，数据一换就过期。忘了重跑的话，

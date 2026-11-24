@@ -68,6 +68,13 @@
         esc((L.stops || 0).toLocaleString()) + ' 个站次';
       src += L.date ? '）' : '';
     }
+    // 几何核验覆盖：车次包里约三分之一的车次 shape_id 为空，这些车测不了线形，
+    // 只能靠站序 + 速度判据。数据源的硬限制，接受但在页面上说清楚。
+    var geo = DATA.geo || null;
+    if (geo && geo.trains) {
+      src += '；其中 <b>' + (geo.noShape || 0).toLocaleString() + '</b> 趟（' +
+        geo.pct + '%）无几何线形，未做线形核验';
+    }
     $foot.innerHTML = '数据：' + src + '。全部离线打包，不联网也能查。' +
       '判定方法为 Δ翻转 · 长停站签名 · 嵌套不等式三重校验，' +
       '通过时刻由实测锚点推算，存在分钟级误差。调图后需重新抓取。';
@@ -519,9 +526,81 @@
       '</div>';
   }
 
+  // 「查不到」也要给出原因。DATA.miss 是构建时从 GTFS 全量算的索引：
+  //   off —— 在收录走廊内 ≥2 站、但基准日不开的车次（周末车、临客）
+  //   has —— 全网有、本页没收录的车次号
+  // 没有这三层区分时，一句「没找到」把「这天歇」「擦边过」「抄错号」
+  // 混成一件事，用户只能反复重试同一个车次。
+  var MISS_SET = null;
+
+  function missHas(code) {
+    var mi = DATA && DATA.miss;
+    if (!mi || !mi.has) return null;
+    if (!MISS_SET) {
+      MISS_SET = {};
+      var arr = mi.has.split(',');
+      for (var i = 0; i < arr.length; i++) if (arr[i]) MISS_SET[arr[i]] = 1;
+    }
+    return !!MISS_SET[code];
+  }
+
+  function weekdayOf(day) {
+    var d = new Date(String(day || '').replace(/-/g, '/'));
+    if (isNaN(d.getTime())) return '';
+    return '日一二三四五六'.charAt(d.getDay());
+  }
+
+  // 这天不开：车次是图定的，只是排点不在今天。跟「查无此车」是两回事，
+  // 所以要把最近开行日和所属走廊都说出来，人才知道该换哪天看。
+  function renderOffDay(code, o, day) {
+    var days = o[0] || [], a = o[1], b = o[2], cor = o[3];
+    var wd = weekdayOf(day);
+    var when = days.length
+      ? '它排的是 <b>' + days.join('、') + '</b> 开行，最近一班是 ' + days[0] + '。'
+      : '它在数据覆盖的日期里没有排到开行日（图定上有，但本季度不开）。';
+    renderEmpty('「' + code + '」在 ' + day + (wd ? '（周' + wd + '）' : '') + '不开行',
+      '<p>' + when + '</p>' +
+      '<p>' + esc(a || '') + ' → ' + esc(b || '') +
+        (cor ? '，走' + esc(cor) : '') +
+        '——这条线本页是收录的，缺的不是线路，是这一天。</p>' +
+      '<p>本页是<b>单日快照</b>：只收基准日开行的车次，所以「这天不开」就等于查不到。' +
+      '要看它的越行，得把基准日切到它开行的那天、重建一次快照。</p>',
+      'msg-miss');
+  }
+
+  function renderOutOfScope(code) {
+    var n = Object.keys(DATA.corridors).length;
+    renderEmpty('「' + code + '」不在本页收录范围',
+      '<p>GTFS 里确实有这趟车，但它在收录的 ' + n + ' 条线路里都停不到 2 站——' +
+      '跨线车只从某条线边缘擦过一站，或者整条径路都不在收录范围内，' +
+      '没有可判断的越行区间。</p>' +
+      '<p>点页头右端的「全部 ' + n + '」，能看现有线路和各自的全部车次。</p>',
+      'msg-miss');
+  }
+
+  function renderNoSuchCode(code) {
+    var mi = DATA && DATA.miss;
+    renderEmpty('没有「' + code + '」这个车次号',
+      '<p>GTFS 的 ' + (mi && mi.n ? mi.n.toLocaleString() : '全部') +
+      ' 趟图定车次里没有这个号。先核对一下字母和数字——' +
+      '车次号差一位就是另一趟车。</p>' +
+      '<p>它也可能是新开或已停运的车次，本份数据没赶上。</p>',
+      'msg-miss');
+  }
+
   function renderError(r) {
     if (r.reason === 'notrain') {
       var n = Object.keys(DATA.corridors).length;
+      var code = String(r.code || '').toUpperCase();
+      // 先给最具体的那一层原因；对不上再退回通用解释
+      var mi = DATA && DATA.miss;
+      if (mi && code) {
+        var o = mi.off && mi.off[code];
+        if (o) return renderOffDay(code, o, mi.day || DATA.builtAt);
+        var has = missHas(code);
+        if (has === true) return renderOutOfScope(code);
+        if (has === false) return renderNoSuchCode(code);
+      }
       // 这里原来把 32 条线的名字加站数一股脑塞进一段文字，排成四行密不透风
       // 的小字——用户撞墙时唯一的出口，却什么都没告诉他该怎么走。
       // 改成讲清楚「为什么查不到」，再给几个能点的车次。
@@ -570,7 +649,9 @@
     var hh = R.hhmm;
     return '<div class="car-item">' +
       carLink(h.code) +
-      '<span class="rt">' + esc(h.route) + '</span>' +
+      // route 现在是**全程**起讫（齐齐哈尔南→菏泽东 这种会顶到省略号），
+      // 加 title：截断时 hovering 还能看到完整起讫。
+      '<span class="rt" title="' + esc(h.route) + '">' + esc(h.route) + '</span>' +
       '<span class="win">' + hh(h.arr) + '–' + hh(h.dep) +
         ' · 停' + Math.round(h.dwell) + '分</span>' +
       '<span class="grade">' + esc(h.grade) + '</span>' +
@@ -585,7 +666,7 @@
       return hh(r.arr) + '/' + hh(r.dep) +
         '<small>停' + Math.round(r.dwell) + '分</small>';
     }
-    if (r.pass != null) return '通过 ' + hh(r.pass);
+    if (r.pass != null) return hh(r.pass) + '<small>通过</small>';
     return '—';
   }
 
@@ -598,6 +679,30 @@
     if (!names.length) return r.corridor ? r.corridor.name : '';
     if (names.length === 1) return names[0] + ' 这一段';
     return names.slice(0, -1).join('、') + ' 和 ' + names[names.length - 1] + ' 两段';
+  }
+
+  // 口径警示条：低置信走廊（C-6 profP90>5）与切换期例外走廊（C-12 待定）。
+  // 2026-11-24 前这两条只在分享卡的 note 里出现过一次，主页面完全没有——
+  // 查 jinghu_pu / shenda 的车次会直接看到「踩 · A/B 时刻表确认」，
+  // 等于把待定结论当成确认给出去（RUNBOOK §6.1 第 2 条要求页面写明）。
+  function warnBanner(o) {
+    if (!o) return '';
+    if (o.cutoverException) {
+      // 只列「真在例外名单里」的走廊；低置信走廊另有一套提示，别混在标题里
+      var nm = (o.cutoverLines || []).map(function (x) { return x.name; })
+        .filter(Boolean).slice(0, 3).join(' · ');
+      return '<div class="warn-banner warn-cut">' +
+        '<b>切换期例外走廊' + (nm ? '：' + esc(nm) : '') + '</b>' +
+        '<span>按 C-12 口径，本视图里这类走廊上的越行事件一律记为「待定」，' +
+        '<b>不计入确认与榜单</b>；车次编排改号完成后复核。</span></div>';
+    }
+    if (o.lowConf) {
+      return '<div class="warn-banner warn-low">' +
+        '<b>低置信走廊</b>' +
+        '<span>本线剖面残差 ' + (o.profP90 == null ? '—' : o.profP90) +
+        ' 分（阈值 5）。通过时刻由实测锚点插值而来，越行结论仅供参考。</span></div>';
+    }
+    return '';
   }
 
   function covBanner(r) {
@@ -769,7 +874,15 @@
       note = '全程 ' + cov.total + ' 站，本页覆盖 ' + cov.covered + ' 站（' +
         Math.round(cov.covered / cov.total * 100) + '%），未收录区段不计入「踩空」';
     } else {
-      note = '判定：站内长停 + Δ 翻转 + 嵌套不等式，三种条件同时成立才算';
+      note = '判定：后车的到发区间整体落进前车的停车窗口，即为越行；Δ 翻转与等级只作佐证';
+    }
+    if (r.cutoverException) {
+      // 2026-11-06 裁决：车次编排切换期例外走廊，事件按 C-12 待定处理，
+      // 不进确认/榜单；页面必须写清口径，不能让人把待定当成确认结论。
+      note = '⚠ 本走廊处于车次编排切换期，结论按「待定」处理，不计入确认与榜单；' +
+        '改号完成后复核。' + note;
+    } else if (r.lowConf) {
+      note = '⚠ 本线剖面残差 ' + r.profP90 + ' 分，越行结论仅供参考。' + note;
     }
 
     return {
@@ -843,8 +956,19 @@
   function render(r) {
     if (!r.ok) return renderError(r);
 
+    // C-12 / RUNBOOK §6.1：切换期例外走廊的「确认」在展示层降为「待定」。
+    // 只改渲染用的这份结果，engine 判定输出与归档对账不受影响。
+    r = E.demoteCutover(r);
+
     var hh = r.hhmm;
     var s = r.stats;
+
+    function tkBadge(name) {
+      var n = takenBySta[name] || 0;
+      if (!n) return '';
+      return '<span class="tk-badge" data-sta="' + esc(name) + '" ' +
+        'title="本站也有人越过我，点一下看是谁">被 ' + n + ' 踩</span>';
+    }
 
     function rowHtml(row, R, num) {
       var cls = 'row';
@@ -869,7 +993,7 @@
         '<div class="c-sta">' + stationLink(row.name) +
           (km ? '<small>' + esc(km) + '</small>' : '') + '</div>' +
         '<div class="c-time">' + rowTime(row, R) + '</div>' +
-        '<div class="c-res">' + res + '</div>' +
+        '<div class="c-res">' + res + tkBadge(row.name) + '</div>' +
         '<div class="c-car">' + car + '</div>' +
         '</div>';
     }
@@ -877,8 +1001,44 @@
     // 分段拼表：每段一个小标题，段间缺口用虚线带标出来。
     // 相邻段在交界处会重叠一站（徐州东既是徐兰终点又是京沪起点），
     // 后一段的首行如果和上一段末行同名就跳过，避免重复。
-    var rows = '', prevName = null, takenAll = [], seenTaken = {};
+    // 先收集「谁踩了我」，再做行内角标——逐站表只讲「我踩了谁」，
+    // 一个站我停了、同时又被人超了，只看表会以为没事，所以这里补一个「被 N 踩」。
+    // sg.r 是「这趟车在整条走廊」的结果，被切成两段时会各返回一遍，按「站/车次」去重。
+    var takenAll = [], seenTaken = {};
     (r.segments || []).forEach(function (sg) {
+      if (!sg || sg.type === 'gap' || !sg.r) return;
+      [sg.r.taken, sg.r.takenWeak].forEach(function (list) {
+        (list || []).forEach(function (t) {
+          var kk = t.station + '\u0000' + t.code;
+          if (seenTaken[kk]) return;
+          seenTaken[kk] = 1;
+          takenAll.push(t);
+        });
+      });
+    });
+    var takenBySta = {};
+    takenAll.forEach(function (t) { takenBySta[t.station] = (takenBySta[t.station] || 0) + 1; });
+
+    var rows = '', prevName = null;
+    var segTotal = (r.segments || []).length;
+    (r.segments || []).forEach(function (sg, sgi) {
+      // 单站停靠：站名在已建走廊的站表里，但这趟车只停了它 1 站，两侧邻站
+      // 都不属同一条走廊，取不出区间 → 不给越行结论。它不算缺口。
+      // 名字按位置分三种：夹在中间才是「衔接站」，在首末是起点站/终点站。
+      // 全库 2860 个单站停靠里有 2137 个在首末，一律叫衔接站会说不通。
+      if (sg.type === 'hub') {
+        var owns = (sg.candNames || []).join('、');
+        var role = sgi === 0 ? '起点站' : (sgi === segTotal - 1 ? '终点站' : '衔接站');
+        rows += '<div class="seg hub-seg">' +
+          '<span class="sg-name">' + role + '</span>' +
+          '<span class="sg-route">' + esc(sg.from) + '</span>' +
+          '<span class="sg-n">1 站</span>' +
+          '<span class="sg-hint">属 ' + esc(owns || '未知') +
+            '；只停这 1 站，不给越行结论</span>' +
+        '</div>';
+        prevName = null;
+        return;
+      }
       if (sg.type === 'gap') {
         var hint = sg.guess
           ? '疑似' + esc(sg.guess) + '（' + sg.guessHit + '/' + sg.guessTotal + ' 站同名）'
@@ -899,19 +1059,24 @@
       '</div>';
       var segRows = sg.rows;
       if (prevName && segRows.length && segRows[0].name === prevName) segRows = segRows.slice(1);
-      rows += segRows.map(function (row, k2) { return rowHtml(row, sg.r, k2 + 1); }).join('');
+      // isStart/isEnd 是「这条走廊这一段的首末站」，不是「这趟车的始发/终到」。
+      // 跨走廊拼接时直接沿用会把中途站写成终到（G2236 的芜湖写着「终到」，
+      // 可这趟车还要往西安北开），所以只有整趟车真正的首末行才保留这两个标记。
+      var firstOfTrain = sgi === 0;
+      var lastOfTrain = sgi === segTotal - 1;
+      rows += segRows.map(function (row, k2) {
+        var rr = row;
+        var keepStart = firstOfTrain && k2 === 0;
+        var keepEnd = lastOfTrain && k2 === segRows.length - 1;
+        if ((row.isStart && !keepStart) || (row.isEnd && !keepEnd)) {
+          rr = {};
+          for (var kk in row) if (row.hasOwnProperty(kk)) rr[kk] = row[kk];
+          if (!keepStart) rr.isStart = false;
+          if (!keepEnd) rr.isEnd = false;
+        }
+        return rowHtml(rr, sg.r, k2 + 1);
+      }).join('');
       if (segRows.length) prevName = segRows[segRows.length - 1].name;
-      // sg.r 是「这趟车在整条走廊」的分析结果，不是本段的切片。同一条走廊被
-      // 切成两段时（K1162 的京广普速就断成长沙→衡阳、郴州→广州白云两截），
-      // 两段各自返回整条线的被踩记录，直接拼会重复两遍。按「站/车次」去重。
-      [sg.r && sg.r.taken, sg.r && sg.r.takenWeak].forEach(function (list) {
-        (list || []).forEach(function (t) {
-          var k2 = t.station + '\u0000' + t.code;
-          if (seenTaken[k2]) return;
-          seenTaken[k2] = 1;
-          takenAll.push(t);
-        });
-      });
     });
 
     // 「谁踩了我」——与上面那张表方向相反：我在站里等着，别人从眼前通过。
@@ -923,16 +1088,16 @@
       taken = '<div class="tk">' +
         '<div class="tk-h">谁踩了我<em>' + s.takenTrains + ' 趟 / ' +
           s.takenStations + ' 站</em></div>' +
-        '<p class="tk-p">本车在这些站停得比正常办客久，期间有别的车进站又出站——' +
-          '也就是本车在待避。置信 C 表示对方贴着我到发时刻通过，可能只是巧合。</p>' +
+        '<p class="tk-p">本车在这些站停得比其他车久，期间有别的车进站又出站——' +
+          '也就是本车被越行。A/B 为「时刻表确认」，C 为「待定」（贴边界或依赖估算，可能只是巧合）。</p>' +
         '<div class="tk-list">' +
         takeRows.map(function (h) {
-          return '<div class="tk-row">' +
+          return '<div class="tk-row" data-sta="' + esc(h.station) + '">' +
             '<div class="tk-sta"><b>' + esc(h.station) + '</b>' +
               '<span class="tk-me">我 ' + hh(h.arr) + '–' + hh(h.dep) +
               '（' + Math.round(h.dwell) + '分）</span></div>' +
             '<div class="tk-car">' + carLink(h.code) +
-              '<span class="rt">' + esc(h.route) + '</span>' +
+              '<span class="rt" title="' + esc(h.route) + '">' + esc(h.route) + '</span>' +
               '<span class="win">' + hh(h.otherArr) + '–' + hh(h.otherDep) +
               (h.otherDwell < 1 ? ' 通过' : ' 停' + Math.round(h.otherDwell) + '分') +
               '</span>' +
@@ -959,7 +1124,7 @@
     carCtx = { r: r, took: takenAll };
 
     $out.innerHTML =
-      '<div class="card">' +
+      '<div class="card train-card">' +
         '<div class="head">' +
           '<div class="head-top">' +
             '<div class="code">' + esc(r.code) + '</div>' +
@@ -970,7 +1135,7 @@
           '</div>' +
           '<div class="times">' +
             '<span class="big">' + hh(r.dep) + '</span>' +
-            '<span class="arrow" style="color:#8d897f">—</span>' +
+            '<span class="arrow">—</span>' +
             '<span class="big">' + hh(r.arr) + '</span>' +
             '<span class="dur">全程 ' + fmtDur(r.durationMin) + '</span>' +
           '</div>' +
@@ -983,21 +1148,22 @@
                 dirSuffix(r) + '</span>') +
             '<span class="chip">' + s.stations + ' 行</span>' +
             '<span class="chip">图定 ' + esc(r.builtAt) + '</span>' +
+            (DATA.noShape && DATA.noShape[r.code]
+              ? '<span class="chip chip-warn" title="该车次在车次包里没有线形（shape_id 为空），' +
+                '结论只经过站序与速度判据，未做几何核验">未做线形核验</span>'
+              : '') +
             (DATA.lines && DATA.lines.date
               ? '<span class="chip">线路 ' + esc(shortDate(DATA.lines.date)) + '</span>'
               : '') +
             shareBtn('train') +
           '</div>' +
-        '</div>' + covBanner(r) +
-        // 踩 / 被踩 做成对照：左红是「我踩了谁」，右金是「谁踩了我」。
-        // 慢车左边常为 0，全靠右边这半才有信息。
-        '<ul class="stats">' +
-          '<li class="k-dup"><b><i class="h">' + s.hitTrains +
-            '</i><span class="sl">/</span><i class="t">' + s.takenTrains +
-            '</i></b><span>趟 · 踩/被踩</span></li>' +
-          '<li class="k-dup"><b><i class="h">' + s.hitStations +
-            '</i><span class="sl">/</span><i class="t">' + s.takenStations +
-            '</i></b><span>站 · 踩车/被踩</span></li>' +
+        '</div>' + warnBanner(r) + covBanner(r) +
+        // 方向用文字区分，金色只表达待定。
+        '<ul class="stats train-stats">' +
+          '<li class="k-hit"><b>' + s.hitTrains +
+            '</b><span>踩车 · 趟</span><small>' + s.hitStations + ' 站</small></li>' +
+          '<li class="k-taken"><b>' + s.takenTrains +
+            '</b><span>被踩 · 趟</span><small>' + s.takenStations + ' 站</small></li>' +
           '<li class="k-pend' + (s.pendStations ? '' : ' zero') + '"><b>' +
             s.pendStations + '</b><span>站待定</span></li>' +
           '<li><b>' + s.emptyStations + '</b><span>站踩空</span></li>' +
@@ -1111,7 +1277,7 @@
     }).join('');
 
     $out.innerHTML =
-      '<div class="card">' +
+      '<section class="station-view"><div class="card">' +
         '<div class="head">' +
           '<div class="head-top">' +
             '<div class="code st-code">' + esc(r.station) + '</div>' +
@@ -1135,6 +1301,15 @@
           '</div>' +
         '</div>' +
       '</div>' +
+      // 车站视角也要写清口径：这条线低置信 / 在切换期例外名单时，
+      // 下面的「A/B 确认」同样只能当待定参考。
+      warnBanner({
+        cutoverException: (DATA.corridors[r.key] || {}).cutoverException,
+        lowConf: (DATA.corridors[r.key] || {}).lowConf,
+        profP90: (DATA.corridors[r.key] || {}).profP90,
+        cutoverLines: [{ name: r.corridor.name }],
+        lowConfLines: [{ name: r.corridor.name }]
+      }) +
 
       '<p class="st-lede">谁在这个站让了谁：左边那趟停得久，右边这几趟从它眼前过去。' +
         '停站 ≥5 分才可能是待避，2–3 分只是正常办客。</p>' +
@@ -1174,7 +1349,7 @@
       (window.RAIL_RANK
         ? '<p class="rk-link"><a href="#' + esc(encodeURIComponent('排行')) +
             '">看全网待避榜 →</a></p>'
-        : '');
+        : '') + '</section>';
   }
 
   // ── 待避榜：全网概览 ──────────────────────────────
@@ -1192,29 +1367,78 @@
         '它会扫一遍全部车次、生成 <code>data/rank.js</code>。', 'msg-miss');
     }
 
-    var worst = (rk.worst || []).map(function (w, i) {
-      return '<div class="rk-row">' +
-        '<div class="rk-n">' + (i + 1) + '</div>' +
-        '<div class="rk-car">' + carLink(w.code) + '</div>' +
-        '<div class="rk-sta">' + stationLink(w.station) + '</div>' +
-        '<div class="rk-dw">停 ' + w.dwell + ' 分</div>' +
-        '<div class="rk-cnt">被 <b>' + w.count + '</b> 趟踩</div>' +
-        '<div class="rk-line">' + esc(corName(w.key)) + '</div>' +
-      '</div>';
-    }).join('');
+    function rankRows(list) {
+      return (list || []).map(function (w, i) {
+        return '<div class="rk-row">' +
+          '<div class="rk-n">' + (i + 1) + '</div>' +
+          '<div class="rk-car">' + carLink(w.code) + '</div>' +
+          '<div class="rk-sta">' + stationLink(w.station) + '</div>' +
+          '<div class="rk-dw">停 ' + w.dwell + ' 分</div>' +
+          '<div class="rk-cnt">被 <b>' + w.count + '</b> 趟踩' +
+            (w.pending ? '<span class="rk-pending">＋' +
+              w.pending + ' 待定</span>' : '') + '</div>' +
+          '<div class="rk-line">' + esc(corName(w.key)) + '</div>' +
+        '</div>';
+      }).join('');
+    }
 
-    var sts = (rk.stations || []).map(function (s, i) {
-      return '<div class="rk-row rk-st">' +
-        '<div class="rk-n">' + (i + 1) + '</div>' +
-        '<div class="rk-sta">' + stationLink(s.name) + '</div>' +
-        '<div class="rk-cnt"><b>' + s.crossings + '</b> 趟发生越行</div>' +
-        '<div class="rk-dw">长停 ≥5 分 ' + s.longStops + ' 趟</div>' +
-        '<div class="rk-line">' + esc(corName(s.key)) + '</div>' +
-      '</div>';
-    }).join('');
+    // 高铁 / 普速分开：只看前缀会把 D35（动卧跑京广普速）分错，所以 D 由走廊决定。
+    var worstHs = rankRows(rk.worstHs || (rk.worst || []).filter(function (w) {
+      return w.cls === 'hs';
+    }));
+    var worstPu = rankRows(rk.worstPu || (rk.worst || []).filter(function (w) {
+      return w.cls === 'pu';
+    }));
+
+    // 「踩人最多」：每趟车在自己整条径路上确认越行的总次数
+    function passerRows(list) {
+      return (list || []).map(function (w, i) {
+        return '<div class="rk-row">' +
+          '<div class="rk-n">' + (i + 1) + '</div>' +
+          '<div class="rk-car">' + carLink(w.code) + '</div>' +
+          '<div class="rk-sta">踩 <b>' + w.count + '</b> 趟</div>' +
+          '<div class="rk-dw">' + w.stations + ' 站</div>' +
+          '<div class="rk-cnt">典型 ' + esc(w.topSta) + ' @ ' + esc(w.topOther) + '</div>' +
+          '<div class="rk-line">' + esc(corName(w.key)) + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function stationRows(list) {
+      return (list || []).map(function (s, i) {
+        return '<div class="rk-row rk-st">' +
+          '<div class="rk-n">' + (i + 1) + '</div>' +
+          '<div class="rk-sta">' + stationLink(s.name) + '</div>' +
+          '<div class="rk-cnt"><b>' + s.crossings + '</b> 趟发生越行' +
+            (s.pending ? '<span class="rk-pending">＋' + s.pending +
+              ' 待定</span>' : '') + '</div>' +
+          '<div class="rk-dw">长停 ≥5 分 ' + s.longStops + ' 趟</div>' +
+          '<div class="rk-line">' + esc(corName(s.key)) + '</div>' +
+        '</div>';
+      }).join('');
+    }
+    var waitHs = rankRows(rk.waitHs || (rk.wait || []).filter(function (w) {
+      return w.cls === 'hs';
+    }));
+    var waitPu = rankRows(rk.waitPu || (rk.wait || []).filter(function (w) {
+      return w.cls === 'pu';
+    }));
+    var passHs = passerRows(rk.passerHs || (rk.passer || []).filter(function (w) {
+      return w.cls === 'hs';
+    }));
+    var passPu = passerRows(rk.passerPu || (rk.passer || []).filter(function (w) {
+      return w.cls === 'pu';
+    }));
+
+    var stsHs = stationRows(rk.stationsHs || (rk.stations || []).filter(function (s) {
+      return s.cls === 'hs';
+    }));
+    var stsPu = stationRows(rk.stationsPu || (rk.stations || []).filter(function (s) {
+      return s.cls === 'pu';
+    }));
 
     $out.innerHTML =
-      '<div class="card">' +
+      '<section class="rank-view"><div class="card">' +
         '<div class="head">' +
           '<div class="head-top">' +
             '<div class="code st-code">待避榜</div>' +
@@ -1226,6 +1450,10 @@
           '<div class="tags">' +
             '<span class="chip">基于 ' + rk.corridors + ' 条线路</span>' +
             '<span class="chip">图定 ' + esc(rk.builtAt) + '</span>' +
+            (DATA.geo && DATA.geo.trains
+              ? '<span class="chip" title="' + esc(DATA.geo.note || '') + '">几何核验 ' +
+                Math.round(100 - (DATA.geo.pct || 0)) + '%</span>'
+              : '') +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -1234,13 +1462,48 @@
         '不是全国铁路全量——补一条线，榜就可能换人。' +
         '停站 ≥5 分才算待避，始发和终到站不计。</p>' +
 
-      '<h3 class="rk-h">被踩最狠</h3>' +
-      '<p class="rk-sub">按被多少趟车越过排；停站时长是代价。</p>' +
-      '<div class="rk-tbl">' + worst + '</div>' +
+      '<div class="rk-tabs">' +
+        '<button class="rk-tab on" data-tab="worst" type="button">被踩最狠</button>' +
+        '<button class="rk-tab" data-tab="wait" type="button">待避时长</button>' +
+        '<button class="rk-tab" data-tab="passer" type="button">踩人最多</button>' +
+        '<button class="rk-tab" data-tab="station" type="button">最堵的站</button>' +
+      '</div>' +
 
-      '<h3 class="rk-h">最堵的站</h3>' +
-      '<p class="rk-sub">这个站今天有多少趟车发生越行。点站名进去看是谁让了谁。</p>' +
-      '<div class="rk-tbl">' + sts + '</div>';
+      '<div class="rk-pane on" data-pane="worst">' +
+        '<h3 class="rk-h">被踩最狠 · 高铁</h3>' +
+        '<p class="rk-sub">G/C/D 车次，按「时刻表确认」的越行趟数排；停站时长是代价。待定项单列，不计入名次。</p>' +
+        '<div class="rk-tbl">' + (worstHs || renderEmpty('暂无', '这条榜暂时没有动车组记录。', 'msg-miss')) + '</div>' +
+        '<h3 class="rk-h">被踩最狠 · 普速</h3>' +
+        '<p class="rk-sub">Z/T/K/数字等。动卧（D）若跑的是普速线，归这张。</p>' +
+        '<div class="rk-tbl">' + (worstPu || renderEmpty('暂无', '这条榜暂时没有普速记录。', 'msg-miss')) + '</div>' +
+      '</div>' +
+
+      '<div class="rk-pane" data-pane="wait">' +
+        '<h3 class="rk-h">待避时长 · 高铁</h3>' +
+        '<p class="rk-sub">按<b>停站时长</b>排：谁在一个站停得最久、同时确实有车越过它。没人越过的长停不算待避。</p>' +
+        '<div class="rk-tbl">' + (waitHs || renderEmpty('暂无', '暂无高铁待避记录。', 'msg-miss')) + '</div>' +
+        '<h3 class="rk-h">待避时长 · 普速</h3>' +
+        '<p class="rk-sub">同一口径，普速线单独排。</p>' +
+        '<div class="rk-tbl">' + (waitPu || renderEmpty('暂无', '暂无普速待避记录。', 'msg-miss')) + '</div>' +
+      '</div>' +
+
+      '<div class="rk-pane" data-pane="passer">' +
+        '<h3 class="rk-h">踩人最多 · 高铁</h3>' +
+        '<p class="rk-sub">按<b>确认越行次数</b>排：这趟车在自己整条径路上越过了多少趟别的车。同一对车只算一次。</p>' +
+        '<div class="rk-tbl">' + (passHs || renderEmpty('暂无', '暂无高铁踩人记录。', 'msg-miss')) + '</div>' +
+        '<h3 class="rk-h">踩人最多 · 普速</h3>' +
+        '<p class="rk-sub">普速线单独排。跨线车只统计本应用已收录的线路。</p>' +
+        '<div class="rk-tbl">' + (passPu || renderEmpty('暂无', '暂无普速踩人记录。', 'msg-miss')) + '</div>' +
+      '</div>' +
+
+      '<div class="rk-pane" data-pane="station">' +
+        '<h3 class="rk-h">最堵的站 · 高铁</h3>' +
+        '<p class="rk-sub">这个站今天有多少趟车发生越行。点站名进去看是谁让了谁。</p>' +
+        '<div class="rk-tbl">' + (stsHs || renderEmpty('暂无', '高铁线暂时没有拥堵记录。', 'msg-miss')) + '</div>' +
+        '<h3 class="rk-h">最堵的站 · 普速</h3>' +
+        '<p class="rk-sub">普速场的口径，和高铁场分开算。</p>' +
+        '<div class="rk-tbl">' + (stsPu || renderEmpty('暂无', '普速线暂时没有拥堵记录。', 'msg-miss')) + '</div>' +
+      '</div></section>';
   }
 
   function runRank() {
@@ -1252,24 +1515,22 @@
     scrollToResult();
   }
 
+  // 站名 → 所属走廊。判定逻辑只在 engine 里写一次（E.stationKeys），
+  // 这里只做转发，避免两处各写一套「哪些线有这个站」。
   function findStationKeys(name) {
-    var keys = [];
-    if (!DATA || !DATA.corridors) return keys;
-    Object.keys(DATA.corridors).forEach(function (k) {
-      var sts = DATA.corridors[k].stations || [];
-      for (var i = 0; i < sts.length; i++) {
-        if (sts[i].name === name) { keys.push(k); break; }
-      }
-    });
-    return keys;
+    return E.stationKeys(name, DATA);
   }
 
   function runStation(name, forceKey) {
     var keys = findStationKeys(name);
     if (!keys.length) return renderStation({ ok: false, reason: 'nostation', name: name });
 
-    // 站名落在多条走廊时（西安北 3 条、株洲 3 条），用 forceKey 切
-    var key = (forceKey && DATA.corridors[forceKey]) ? forceKey : keys[0];
+    // 站名落在多条走廊时（西安北 3 条、株洲 3 条），用 forceKey 切。
+    // 未指定时**必须传 null 给 engine 让它自己挑**（会跳过 supplement 补充走廊）。
+    // 原来这里先取 keys[0] 再当 forceKey 传进去，等于绕过了那条规则，
+    // hebu_direct 因此劫持了合肥南等 6 站的默认视图。
+    var key = (forceKey && DATA.corridors[forceKey]) ? forceKey : E.defaultStationKey(name, DATA);
+    if (!key) return renderStation({ ok: false, reason: 'nostation', name: name });
     var cor = DATA.corridors[key];
     var compute = function () {
       // 先让 loading 画出来：一个 300 站的枢纽要 500 ms 左右
@@ -1351,7 +1612,7 @@
       history.replaceState(null, '', '#' + encodeURIComponent(code));
     }
     document.title = r.ok
-      ? code + ' ' + r.from + '→' + r.to + ' · 踩车表'
+      ? code + ' ' + r.from + '→' + r.to + ' · 时刻表越行分析'
       : code + ' · 踩车表';
     scrollToResult();
   }
@@ -1380,6 +1641,35 @@
   // 「+N」展开本站的其余越行车 / 切换跨走廊的车站
   $out.addEventListener('click', function (e) {
     if (!e.target.closest) return;
+    var tb = e.target.closest('.tk-badge');
+    if (tb) {
+      var sta = tb.getAttribute('data-sta');
+      var rows2 = $out.querySelectorAll('.tk-row');
+      for (var ii = 0; ii < rows2.length; ii++) {
+        if (rows2[ii].getAttribute('data-sta') === sta) {
+          rows2[ii].scrollIntoView({ behavior: 'smooth', block: 'center' });
+          rows2[ii].classList.add('tk-flash');
+          (function (el) {
+            setTimeout(function () { el.classList.remove('tk-flash'); }, 1600);
+          })(rows2[ii]);
+          break;
+        }
+      }
+      return;
+    }
+    var tab = e.target.closest('.rk-tab');
+    if (tab) {
+      var name = tab.getAttribute('data-tab');
+      var all = document.querySelectorAll('.rk-tab');
+      for (var ti = 0; ti < all.length; ti++) {
+        all[ti].classList.toggle('on', all[ti] === tab);
+      }
+      var panes = document.querySelectorAll('.rk-pane');
+      for (var pi = 0; pi < panes.length; pi++) {
+        panes[pi].classList.toggle('on', panes[pi].getAttribute('data-pane') === name);
+      }
+      return;
+    }
     var b = e.target.closest('.st-more');
     if (b) {
       var row = b.closest('.st-row');
@@ -1427,6 +1717,27 @@
       run(c);
     }
   });
+
+  // 内页滚到表中间后，回顶部要滑很久；右下角给一个常驻出口。
+  // 「返回」不能靠 history.back()：站内跳转用的是 replaceState，没有历史栈。
+  (function initBackTop() {
+    var b = document.getElementById('backtop');
+    if (!b) return;
+    function show() { b.classList.toggle('on', (window.scrollY || 0) > 320); }
+    window.addEventListener('scroll', show, { passive: true });
+    show();
+    function goTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(function () { try { $q.focus(); $q.select(); } catch (e) {} }, 280);
+    }
+    b.addEventListener('click', goTop);
+    var logo = document.querySelector('.logo');
+    if (logo) {
+      logo.style.cursor = 'pointer';
+      logo.title = '回到顶部，换个车次';
+      logo.addEventListener('click', goTop);
+    }
+  })();
 
   initMeta();
   initExamples();
