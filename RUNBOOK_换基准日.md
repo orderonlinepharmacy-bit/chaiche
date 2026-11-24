@@ -160,6 +160,11 @@ node build_rank.js                            # 写 site/data/rank.js
 A 方案 / C-21 之前的口径；2026-11-23 重算只有 14 键，因为 C-21 把大量
 「通过式越行」从 C 升成了 B（A/B 永不被几何否决）。
 
+该步已内置进「踩车数据自动跟进」每日任务（2026-11-24 加，排在其第 7 步，
+与本文 §7 同序：`geo_stats` → `build_route_evidence` → `build_site`）。
+任务里生成后做一次只读自查（打印 `data_day` / `feed_version`），不符即停、
+不进 `build_site`；也不许用 `--allow-stale-evidence` 放过第 9 步的证据日核对。
+
 ## 8. 重跑归档 → 两端对账
 
 ```bash
