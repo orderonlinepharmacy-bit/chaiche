@@ -449,7 +449,8 @@ def main():
             'lineExtra': sorted(C.corridor_line_extra(cor)),
             'profP90': round(_p90, 1) if _p90 is not None else None,
             # 切换期例外走廊强制低置信（C-12 待定），与剖面残差导致的低置信并列
-            'lowConf': bool((_p90 is not None and _p90 > 5) or key in exceptions),
+            'lowConf': bool((_p90 is not None and _p90 > C.LOW_CONF_P90)
+                            or key in exceptions),
             'cutoverException': key in exceptions,
             'source': cor.get('source'),
             # 补充走廊（为跨线盲区手工拼的，如 合蚌直通）：只用来补车次页的断段，

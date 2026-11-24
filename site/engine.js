@@ -22,6 +22,9 @@
     MAX_PLAUSIBLE_KPH: 400, // 区间均速兜底上限；走廊可用 vmaxSeg 覆盖（京广普速 200）
     CLOCK_TOL: 240,          // 跨零点归一化容差：下一站不可能比上一站早 4 小时以上
     FORCED_TOL: 15,          // 强制定位时允许偏离窗口的最大分钟数
+    // C-32（2026-11-24）：剖面残差 P90 超过这个值＝低置信走廊（与 C-6 的
+    // lowConf 同一阈值，Python 侧叫 chaiche.LOW_CONF_P90）。
+    LOW_CONF_P90: 5,
     // C-24 恢复通道（2026-11-24）：出站分岔但进站段能证明两车同线时不排除。
     // 两个门槛挡「站名交集假象」（短区间判不出速度、两车从没同过站）。
     C24_MIN_SPAN_KM: 50,     // 两车在本走廊的共同起跑段至少这么长
@@ -561,6 +564,10 @@
     var tOk = linePaceOk(cor, targetSer);
     var corNames = (cor.stations || []).map(function (s) { return s.name; });
     var lineExtra = cor.lineExtra || [];
+    // C-32：本条走廊是否低置信。profP90 由 build_site 写进 rail.js，反向走廊在
+    // makeReversed 里已经拷过去（漏拷的后果是「正走降待定、倒走仍确认」）。
+    var corLowConf = (cor.profP90 !== null && cor.profP90 !== undefined &&
+                      cor.profP90 > CFG.LOW_CONF_P90);
 
     for (var other in trains) {
       if (!trains.hasOwnProperty(other) || other === targetCode) continue;
@@ -681,6 +688,17 @@
           cl.bucket = 'hits'; cl.grade = 'B';
           cl.tags = cl.tags.concat(['flip_proof']);
           cl.reason = '两端区间内位置交换成立（通过时刻差 ' + Math.abs(vd.margin).toFixed(1) + ' 分，估算误差内）';
+        }
+        // C-32（2026-11-24 用户裁决）：低置信走廊的「负余量纯通过式」降待定。
+        // 依 C-6 的 lowConf 定义（profP90 > LOW_CONF_P90）。只降负余量（反证据）、
+        // 只降纯通过式、flip_proof 不降（区间换位是独立佐证），所以同一条走廊里
+        // 会「一部分降待定、一部分仍确认」，这是有意的，不是漏改。
+        // 必须放在 C-26 之后，否则刚降下的又被 flip 提回 hits。
+        if (corLowConf && cl.bucket === 'hits' && cl.tags.indexOf('flip_proof') < 0 &&
+            purePassNow && vd.margin < 0 && !forced) {
+          cl.bucket = 'weak'; cl.grade = 'C';
+          cl.tags = cl.tags.concat(['lowconf_margin']);
+          cl.reason = '低置信走廊（剖面残差 P90>' + CFG.LOW_CONF_P90 + '），负余量通过式：' + cl.reason;
         }
         var wLast = (vd.role === 'T') ? serFull[serFull.length - 1][4] : targetSer[targetSer.length - 1][4];
         var wTerm = (vd.role === 'T') ? termO : termT;
