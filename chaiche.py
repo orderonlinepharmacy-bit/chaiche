@@ -1113,85 +1113,14 @@ def pick_profile(cor, pool, code, verbose=False):
     return '*', pool, None
 
 
-DROP_HIDDEN_MIN = 8.0     # 超出同段常规多少分钟才判「隐藏停站」（保守，可调）
-
-
-def _drop_hidden_resid(cor, stops_by_train, sers, prov, y):
-    """把「没登记的停站时间」从观测里扣掉，再重拟剖面。
-
-    借鉴 B 站 BV1JJytzuEuP 的做法（他用 12306 站序跳号找不办客的隐藏停站），
-    这里换成**同区间时分离群**：先按原方程拟一次，算每趟每段的
-    「实测时分 − 期望时分」残差，显著高于同段常规的部分判为隐藏停站。
-
-    为什么要扣：原方程只减去**已知**停站。车在站表里有、但不办客的小站待避
-    20–30 分，这段时间没登记，会被整段算进 Σu，把剖面越拉越慢，
-    通过时刻随之系统性偏晚（基线 avg 偏差 +1.50 分）。
-
-    返回修正后的 y；不改变 A、不改判定路径。
-    """
-    base = fit_profile(cor, stops_by_train, verbose=False, drop_hidden=False)
-    if not base:
-        return y
-    u0 = base['u']
-    cell = {}                                  # (sid, k) -> (i0, i1, 残差分)
-    byseg = {}                                 # (i0, i1) -> [残差分]
-    for sid, ser in enumerate(sers):
-        for k in range(len(ser) - 1):
-            i0, i1 = ser[k][0], ser[k + 1][0]
-            if i1 <= i0:
-                continue
-            r = (ser[k + 1][1] - ser[k][2]) - sum(u0[i0:i1])
-            cell[(sid, k)] = (i0, i1, r)
-            byseg.setdefault((i0, i1), []).append(r)
-
-    def _med(v):
-        s = sorted(v)
-        m = len(s)
-        if not m:
-            return 0.0
-        return s[m // 2] if m % 2 else 0.5 * (s[m // 2 - 1] + s[m // 2])
-
-    allr = [r for v in byseg.values() for r in v]
-    gmed = _med(allr) if allr else 0.0
-    seg_med = {k: _med(v) for k, v in byseg.items()}
-
-    ex = {}                                    # sid -> {k: 应扣分钟}
-    n_hit, tot = 0, 0.0
-    for (sid, k), (i0, i1, r) in cell.items():
-        e = r - seg_med.get((i0, i1), gmed)
-        if e > DROP_HIDDEN_MIN:
-            ex.setdefault(sid, {})[k] = e
-            n_hit += 1
-            tot += e
-    if not ex:
-        return y
-
-    y2 = list(y)
-    for j, (sid, a_i, b_i) in enumerate(prov):
-        d = ex.get(sid)
-        if d:
-            y2[j] -= sum(v for k, v in d.items() if a_i <= k < b_i)
-    if os.environ.get('CHAICHE_DROP_HIDDEN_VERBOSE') == '1':
-        warn('[剖面] 隐藏停站扣除 %d 段 / 合计 %.0f 分' % (n_hit, tot))
-    return y2
-
-
-def fit_profile(cor, stops_by_train, verbose=True, drop_hidden=None):
+def fit_profile(cor, stops_by_train, verbose=True):
     """拟合「自由运行剖面」：每段纯运行时分 u[i] + 每停站加减速惩罚 c。
 
     方程：到点(站i) − 发点(站o) = Σu[o..i] + 中间停站数 × c + Σ实际停站
     关键：实际停站项天然包含待避时间，所以待避车不会污染剖面。
-
-    `drop_hidden=True`（或环境变量 `CHAICHE_DROP_HIDDEN=1`）时，额外把
-    **未登记**的隐藏停站时分也扣掉，见 `_drop_hidden_resid()`。默认关闭，
-    关闭时与旧行为逐位一致。
     """
     n = len(cor['stations'])
-    if drop_hidden is None:
-        drop_hidden = os.environ.get('CHAICHE_DROP_HIDDEN') == '1'
     A, y = [], []
-    prov = []          # 每行来源：(sers 下标, 起始 stop 序号, 结束 stop 序号)
-    sers = []
     used = 0
     for code, stops in stops_by_train.items():
         ser = stop_series(cor, stops)
@@ -1214,8 +1143,6 @@ def fit_profile(cor, stops_by_train, verbose=True, drop_hidden=None):
         if bad:
             continue
         used += 1
-        sid = len(sers)
-        sers.append(ser)
         for a_i in range(len(ser) - 1):
             i0, _, d0, _, _ = ser[a_i]
             for b_i in range(a_i + 1, len(ser)):
@@ -1227,11 +1154,8 @@ def fit_profile(cor, stops_by_train, verbose=True, drop_hidden=None):
                 dwell = sum(ser[k][3] for k in range(a_i + 1, b_i))
                 A.append(row)
                 y.append(a1 - d0 - dwell)
-                prov.append((sid, a_i, b_i))
     if len(A) < n:
         return None
-    if drop_hidden and len(sers) >= 3:
-        y = _drop_hidden_resid(cor, stops_by_train, sers, prov, y)
 
     # ── 有界最小二乘（active set）────────────────────────────────
     # 只约束「每段 >= 0」远远不够。60 km 的区间给 5 分钟、10 km 却给 40 分钟，
