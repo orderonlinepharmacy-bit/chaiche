@@ -28,7 +28,11 @@
     // C-24 恢复通道（2026-11-24）：出站分岔但进站段能证明两车同线时不排除。
     // 两个门槛挡「站名交集假象」（短区间判不出速度、两车从没同过站）。
     C24_MIN_SPAN_KM: 50,     // 两车在本走廊的共同起跑段至少这么长
-    C24_MIN_COMMON: 2        // 或本站之前共同停靠过至少这么多站
+    C24_MIN_COMMON: 2,       // 或本站之前共同停靠过至少这么多站
+    // C-35a（2026-11-25）：双向锚点都可用时前向腿的权重，后向 = 1 - 此值。
+    // 后向腿 T[(i,i1)] 取池内最快车，目标车区间内有隐藏长停时会被污染
+    // （实测偏晚 +12.65 分、P90 19.13），故压低权重。Python 侧叫 chaiche.PASS_W_FWD。
+    PASS_W_FWD: 0.70
   };
 
   // 2026-11-06 用户裁决：把「区间均速物理上限」与 C-19 的旅行速度 vmax 解耦。
@@ -258,15 +262,18 @@
       for (i in pts) {
         if (!pts.hasOwnProperty(i)) continue;
         i = +i;
-        var f = pts[i][0], b = pts[i][1], est = [];
+        var f = pts[i][0], b = pts[i][1], est = [], sw = 0;
         if (f !== null && b !== null) {
-          // 双向平均只能抵消随机噪声，「通过 vs 停车」是系统偏差，
-          // 两侧必须各自修正。原来这一支漏了修正，与下面单向的两支
-          // 差半个停站惩罚，单调性夹一下就会把连续几个站挤成同一分钟。
-          if (d0 + f <= a1) est.push(d0 + f - half);
-          if (a1 - b >= d0) est.push(a1 - b + half);
+          // 双向都有时按 CFG.PASS_W_FWD 加权（C-35a，Python 侧 chaiche.py 同名同义）。
+          // 等权只能抵消随机噪声，「通过 vs 停车」是系统偏差，两侧必须各自修正；
+          // 后向腿还会被区间内的隐藏长停污染，故压低它的权重。
+          // 越界守卫吃掉一条腿时权重自动归一，等价于只用剩下的那条。
+          if (d0 + f <= a1) { est.push([d0 + f - half, CFG.PASS_W_FWD]); sw += CFG.PASS_W_FWD; }
+          if (a1 - b >= d0) { est.push([a1 - b + half, 1 - CFG.PASS_W_FWD]); sw += 1 - CFG.PASS_W_FWD; }
           if (est.length) {
-            known[i] = est.reduce(function (x, y) { return x + y; }, 0) / est.length;
+            known[i] = sw > 0
+              ? est.reduce(function (acc, e) { return acc + e[0] * e[1]; }, 0) / sw
+              : est[0][0];
           }
         } else if (f !== null) {
           // 测量车是「进站停车」，目标车是「通过」，那一下减速不用付

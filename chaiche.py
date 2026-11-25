@@ -65,6 +65,19 @@ LOW_CONF_P90 = 5
 C24_MIN_SPAN_KM = 50.0      # 两车在本走廊的共同起跑段至少这么长
 C24_MIN_COMMON = 2          # 或本站之前共同停靠过至少这么多站
 
+# C-35a（2026-11-25）：前后向两条锚点腿不再等权，前向权重取 0.70。
+#
+# 依据（留一法 6,423 站 / 102 走廊 / 池 2026-11-23）：
+#   · 后向腿 `a1 − T[(i,i1)]` 的 T 取 min over 池内车，等价于「池里最快的车」。
+#     但目标车若在区间内有隐藏长停（夜间动卧整备、普速待避），后向腿会被污染，
+#     实测系统偏晚 +12.65 分、P90 19.13 分、91.5% 超 3 分；前向腿 `d0 + T[(i0,i)]`
+#     从上一个真实停站出发，偏早 −5.27 分、P90 11.13。
+#   · 等权平均只能抵消随机噪声，压不平这种单向系统偏差（残 +1.50），加权可以。
+#   · 固定 w：全量 P90 4.50→3.00、超 3 分 15.7%→10.0%、偏差中位 +1.00→+0.21。
+#     逐走廊自适应权重试过，|d|P50 与最优 w 的相关只有 −0.389，反而更差，故不采用。
+# 只用一边时权重自动归一为 1，行为与改动前逐位相同。
+PASS_W_FWD = 0.70           # 双向锚点都可用时，前向腿的权重（后向 = 1 − 此值）
+
 
 def segment_speed_limit(cor):
     """区间均速物理上限：剖面拟合 / 实测锚点 / 站间时分筛样本用。
@@ -1100,14 +1113,85 @@ def pick_profile(cor, pool, code, verbose=False):
     return '*', pool, None
 
 
-def fit_profile(cor, stops_by_train, verbose=True):
+DROP_HIDDEN_MIN = 8.0     # 超出同段常规多少分钟才判「隐藏停站」（保守，可调）
+
+
+def _drop_hidden_resid(cor, stops_by_train, sers, prov, y):
+    """把「没登记的停站时间」从观测里扣掉，再重拟剖面。
+
+    借鉴 B 站 BV1JJytzuEuP 的做法（他用 12306 站序跳号找不办客的隐藏停站），
+    这里换成**同区间时分离群**：先按原方程拟一次，算每趟每段的
+    「实测时分 − 期望时分」残差，显著高于同段常规的部分判为隐藏停站。
+
+    为什么要扣：原方程只减去**已知**停站。车在站表里有、但不办客的小站待避
+    20–30 分，这段时间没登记，会被整段算进 Σu，把剖面越拉越慢，
+    通过时刻随之系统性偏晚（基线 avg 偏差 +1.50 分）。
+
+    返回修正后的 y；不改变 A、不改判定路径。
+    """
+    base = fit_profile(cor, stops_by_train, verbose=False, drop_hidden=False)
+    if not base:
+        return y
+    u0 = base['u']
+    cell = {}                                  # (sid, k) -> (i0, i1, 残差分)
+    byseg = {}                                 # (i0, i1) -> [残差分]
+    for sid, ser in enumerate(sers):
+        for k in range(len(ser) - 1):
+            i0, i1 = ser[k][0], ser[k + 1][0]
+            if i1 <= i0:
+                continue
+            r = (ser[k + 1][1] - ser[k][2]) - sum(u0[i0:i1])
+            cell[(sid, k)] = (i0, i1, r)
+            byseg.setdefault((i0, i1), []).append(r)
+
+    def _med(v):
+        s = sorted(v)
+        m = len(s)
+        if not m:
+            return 0.0
+        return s[m // 2] if m % 2 else 0.5 * (s[m // 2 - 1] + s[m // 2])
+
+    allr = [r for v in byseg.values() for r in v]
+    gmed = _med(allr) if allr else 0.0
+    seg_med = {k: _med(v) for k, v in byseg.items()}
+
+    ex = {}                                    # sid -> {k: 应扣分钟}
+    n_hit, tot = 0, 0.0
+    for (sid, k), (i0, i1, r) in cell.items():
+        e = r - seg_med.get((i0, i1), gmed)
+        if e > DROP_HIDDEN_MIN:
+            ex.setdefault(sid, {})[k] = e
+            n_hit += 1
+            tot += e
+    if not ex:
+        return y
+
+    y2 = list(y)
+    for j, (sid, a_i, b_i) in enumerate(prov):
+        d = ex.get(sid)
+        if d:
+            y2[j] -= sum(v for k, v in d.items() if a_i <= k < b_i)
+    if os.environ.get('CHAICHE_DROP_HIDDEN_VERBOSE') == '1':
+        warn('[剖面] 隐藏停站扣除 %d 段 / 合计 %.0f 分' % (n_hit, tot))
+    return y2
+
+
+def fit_profile(cor, stops_by_train, verbose=True, drop_hidden=None):
     """拟合「自由运行剖面」：每段纯运行时分 u[i] + 每停站加减速惩罚 c。
 
     方程：到点(站i) − 发点(站o) = Σu[o..i] + 中间停站数 × c + Σ实际停站
     关键：实际停站项天然包含待避时间，所以待避车不会污染剖面。
+
+    `drop_hidden=True`（或环境变量 `CHAICHE_DROP_HIDDEN=1`）时，额外把
+    **未登记**的隐藏停站时分也扣掉，见 `_drop_hidden_resid()`。默认关闭，
+    关闭时与旧行为逐位一致。
     """
     n = len(cor['stations'])
+    if drop_hidden is None:
+        drop_hidden = os.environ.get('CHAICHE_DROP_HIDDEN') == '1'
     A, y = [], []
+    prov = []          # 每行来源：(sers 下标, 起始 stop 序号, 结束 stop 序号)
+    sers = []
     used = 0
     for code, stops in stops_by_train.items():
         ser = stop_series(cor, stops)
@@ -1130,6 +1214,8 @@ def fit_profile(cor, stops_by_train, verbose=True):
         if bad:
             continue
         used += 1
+        sid = len(sers)
+        sers.append(ser)
         for a_i in range(len(ser) - 1):
             i0, _, d0, _, _ = ser[a_i]
             for b_i in range(a_i + 1, len(ser)):
@@ -1141,8 +1227,11 @@ def fit_profile(cor, stops_by_train, verbose=True):
                 dwell = sum(ser[k][3] for k in range(a_i + 1, b_i))
                 A.append(row)
                 y.append(a1 - d0 - dwell)
+                prov.append((sid, a_i, b_i))
     if len(A) < n:
         return None
+    if drop_hidden and len(sers) >= 3:
+        y = _drop_hidden_resid(cor, stops_by_train, sers, prov, y)
 
     # ── 有界最小二乘（active set）────────────────────────────────
     # 只约束「每段 >= 0」远远不够。60 km 的区间给 5 分钟、10 km 却给 40 分钟，
@@ -1346,9 +1435,10 @@ def anchor_points(cor, stops_by_train, target_ser):
 def pass_times(cor, target_ser, prof, points=None):
     """目标车在各站时刻。
 
-    优先用「同锚点实测时分」定位中间站：前向、后向各一个估计，取二者平均；
-    只有一个方向就只用那一个。没有实测的站，退到剖面比例插值。
-    最后做单调性校正并夹在 (发点, 到点) 区间内。
+    优先用「同锚点实测时分」定位中间站：前向、后向各一个估计。
+      · 两边都有 → 按 `PASS_W_FWD`/`1-PASS_W_FWD` 加权（C-35a），不再等权；
+      · 只有一边 → 只用那一个（权重自动归一，与改动前逐位相同）。
+    没有实测的站，退到剖面比例插值。最后做单调性校正并夹在 (发点, 到点) 区间内。
     """
     res = {}
     for i, a, d, dw, nm in target_ser:
@@ -1366,18 +1456,21 @@ def pass_times(cor, target_ser, prof, points=None):
         half = ((prof or {}).get('c') or 0) / 2.0    # 单方向的加减速修正量
         for i, (f, b) in pts.items():
             if f is not None and b is not None:
-                # 双向都有时求平均可以抵消随机噪声，但「通过 vs 停车」的
-                # 系统偏差不会自己抵消，两侧都要各自修正。原来这一支没修正，
-                # 而下面单向的两支修正了，于是同一个站前后差半个停站惩罚
+                # 双向都有时按 PASS_W_FWD 加权（C-35a）。等权只能抵消随机噪声，
+                # 「通过 vs 停车」是系统偏差，两侧都要各自修正；后向腿还会被
+                # 区间内的隐藏长停污染，故压低它的权重。原来这一支没修正过
+                # 而下面单向的两支修正了，同一个站前后差半个停站惩罚
                 # （京广 c=22 分时差 11 分），单调性夹一下就把
                 # 北京丰台/房山东/良乡挤成同一分钟。
-                est = []
+                est = []                             # [(估计值, 权重)]
                 if d0 + f <= a1:
-                    est.append(d0 + f - half)
+                    est.append((d0 + f - half, PASS_W_FWD))
                 if a1 - b >= d0:
-                    est.append(a1 - b + half)
+                    est.append((a1 - b + half, 1.0 - PASS_W_FWD))
                 if est:
-                    known[i] = sum(est) / len(est)
+                    sw = sum(w for _, w in est)
+                    # 越界守卫吃掉一条腿时 sw 只剩一项的权重，除法即还原该腿本身
+                    known[i] = (sum(v * w for v, w in est) / sw) if sw > 0 else est[0][0]
             elif f is not None:
                 # 测量车是「进站停车」，目标车是「通过」。进站那一下减速
                 # 目标车不用付，所以前向估计要往前挪半个停站惩罚。
