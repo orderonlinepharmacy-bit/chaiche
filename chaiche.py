@@ -78,6 +78,14 @@ C24_MIN_COMMON = 2          # 或本站之前共同停靠过至少这么多站
 # 只用一边时权重自动归一为 1，行为与改动前逐位相同。
 PASS_W_FWD = 0.70           # 双向锚点都可用时，前向腿的权重（后向 = 1 − 此值）
 
+# C-37 守卫：同车标杆的区间总时分允许比目标车本段时长慢多少。
+# 大锚点（跨几十个区间）上「同时停首尾和中间站」的车往往是最慢的慢车，
+# 快车只停大站。留一法 6,423 站：无守卫 P90 2.59、带守卫 2.56（略好），
+# 且救回 Z15@长春 这类直达车被推晚 50 分、丢记录的情形。
+# 阈值不敏感：eps 0.05 / 0.10 / 0.20 的 P90 都是 2.56，取中间值。
+C37_MAX_OVER = 0.10         # 标杆可比目标车慢 10%
+C37_OVER_MIN = 5.0          # 再留 5 分绝对余量（短区间不误伤）
+
 
 def segment_speed_limit(cor):
     """区间均速物理上限：剖面拟合 / 实测锚点 / 站间时分筛样本用。
@@ -1310,6 +1318,20 @@ def anchor_points(cor, stops_by_train, target_ser):
     中间十几个站全靠它插值，任何区段的偏差都整段平移。而实测时分是
     「从同一个锚点出发」，与目标车起点完全一致，不需要任何换算。
 
+    **两条腿必须来自同一趟标杆车（C-37）**：前向腿是「i0→i」、后向腿是
+    「i→i1」，若各自取不同的最快车，两腿相加会比任何一趟真实跑完 i0→i1
+    的车都短（少掉的正是两车各自的富余），估计系统性偏早。实测 75.8% 的
+    中间站原本就落在这个情形里。改为优先取「同时停 i0/i/i1、且区间总时分
+    最短」的那趟车给两条腿，没有这种车时才退回逐腿取最小。
+
+    **但同车标杆必须真的够快（C37_MAX_OVER）**：跨几十个区间的大锚点上，
+    能同时停首尾和中间站的车往往是最慢的慢车（快车只停大站）。京哈普速
+    Z15 北京→哈尔滨一站直达，长春全靠 0→40 这个 40 区间的大锚点推，
+    同车标杆 T297 跑完要 822 分 —— 比 Z15 自己的 622 分还慢 200 分，
+    照用会把通过时刻从 1781（真值约 1777）推到 1829，直接丢掉一条真踩车。
+    所以标杆车的区间总时分超过目标车自身时长 ×(1+C37_MAX_OVER)+C37_OVER_MIN
+    时判定它不可信，退回逐腿最小。
+
     返回 {(i0,i1): {i: (前向分钟, 后向分钟)}}，两个方向都可能为 None。
     """
     kms = [s.get('km') for s in cor['stations']]
@@ -1324,33 +1346,58 @@ def anchor_points(cor, stops_by_train, target_ser):
             return True
         return (kb - ka) / (t / 60.0) <= vmax
 
+    # 每趟车的站序先摊平成 {站索引: 站记录}：下面按 (i0, i, i1) 三层遍历，
+    # 逐次调 stop_series 会把同一条站序重算上千遍（这是本函数的热点）。
+    poss = []
+    for st in (stops_by_train or {}).values():
+        ser = stop_series(cor, st)
+        if len(ser) >= 2:
+            poss.append({s[0]: s for s in ser})
+
     out = {}
     for k in range(len(target_ser) - 1):
         i0 = target_ser[k][0]
         i1 = target_ser[k + 1][0]
         if i1 - i0 < 2:
             continue
-        fwd, bwd = {}, {}
-        for code, st in stops_by_train.items():
-            ser = stop_series(cor, st)
-            pos = {s[0]: s for s in ser}
-            if i0 not in pos and i1 not in pos:
-                continue
-            for i in range(i0 + 1, i1):
-                if i not in pos:
-                    continue
-                if i0 in pos:
-                    t = pos[i][1] - pos[i0][2]
-                    if t > 0 and _ok(kms[i0], kms[i], t) and (i not in fwd or t < fwd[i]):
-                        fwd[i] = t
-                if i1 in pos:
-                    t = pos[i1][1] - pos[i][2]
-                    if t > 0 and _ok(kms[i], kms[i1], t) and (i not in bwd or t < bwd[i]):
-                        bwd[i] = t
+        span_t = target_ser[k + 1][1] - target_ser[k][2]     # 目标车本段时长
+        limit = span_t * (1.0 + C37_MAX_OVER) + C37_OVER_MIN
         pts = {}
         for i in range(i0 + 1, i1):
-            if i in fwd or i in bwd:
-                pts[i] = (fwd.get(i), bwd.get(i))
+            best = None            # (区间总时分, 前向腿, 后向腿) 同一趟标杆车
+            fmin = bmin = None     # 逐腿最小，仅作同车缺失时的回退
+            for pos in poss:
+                s_i = pos.get(i)
+                if s_i is None:
+                    continue
+                s0 = pos.get(i0)
+                s1 = pos.get(i1)
+                if s0 is None and s1 is None:
+                    continue
+                f = b = None
+                if s0 is not None:
+                    t = s_i[1] - s0[2]
+                    if t > 0 and _ok(kms[i0], kms[i], t):
+                        f = t
+                        if fmin is None or t < fmin:
+                            fmin = t
+                if s1 is not None:
+                    t = s1[1] - s_i[2]
+                    if t > 0 and _ok(kms[i], kms[i1], t):
+                        b = t
+                        if bmin is None or t < bmin:
+                            bmin = t
+                if f is not None and b is not None:
+                    # 元组比较自带确定性 tie-break（span → 前向腿 → 后向腿）。
+                    # 缺了它，两趟 span 相同的车谁先谁后取决于池的遍历顺序，
+                    # Python 的 dict 序与 JS 的对象 key 序不同 → 两端会分叉。
+                    cand = (s1[1] - s0[2], f, b)
+                    if cand[0] <= limit and (best is None or cand < best):
+                        best = cand
+            if best is not None:
+                pts[i] = (best[1], best[2])
+            elif fmin is not None or bmin is not None:
+                pts[i] = (fmin, bmin)
         if pts:
             out[(i0, i1)] = pts
     return out

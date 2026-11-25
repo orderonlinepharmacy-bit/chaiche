@@ -32,7 +32,14 @@
     // C-35a（2026-11-25）：双向锚点都可用时前向腿的权重，后向 = 1 - 此值。
     // 后向腿 T[(i,i1)] 取池内最快车，目标车区间内有隐藏长停时会被污染
     // （实测偏晚 +12.65 分、P90 19.13），故压低权重。Python 侧叫 chaiche.PASS_W_FWD。
-    PASS_W_FWD: 0.70
+    PASS_W_FWD: 0.70,
+    // C-37（2026-11-25）：同车标杆的区间总时分允许比目标车本段时长慢多少。
+    // 大锚点（跨几十个区间）上「同时停首尾和中间站」的车往往是最慢的慢车，
+    // 快车只停大站；照用会把直达车的通过时刻整体推晚（Z15@长春 实测差 50 分、
+    // 丢掉一条真踩车）。阈值不敏感：0.05/0.10/0.20 的留一法 P90 都是 2.56。
+    // Python 侧叫 chaiche.C37_MAX_OVER / C37_OVER_MIN，必须同值。
+    C37_MAX_OVER: 0.10,
+    C37_OVER_MIN: 5.0
   };
 
   // 2026-11-06 用户裁决：把「区间均速物理上限」与 C-19 的旅行速度 vmax 解耦。
@@ -190,8 +197,12 @@
   }
 
   // ── 实测锚点：任何同时停锚点 i0 与站 i 的车，给一个绝对走行时分 ──
+  // C-37：两条腿必须来自**同一趟**标杆车。前向腿「i0→i」与后向腿「i→i1」
+  // 若各自取不同的最快车，两腿相加会比任何一趟真实跑完 i0→i1 的车都短，
+  // 估计系统性偏早（实测 75.8% 的中间站原本如此）。优先取「同时停 i0/i/i1
+  // 且区间总时分最短」的车，没有这种车时才退回逐腿取最小（与改前逐位相同）。
   function anchorPoints(cor, trains, targetSer, reversed) {
-    var cache = {}, out = {}, k, code;
+    var out = {}, k, code;
     var vmax = segSpeedLimit(cor);
     var km = [];
     for (k = 0; k < cor.stations.length; k++) km.push(cor.stations[k].km);
@@ -203,40 +214,63 @@
       return (kb - ka) / (t / 60) <= vmax;
     }
 
-    function serOf(code) {
-      if (!(code in cache)) cache[code] = stopSeries(cor, trains[code], reversed);
-      return cache[code];
+    // 每趟车的站序先摊平成 {站索引: 站记录}：下面按 (i0, i, i1) 三层遍历，
+    // 逐次摊平会把同一条站序重算上千遍（这是本函数的热点）。
+    var poss = [], pos, ser, s;
+    for (code in trains) {
+      if (!trains.hasOwnProperty(code)) continue;
+      ser = stopSeries(cor, trains[code], reversed);
+      if (!ser || ser.length < 2) continue;
+      pos = {};
+      for (s = 0; s < ser.length; s++) pos[ser[s][0]] = ser[s];
+      poss.push(pos);
     }
 
     for (k = 0; k < targetSer.length - 1; k++) {
       var i0 = targetSer[k][0], i1 = targetSer[k + 1][0];
       if (i1 - i0 < 2) continue;
-      var fwd = {}, bwd = {}, pos;
-      for (code in trains) {
-        var ser = serOf(code);
-        pos = {};
-        var s;
-        for (s = 0; s < ser.length; s++) pos[ser[s][0]] = ser[s];
-        if (!(i0 in pos) && !(i1 in pos)) continue;
-        for (var i = i0 + 1; i < i1; i++) {
-          if (!(i in pos)) continue;
-          if (i0 in pos) {
-            var t = pos[i][1] - pos[i0][2];
-            if (t > 0 && plausible(km[i0], km[i], t) && (!(i in fwd) || t < fwd[i])) fwd[i] = t;
-          }
-          if (i1 in pos) {
-            var t2 = pos[i1][1] - pos[i][2];
-            if (t2 > 0 && plausible(km[i], km[i1], t2) && (!(i in bwd) || t2 < bwd[i])) bwd[i] = t2;
-          }
-        }
-      }
+      // C-37 守卫：标杆车的区间总时分不得超过目标车自身本段时长 ×(1+CFG.C37_MAX_OVER)
+      // + CFG.C37_OVER_MIN。大锚点上「同时停首尾和中间站」的车往往是最慢的慢车
+      // （快车只停大站），照用会把直达车的通过时刻整体推晚（Z15@长春 实测差 50 分）。
+      var spanT = targetSer[k + 1][1] - targetSer[k][2];
+      var limit = spanT * (1 + CFG.C37_MAX_OVER) + CFG.C37_OVER_MIN;
       var pts = {}, any = false;
-      for (var j = i0 + 1; j < i1; j++) {
-        if ((j in fwd) || (j in bwd)) {
-          pts[j] = [fwd.hasOwnProperty(j) ? fwd[j] : null,
-                    bwd.hasOwnProperty(j) ? bwd[j] : null];
-          any = true;
+      for (var i = i0 + 1; i < i1; i++) {
+        var best = null, fmin = null, bmin = null;
+        for (var p = 0; p < poss.length; p++) {
+          pos = poss[p];
+          var s_i = pos[i];
+          if (!s_i) continue;
+          var s0 = pos[i0], s1 = pos[i1];
+          if (!s0 && !s1) continue;
+          var f = null, b = null, t;
+          if (s0) {
+            t = s_i[1] - s0[2];
+            if (t > 0 && plausible(km[i0], km[i], t)) {
+              f = t;
+              if (fmin === null || t < fmin) fmin = t;
+            }
+          }
+          if (s1) {
+            t = s1[1] - s_i[2];
+            if (t > 0 && plausible(km[i], km[i1], t)) {
+              b = t;
+              if (bmin === null || t < bmin) bmin = t;
+            }
+          }
+          if (f !== null && b !== null) {
+            // 显式 tie-break（span → 前向腿 → 后向腿），与 Python 侧元组比较同序。
+            // 缺了它，两趟 span 相同的车谁先谁后取决于对象的 key 序，两端会分叉。
+            var span = s1[1] - s0[2];
+            if (span <= limit &&
+                (best === null || span < best[0] ||
+                 (span === best[0] && (f < best[1] || (f === best[1] && b < best[2]))))) {
+              best = [span, f, b];
+            }
+          }
         }
+        if (best !== null) { pts[i] = [best[1], best[2]]; any = true; }
+        else if (fmin !== null || bmin !== null) { pts[i] = [fmin, bmin]; any = true; }
       }
       if (any) out[i0 + ',' + i1] = pts;
     }
