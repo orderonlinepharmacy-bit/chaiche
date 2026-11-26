@@ -23,8 +23,13 @@
     CLOCK_TOL: 240,          // 跨零点归一化容差：下一站不可能比上一站早 4 小时以上
     FORCED_TOL: 15,          // 强制定位时允许偏离窗口的最大分钟数
     // C-32（2026-11-24）：剖面残差 P90 超过这个值＝低置信走廊（与 C-6 的
-    // lowConf 同一阈值，Python 侧叫 chaiche.LOW_CONF_P90）。
+    // lowConf 同一阈值，Python 侧叫 chaiche.LOW_CONF_P90）。C-32b 起只用于页面提示，
+    // 不再参与事件判定——判定改读站级 |d|（见 C32_DLEG）。
     LOW_CONF_P90: 5,
+    // C-32b（2026-11-26）：站级两腿分歧 >= 此值 → 该站推算不用于「确认」。
+    // 留一法 6,423 站：|d|<10 时误差 P90 0.8–1.6 分，>=20 时 12–31 分；
+    // |d| 缺失（单腿/纯剖面插值）P90 6.43 分，同样判低置信。Python 同名同值。
+    C32_DLEG: 10,
     // C-24 恢复通道（2026-11-24）：出站分岔但进站段能证明两车同线时不排除。
     // 两个门槛挡「站名交集假象」（短区间判不出速度、两车从没同过站）。
     C24_MIN_SPAN_KM: 50,     // 两车在本走廊的共同起跑段至少这么长
@@ -282,7 +287,7 @@
     var res = {}, k, i;
     for (k = 0; k < targetSer.length; k++) {
       var s = targetSer[k];
-      res[s[0]] = { arr: s[1], dep: s[2], dwell: s[3], stop: true, name: s[4] };
+      res[s[0]] = { arr: s[1], dep: s[2], dwell: s[3], stop: true, name: s[4], dleg: null };
     }
     var cum = prof ? prof.cum : null;
     var half = ((prof && prof.c) || 0) / 2;
@@ -291,7 +296,7 @@
       var i0 = targetSer[k][0], d0 = targetSer[k][2];
       var i1 = targetSer[k + 1][0], a1 = targetSer[k + 1][1];
       var pts = points[i0 + ',' + i1] || {};
-      var known = {};
+      var known = {}, dlegs = {};   // dlegs：该站两条腿估计的分歧（C-32b）
 
       for (i in pts) {
         if (!pts.hasOwnProperty(i)) continue;
@@ -308,6 +313,9 @@
             known[i] = sw > 0
               ? est.reduce(function (acc, e) { return acc + e[0] * e[1]; }, 0) / sw
               : est[0][0];
+            // 两条腿都在时才谈「分歧」。|d| = |(d0+f-half)-(a1-b+half)|
+            // = |span_donor - span_t - c|，纯时刻表量，零额外成本。
+            if (est.length === 2) dlegs[i] = Math.abs(est[0][0] - est[1][0]);
           }
         } else if (f !== null) {
           // 测量车是「进站停车」，目标车是「通过」，那一下减速不用付
@@ -345,7 +353,9 @@
         tt = Math.max(tt, prev + 0.1);
         tt = Math.min(tt, a1 - 0.1);
         prev = tt;
-        res[i] = { arr: tt, dep: tt, dwell: 0, stop: false, name: cor.stations[i].name };
+        res[i] = { arr: tt, dep: tt, dwell: 0, stop: false,
+                   name: cor.stations[i].name,
+                   dleg: (i in dlegs) ? dlegs[i] : null };
       }
     }
     return res;
@@ -605,10 +615,8 @@
     var tOk = linePaceOk(cor, targetSer);
     var corNames = (cor.stations || []).map(function (s) { return s.name; });
     var lineExtra = cor.lineExtra || [];
-    // C-32：本条走廊是否低置信。profP90 由 build_site 写进 rail.js，反向走廊在
-    // makeReversed 里已经拷过去（漏拷的后果是「正走降待定、倒走仍确认」）。
-    var corLowConf = (cor.profP90 !== null && cor.profP90 !== undefined &&
-                      cor.profP90 > CFG.LOW_CONF_P90);
+    // C-32b（2026-11-26）：低置信判据改为站级 |d|（读 pt[i].dleg），不再用走廊
+    // profP90。profP90 仍写进 rail.js 供页面提示，但不再参与事件判定。
 
     for (var other in trains) {
       if (!trains.hasOwnProperty(other) || other === targetCode) continue;
@@ -730,16 +738,23 @@
           cl.tags = cl.tags.concat(['flip_proof']);
           cl.reason = '两端区间内位置交换成立（通过时刻差 ' + Math.abs(vd.margin).toFixed(1) + ' 分，估算误差内）';
         }
-        // C-32（2026-11-24 用户裁决）：低置信走廊的「负余量纯通过式」降待定。
-        // 依 C-6 的 lowConf 定义（profP90 > LOW_CONF_P90）。只降负余量（反证据）、
-        // 只降纯通过式、flip_proof 不降（区间换位是独立佐证），所以同一条走廊里
-        // 会「一部分降待定、一部分仍确认」，这是有意的，不是漏改。
+        // C-32（2026-11-24 用户裁决）：低置信处的「负余量纯通过式」降待定。
+        // C-32b（2026-11-26）：载体从走廊 profP90 换成站级 |d|（两腿分歧）。
+        // 走廊残差只说整条线难拟合，站级 |d| 才对应「这一条记录准不准」：
+        // 留一法 6,423 站上 |d|<10 时误差 P90 0.8–1.6 分，>=20 时 12–31 分。
+        // |d| 缺失（只有一腿、或纯剖面插值）同样判低置信（该组 P90 6.43 分）。
+        // 只降负余量（反证据）、只降纯通过式、flip_proof 不降（区间换位是独立佐证）。
         // 必须放在 C-26 之后，否则刚降下的又被 flip 提回 hits。
-        if (corLowConf && cl.bucket === 'hits' && cl.tags.indexOf('flip_proof') < 0 &&
-            purePassNow && vd.margin < 0 && !forced) {
+        var dl = p.dleg;
+        if (cl.bucket === 'hits' && cl.tags.indexOf('flip_proof') < 0 &&
+            purePassNow && vd.margin < 0 && !forced &&
+            (dl === null || dl === undefined || dl >= CFG.C32_DLEG)) {
           cl.bucket = 'weak'; cl.grade = 'C';
           cl.tags = cl.tags.concat(['lowconf_margin']);
-          cl.reason = '低置信走廊（剖面残差 P90>' + CFG.LOW_CONF_P90 + '），负余量通过式：' + cl.reason;
+          cl.reason = '该站两条腿分歧' +
+            (dl === null || dl === undefined ? '缺失（推算不可用于确认）'
+              : ' ' + dl.toFixed(1) + ' 分（≥ ' + CFG.C32_DLEG + '）') +
+            '，负余量通过式：' + cl.reason;
         }
         var wLast = (vd.role === 'T') ? serFull[serFull.length - 1][4] : targetSer[targetSer.length - 1][4];
         var wTerm = (vd.role === 'T') ? termO : termT;

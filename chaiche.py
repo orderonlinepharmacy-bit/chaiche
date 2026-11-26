@@ -57,6 +57,18 @@ MAX_PLAUSIBLE_KPH = 400     # 区间均速上限，超出说明里程表与实�
 MIN_PLAUSIBLE_KPH = 12      # 区间均速下限，低于此说明拟合把时间堆到了别的段上
 # C-32（2026-11-24）：剖面残差 P90 超过这个值＝低置信走廊，页面标「仅供参考」，
 # 且负余量的纯通过式事件按待定处理。build_site.py 的 lowConf 用同一个常量。
+#
+# C-32b（2026-11-26）：C-32 的**降级判据**从「走廊级 profP90」换成「站级 |d|」。
+# 走廊 profP90 是全走廊混拟合的残差，只能说明这条走廊整体难拟合；真正决定
+# 某一条记录可不可信的是**这一站**的推算误差。留一法 6,423 站实测（池 2026-11-23）：
+#   |d| 2–5    P90 0.80   超容差 3 分 1.7%
+#   |d| 5–10   P90 1.64   2.5%
+#   |d| 10–20  P90 4.34   23.0%
+#   |d| 20–30  P90 12.20  64.8%
+#   |d| >=30   P90 31.02  84.2%
+#   |d| 缺失(单腿/纯剖面)  P90 6.43  52.8%
+# 单调关系极强，10 分是「P90 刚超过 3 分容差」的拐点（10–12 档 P90 3.20）。
+C32_DLEG = 10.0             # 站级两腿分歧 >= 此值 → 该站推算不可用于「确认」
 LOW_CONF_P90 = 5
 
 # C-24 恢复通道（2026-11-24）：出站分岔但进站段能证明两车同线时，越行发生在
@@ -1413,7 +1425,8 @@ def pass_times(cor, target_ser, prof, points=None):
     """
     res = {}
     for i, a, d, dw, nm in target_ser:
-        res[i] = {'arr': a, 'dep': d, 'dwell': dw, 'stop': True, 'name': nm}
+        res[i] = {'arr': a, 'dep': d, 'dwell': dw, 'stop': True, 'name': nm,
+                  'dleg': None}
     cum = prof['cum'] if prof else None
     points = points or {}
 
@@ -1424,6 +1437,7 @@ def pass_times(cor, target_ser, prof, points=None):
         pts = points.get((i0, i1)) or {}
 
         known = {}
+        dlegs = {}                                   # C-32b：该站两腿估计的分歧
         half = ((prof or {}).get('c') or 0) / 2.0    # 单方向的加减速修正量
         for i, (f, b) in pts.items():
             if f is not None and b is not None:
@@ -1442,6 +1456,10 @@ def pass_times(cor, target_ser, prof, points=None):
                     sw = sum(w for _, w in est)
                     # 越界守卫吃掉一条腿时 sw 只剩一项的权重，除法即还原该腿本身
                     known[i] = (sum(v * w for v, w in est) / sw) if sw > 0 else est[0][0]
+                    if len(est) == 2:
+                        # 两条腿都在时才谈「分歧」。|d| = |(d0+f-half)-(a1-b+half)|
+                        # = |span_donor - span_t - c|，纯时刻表量，零额外成本。
+                        dlegs[i] = abs(est[0][0] - est[1][0])
             elif f is not None:
                 # 测量车是「进站停车」，目标车是「通过」。进站那一下减速
                 # 目标车不用付，所以前向估计要往前挪半个停站惩罚。
@@ -1475,7 +1493,7 @@ def pass_times(cor, target_ser, prof, points=None):
             t = min(t, a1 - 0.1)
             prev = t
             res[i] = {'arr': t, 'dep': t, 'dwell': 0.0, 'stop': False,
-                      'name': cor['stations'][i]['name']}
+                      'name': cor['stations'][i]['name'], 'dleg': dlegs.get(i)}
     return res
 
 
@@ -2419,12 +2437,12 @@ def _classify(margin, inside, p_entry, dw_w, forced, tol):
 
 
 def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
-               target_stops=None, lowconf=False):
+               target_stops=None):
     """一次判定，两次投影。返回 dict：hits / weak / taken / taken_weak / notes。
 
-    lowconf：本走廊是否低置信（剖面残差 P90 > LOW_CONF_P90）。调用方已经算过
-    `corridor_tol` 的话顺手取 `corridor_p90` 即可（同一个缓存），不要在这里现算——
-    judge_pair 会被逐对接调用，现算等于把 O(池) 的拟合塞进 O(池²) 的内层循环。
+    C-32b（2026-11-26）起不再接收走廊级 lowconf：低置信判据改为读 `pt[i]['dleg']`
+    （该站两条腿的分歧，由 `pass_times` 顺带算出）。走廊 profP90 只留作页面提示，
+    不再参与事件判定。
     """
     hits, weak, taken, taken_weak, notes = [], [], [], [], []
     lo, hi = target_ser[0][0], target_ser[-1][0]
@@ -2581,23 +2599,31 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
                 bucket, grade = 'hits', 'B'
                 tags = tags + ['flip_proof']
                 reason = '两端区间内位置交换成立（通过时刻差 %.1f 分，估算误差内）' % abs(margin)
-            # C-32（2026-11-24 用户裁决）：低置信走廊的「负余量纯通过式」降待定。
-            # 缘起：C-6 把容差压到 3 分，但剖面残差 P90 > 5 的走廊里，通过时刻的实际
-            # 估算误差 P90 经留一法实测是中位 6.5 分（高置信组 2.5 分）——在那种地方
-            # 用 ±3 分判定「确认」，是拿标称容差套真实误差，名不副实。
+            # C-32（2026-11-24 用户裁决）：低置信处的「负余量纯通过式」降待定。
+            # 缘起：C-6 把容差压到 3 分，但在推算误差本身就超过 3 分的地方用 ±3 分
+            # 判定「确认」，是拿标称容差套真实误差，名不副实。
+            # C-32b（2026-11-26）：**载体从走廊 profP90 换成站级 |d|（两腿分歧）**。
+            # 走廊残差只能说明整条线难拟合，站级 |d| 才对应「这一条记录准不准」；
+            # 留一法 6,423 站上 |d| 与真实误差强单调（|d|<10 时 P90 0.8–1.6 分，
+            # >=20 时 P90 12–31 分）。|d| 缺失（只有一腿、或纯剖面插值）同样判低置信
+            # ——留一法实测该组 P90 6.43 分、超容差 52.8%，比双向俱全的差一个量级。
             # 三条边界（缺一不可，都是有意为之）：
             #   · 只降负余量：负余量是**反证据**（通过时刻落在停站窗口之外），
             #     0–3 分的正余量只是证据不足，仍按 B 处理；所以同一条走廊里
             #     会出现「一部分降待定、一部分仍确认」，不是漏改。
             #   · 只降纯通过式（停站方 ≥5 分、通过方不停）：这是估算依赖最强的一类。
-            #   · flip_proof 不降：区间换位是独立佐证，比走廊先验更硬（C-26 的立条款理由）。
+            #   · flip_proof 不降：区间换位是独立佐证，比单站推算更硬（C-26 立条款理由）。
             # 必须放在 C-26 之后，否则刚降到 weak 的又被名单里的分支提回 hits。
-            if (lowconf and bucket == 'hits' and 'flip_proof' not in tags
-                    and _pure_pass and margin < 0 and not forced):
+            _dleg = p.get('dleg')
+            if (bucket == 'hits' and 'flip_proof' not in tags
+                    and _pure_pass and margin < 0 and not forced
+                    and (_dleg is None or _dleg >= C32_DLEG)):
                 bucket, grade = 'weak', 'C'
                 tags = tags + ['lowconf_margin']
-                reason = '低置信走廊（剖面残差 P90>%.0f），负余量通过式：%s' % (
-                    LOW_CONF_P90, reason)
+                reason = ('该站两条腿分歧%s（%s），负余量通过式：%s'
+                          % ('缺失' if _dleg is None else ' %.1f 分' % _dleg,
+                             '推算不可用于确认' if _dleg is None
+                             else '≥ %.0f 分' % C32_DLEG, reason))
             # C-9：停站方在本走廊的最后停站 ≠ 其全程末站 → 跨线长停
             _w_last = ser_o_full[-1][4] if role == 'T' else target_ser[-1][4]
             _w_term = term_o if role == 'T' else term_t
@@ -3374,17 +3400,14 @@ def _analyze_on(code, cor, payload, tstops, verbose=True):
     # C-6：容差按该走廊全池剖面残差 P90 定（clamp 1–9），剖面不可用时退回 3 分
     tol = corridor_tol(cor, payload['stops'])
     tol_src = 'p90'
-    # C-32：低置信走廊标记。corridor_tol 刚把 P90 算过并缓存，
-    # 这里取的是同一份（不要用子池现算，否则会把整条走廊的缓存污染成子池口径）。
-    _p90 = corridor_p90(cor, payload['stops'])
-    lowconf = bool(_p90 is not None and _p90 > LOW_CONF_P90)
+    # C-32b：走廊级低置信不再参与判定（改读 pass_times 给出的站级 |d|），
+    # 所以这里也不再取 corridor_p90——页面上的 profP90/lowConf 提示由 build_site 产出。
     # 终到站口径（P03-FIX）：反向判定要排除「本车全程真终到站」的长停窗口，
     # 所以必须把**完整经停序列**（tstops）传下去——ser 只是走廊内的切片。
     term = _true_terminal_name(tstops)
     if verbose and term is None:
         warn('[no_terminal_data] %s 经停序列缺终到站，反向后不做终到站过滤' % code)
-    _pair = judge_pair(cor, code, ser, pt, payload['stops'], tol, prof, tstops,
-                       lowconf=lowconf)
+    _pair = judge_pair(cor, code, ser, pt, payload['stops'], tol, prof, tstops)
     hits, weak, notes = _pair['hits'], _pair['weak'], _pair['notes']
     taken, taken_weak = _pair['taken'], _pair['taken_weak']
     # C2-B-GEO：按径路证据剔除「整趟车不经过该站」的插值虚构事件。
