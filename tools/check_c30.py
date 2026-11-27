@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""check_c30.py — C-30 判据 5 的可执行形态（只读、零依赖）
+
+C-30 的回归样本原来是「踩 5 趟、等级不变（B/B/B/A/B）、待定 0」——拿输出桶当门禁。
+2026-11-27 起改为**逐站快照**：桶 + 车次 + 余量（±2 分带）。
+
+本工具把这张快照变成一条命令，供任何改动判定阈值的提交前后对照：
+
+    python tools/check_c30.py
+
+返回码：0 通过（允许「桶变但余量在带内」，会打 NOTE）/ 1 失败 / 2 环境不可用。
+
+样本（G54 @ 2026-11-08 图定，池取 cache 最新）：
+    枣庄   待定（被同车 G2582 的曲阜东记录顶替，落 extra_stations）
+    曲阜东 确认 B / G2582 / −2.09
+    泰安   确认 B / G2580 / +0.76
+    德州东 无记录（C-24b：京沪高速线 vs 石济客专线，不同车场 → 不算失败）
+    沧州西 确认 B / G2578 / −1.41
+
+口径说明：余量 = 被踩车发车时刻 − 本车推算通过时刻（负值 = 推算偏晚）。
+判据 6 另有一条纪律：**确认条数不是质量指标**，本工具不统计条数，只比余量。
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.dirname(HERE)
+sys.path.insert(0, BASE)
+
+TOL = 2.0          # 余量允许漂移（分）
+DAY = '2026-11-08'     # 图定日（不是池日期）
+CODE = 'G54'
+
+# 站名 -> (期望桶, 车次, 期望余量)；桶 'none' 表示不该有任何记录
+EXPECT = {
+    '枣庄':   ('weak', 'G2582', -1.61),
+    '曲阜东': ('hits', 'G2582', -2.09),
+    '泰安':   ('hits', 'G2580', 0.76),
+    '德州东': ('none', None, None),
+    '沧州西': ('hits', 'G2578', -1.41),
+}
+# 枣庄的余量不落在任何列表里（候选被同车顶替后只留站名），单独按「落 extra_stations」验
+EXTRA_ONLY = {'枣庄'}
+
+
+def main():
+    try:
+        import chaiche as C
+    except Exception as e:
+        print('不能 import chaiche：%s' % e)
+        return 2
+    try:
+        C.load_stations()
+        cors = C.load_corridors()
+    except Exception as e:
+        print('读不到站表/走廊：%s' % e)
+        return 2
+
+    plan = C.plan_route(CODE, cors, DAY, 14)
+    if not plan or not plan.get('segs'):
+        print('plan_route 失败：%s 在 %s 没有可用走廊段' % (CODE, DAY))
+        return 2
+    first = next(iter(plan['pools'].values()))
+    tstops = first['stops'][CODE]
+
+    found, extra_owner = {}, {}
+    for seg in plan['segs']:
+        key = seg['key']
+        res = C._analyze_on(CODE, cors[key], plan['pools'][key], tstops, verbose=False)
+        if not res:
+            continue
+        for bucket in ('hits', 'weak', 'taken', 'taken_weak'):
+            for r in res.get(bucket) or []:
+                nm = r.get('station')
+                if nm in EXPECT and nm not in found:
+                    found[nm] = (bucket, r.get('code'), r.get('margin'))
+                for ex in r.get('extra_stations') or []:
+                    if ex in EXPECT:
+                        extra_owner.setdefault(ex, (bucket, r.get('code'), r.get('idx')))
+
+    bad, notes = [], []
+    for nm, (want_b, want_code, want_m) in EXPECT.items():
+        got = found.get(nm)
+        if want_b == 'none':
+            if got:
+                bad.append('%s 期望无记录，实际 %s/%s margin=%+.2f' % (nm, got[0], got[1], got[2]))
+            elif nm in extra_owner:
+                bad.append('%s 期望无记录，实际落在 %s 记录的 extra_stations' % (nm, extra_owner[nm][1]))
+            else:
+                print('✅ %-4s 无记录（C-24b 机制排除）' % nm)
+            continue
+        if nm in EXTRA_ONLY:
+            if nm in extra_owner:
+                print('✅ %-4s 无独立记录，落 %s 记录的 extra_stations（同车顶替）'
+                      % (nm, extra_owner[nm][1]))
+            else:
+                bad.append('%s 期望被同车顶替（落 extra_stations），实际没找到' % nm)
+            continue
+        if not got:
+            bad.append('%s 期望 %s/%s，实际无记录' % (nm, want_b, want_code))
+            continue
+        b, code, m = got
+        dm = abs((m or 0.0) - want_m)
+        ok_code = (code == want_code)
+        ok_m = dm <= TOL
+        ok_b = (b == want_b)
+        mark = '✅' if (ok_code and ok_m) else '❌'
+        print('%s %-4s %s/%s margin=%+.2f（期望 %s/%s %+.2f，差 %.2f）'
+              % (mark, nm, b, code, m or 0.0, want_b, want_code, want_m, dm))
+        if not ok_code:
+            bad.append('%s 车次变了：%s → %s' % (nm, want_code, code))
+        if not ok_m:
+            bad.append('%s 余量漂移 %.2f 分 > %.1f：需归因' % (nm, dm, TOL))
+        if ok_code and ok_m and not ok_b:
+            notes.append('%s 桶由 %s 变 %s（余量在 ±%.1f 带内，按 C-30 判据 5 算通过，提交说明须点名）'
+                         % (nm, want_b, b, TOL))
+
+    for n in notes:
+        print('NOTE ' + n)
+    if bad:
+        print('\n失败 %d 项：' % len(bad))
+        for b in bad:
+            print('  - ' + b)
+        return 1
+    print('\nC-30 判据 5 样本通过（%d 站）' % len(EXPECT))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
