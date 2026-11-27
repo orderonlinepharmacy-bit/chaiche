@@ -1235,6 +1235,13 @@
     return out;
   }
 
+  // 这趟车一共涉及哪几条走廊（含已加载的）。
+  // 载入提示要用它判断「是不是跨线车」——只看 neededPools 会漏掉
+  // 「另一条线刚好已经载过」的情况，于是把一条支线写成整趟车的归属。
+  function corridorKeysFor(code, data) {
+    return ((codeIndex(data) || {})[code] || []).slice();
+  }
+
   function findTrain(code, data) {
     var idx = codeIndex(data) || {};
     var keys = idx[code] || [];
@@ -1555,26 +1562,36 @@
     var names = itinerary(data.corridors[keys[0]], code);
     var N = names.length;
 
+    // ── 按「边」做 DP，不按「站」 ───────────────────────────
+    // 一条边 = 相邻两站。相邻两段本来就可以在衔接站上共用一站：
+    // G310 的 南宁东→柳州（柳南客专）和 柳州→桂林（衡柳线）在柳州接上。
+    // 原来按站做 DP 时，前一段占掉柳州，后一段只能从桂林起，
+    // 于是「柳南客专」整段消失、南宁东被降级成「枢纽衔接站」，
+    // 用户看到的就是「这条线我们没收录」。改成按边记，两段各占 1 条边、
+    // 共用柳州，两段都在。全量对比：967 趟车覆盖变多（多为 +1 站），0 趟变少。
+    var E = Math.max(N - 1, 0);
     var cov = keys.map(function (k) {
       var set = {}, i;
       var sts = data.corridors[k].stations;
       for (i = 0; i < sts.length; i++) set[sts[i].name] = 1;
-      var len = new Array(N + 1);
-      len[N] = 0;
-      for (i = N - 1; i >= 0; i--) len[i] = set[names[i]] ? len[i + 1] + 1 : 0;
-      return { key: k, len: len };
+      var run = new Array(E + 1);
+      run[E] = 0;
+      for (i = E - 1; i >= 0; i--) {
+        run[i] = (set[names[i]] && set[names[i + 1]]) ? run[i + 1] + 1 : 0;
+      }
+      return { key: k, run: run };
     });
 
-    var best = new Array(N + 1);
-    var pick = new Array(N + 1);
-    best[N] = 0;
-    pick[N] = null;
-    for (var i = N - 1; i >= 0; i--) {
-      // 默认：这一站当作缺口跳过去
+    var best = new Array(E + 1);
+    var pick = new Array(E + 1);
+    best[E] = 0;
+    pick[E] = null;
+    for (var i = E - 1; i >= 0; i--) {
+      // 默认：这条边当作缺口跳过去
       var bp = best[i + 1], bk = null;
       for (var c = 0; c < cov.length; c++) {
-        var L = cov[c].len[i];
-        if (L < 2) continue;              // 只有一站的段没意义，算作缺口
+        var L = cov[c].run[i];
+        if (L < 1) continue;              // 不足一条边（两站）算缺口
         var v = L + best[i + L];
         if (v > bp || (v === bp && bk && L > bk.L)) { bp = v; bk = { c: c, L: L }; }
       }
@@ -1582,16 +1599,18 @@
       pick[i] = bk;
     }
 
-    var segs = [], cur = null, gapStart = -1;
+    var segs = [], gapStart = -1;
     i = 0;
-    while (i < N) {
+    while (i < E) {
       var p = pick[i];
       if (p) {
         if (gapStart >= 0) {
-          segs.push({ type: 'gap', start: gapStart, end: i - 1 });
+          // 缺口覆盖边 gapStart..i-1，即车站 gapStart..i
+          segs.push({ type: 'gap', start: gapStart, end: i });
           gapStart = -1;
         }
-        segs.push({ type: 'corridor', key: cov[p.c].key, start: i, end: i + p.L - 1 });
+        // 边 i..i+L-1 → 车站 i..i+L，与上一段共用第 i 站
+        segs.push({ type: 'corridor', key: cov[p.c].key, start: i, end: i + p.L });
         i += p.L;
       } else {
         if (gapStart < 0) gapStart = i;
@@ -1599,6 +1618,8 @@
       }
     }
     if (gapStart >= 0) segs.push({ type: 'gap', start: gapStart, end: N - 1 });
+    // 只有 1 站的行程没有边，按缺口处理，否则整趟车什么段都没有
+    if (!segs.length) segs.push({ type: 'gap', start: 0, end: N - 1 });
 
     // 段与段之间合并相邻缺口；给缺口配「疑似哪条线」
     for (var g = 0; g < segs.length; g++) {
@@ -1636,10 +1657,17 @@
       hubs++;
     }
 
-    // covered 仍用 DP 原值：衔接站没有区间、不参与任何判定，
-    // 算进「已分析站数」等于把口径调好看了，但报告会失真。
-    // 它单独计在 hubs 里，供报告写「缺口 N 段 + 衔接站 M 个」。
-    return { names: names, segs: segs, covered: best[0], hubs: hubs };
+    // covered = 落在走廊段里的**站**数（不是边数）。相邻段共用衔接站，
+    // 按站去重计一次；衔接站（hub）没有区间、不参与任何判定，仍不计入，
+    // 单独计在 hubs 里，供报告写「缺口 N 段 + 衔接站 M 个」。
+    var seen = {}, covered = 0;
+    for (var sg2 = 0; sg2 < segs.length; sg2++) {
+      if (segs[sg2].type !== 'corridor') continue;
+      for (var si = segs[sg2].start; si <= segs[sg2].end; si++) {
+        if (!seen[si]) { seen[si] = 1; covered++; }
+      }
+    }
+    return { names: names, segs: segs, covered: covered, hubs: hubs };
   }
 
   // 缺口猜线：同名站要占 60% 以上（否则会被同名干线带偏，见 Z180 的教训）
@@ -1702,8 +1730,12 @@
       // （G10 会从 23 行缩成 4 行）。要按首末站的索引区间取。
       // 起点向前扩一站：枢纽站常被前一段「用掉」（G1972 的徐州东既是徐兰终点
       // 又是京沪的第一站），不扩就会出现「徐州东 → 蚌埠南」中间缺站。
-      // 扩出来的那站和上一段末站重复，渲染时跳过首行即可。
-      var fromName = sg.start > 0 ? plan.names[sg.start - 1] : sg.from;
+      // 但相邻两段**共用衔接站**时（按边切分后的常态，G310 的柳州），前一段
+      // 末站就是本段首站，再往前扩一站等于把上一段的最后一段腿重复画一遍，
+      // 所以共用时不扩。
+      var prevSeg = i > 0 ? plan.segs[i - 1] : null;
+      var sharedStart = !!(prevSeg && prevSeg.type === 'corridor' && prevSeg.end === sg.start);
+      var fromName = (!sharedStart && sg.start > 0) ? plan.names[sg.start - 1] : sg.from;
       var loIdx = null, hiIdx = null;
       r.rows.forEach(function (row) {
         if (row.name === fromName && loIdx === null) loIdx = row.idx;
@@ -2113,6 +2145,7 @@
               demoteCutover: demoteCutover,
               stationKeys: stationKeys, defaultStationKey: defaultStationKey,
               findTrain: findTrain, neededPools: neededPools,
+              corridorKeysFor: corridorKeysFor,
               hasCode: hasCode,
               knownCodes: function (data) { return Object.keys(codeIndex(data) || {}); },
               CFG: CFG, hhmm: hhmm,

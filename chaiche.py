@@ -3013,21 +3013,26 @@ def plan_route(code, corridors, day, reuse=SNAPSHOT_REUSE):
     if N < 2:
         return None
 
+    # 按「边」做 DP（一条边 = 相邻两站），与 engine.js 的 planRoute 逐字同源。
+    # 相邻两段本来可以在衔接站上共用一站：G310 的 南宁东→柳州（柳南客专）
+    # 与 柳州→桂林（衡柳线）在柳州接上；按站做 DP 时前一段占掉柳州，
+    # 后一段只能从桂林起，柳南段整段消失、南宁东被降级成衔接站。
+    E = max(N - 1, 0)
     cover = []
     for key in pools:
         nm_set = {x['name'] for x in corridors[key]['stations']}
-        ln = [0] * (N + 1)
-        for i in range(N - 1, -1, -1):
-            ln[i] = ln[i + 1] + 1 if names[i] in nm_set else 0
-        cover.append((key, ln))
+        run = [0] * (E + 1)
+        for i in range(E - 1, -1, -1):
+            run[i] = run[i + 1] + 1 if (names[i] in nm_set and names[i + 1] in nm_set) else 0
+        cover.append((key, run))
 
-    best = [0] * (N + 1)
-    pick = [None] * (N + 1)
-    for i in range(N - 1, -1, -1):
+    best = [0] * (E + 1)
+    pick = [None] * (E + 1)
+    for i in range(E - 1, -1, -1):
         bp, bk = best[i + 1], None
         for ci in range(len(cover)):
             L = cover[ci][1][i]
-            if L < 2:                       # 只有一站的段没意义，算作缺口
+            if L < 1:                       # 不足一条边（两站）算缺口
                 continue
             v = L + best[i + L]
             if v > bp or (v == bp and bk is not None and L > bk[1]):
@@ -3035,14 +3040,16 @@ def plan_route(code, corridors, day, reuse=SNAPSHOT_REUSE):
         best[i], pick[i] = bp, bk
 
     segs, i, gap_start = [], 0, -1
-    while i < N:
+    while i < E:
         p = pick[i]
         if p:
             if gap_start >= 0:
-                segs.append({'type': 'gap', 'start': gap_start, 'end': i - 1})
+                # 缺口覆盖边 gap_start..i-1，即车站 gap_start..i
+                segs.append({'type': 'gap', 'start': gap_start, 'end': i})
                 gap_start = -1
+            # 边 i..i+L-1 → 车站 i..i+L，与上一段共用第 i 站
             segs.append({'type': 'cor', 'key': cover[p[0]][0],
-                         'start': i, 'end': i + p[1] - 1})
+                         'start': i, 'end': i + p[1]})
             i += p[1]
         else:
             if gap_start < 0:
@@ -3050,6 +3057,8 @@ def plan_route(code, corridors, day, reuse=SNAPSHOT_REUSE):
             i += 1
     if gap_start >= 0:
         segs.append({'type': 'gap', 'start': gap_start, 'end': N - 1})
+    if not segs:                            # 只有 1 站的行程没有边
+        segs.append({'type': 'gap', 'start': 0, 'end': N - 1})
 
     used = {g['key'] for g in segs if g['type'] == 'cor'}
     for g in segs:
@@ -3082,7 +3091,15 @@ def plan_route(code, corridors, day, reuse=SNAPSHOT_REUSE):
                     'cand_names': [corridors[k]['name'] for k in cd]}
         hubs += 1
 
-    return {'names': names, 'segs': segs, 'covered': best[0], 'hubs': hubs,
+    # covered = 落在走廊段里的**站**数（不是边数）。相邻段共用衔接站，
+    # 按站去重计一次；衔接站没有区间、不参与判定，仍不计入。
+    seen = set()
+    for g in segs:
+        if g['type'] != 'cor':
+            continue
+        for si in range(g['start'], g['end'] + 1):
+            seen.add(si)
+    return {'names': names, 'segs': segs, 'covered': len(seen), 'hubs': hubs,
             'pools': pools,
             'dep': raw[0].get('start_time'), 'arr': raw[-1].get('arrive_time'),
             'source': src}
@@ -3158,8 +3175,18 @@ def build_route_report(code, plan, corridors, day, verbose=True,
             if plo is not None and plo < lo:
                 lo = plo + 1
                 join = True
+        # 与上一段共用衔接站时（按边切分后的常态，G310 的柳州），本段首行
+        # 会和上一段末行重复，表里只留一次；段标题仍写衔接站，接得上。
+        prev_cor = None
+        for pb in reversed(blocks):
+            if pb['type'] == 'cor':
+                prev_cor = pb
+                break
+        dup = bool(prev_cor and prev_cor['to'] == res['cor']['stations'][lo]['name'])
+        nrows = hi - lo + 1 - (1 if join else 0) - (1 if dup else 0)
         blocks.append({'type': 'cor', 'key': key, 'name': res['cor']['name'],
-                       'res': res, 'lo': lo, 'hi': hi, 'join': join,
+                       'res': res, 'lo': lo, 'hi': hi, 'join': join, 'dup': dup,
+                       'nrows': max(nrows, 0),
                        'from': res['cor']['stations'][lo]['name'],
                        'to': res['cor']['stations'][hi]['name'],
                        'names': g['names'],
@@ -3210,7 +3237,7 @@ def build_route_report(code, plan, corridors, day, verbose=True,
             take_tr.add(h['code'])
             _push(all_take, seen_take, h)
         tgt_i = {x[0] for x in res['ser']}
-        n_rows += b['hi'] - b['lo'] + 1 - (1 if b.get('join') else 0)
+        n_rows += b['nrows']
         hit_i = {h['idx'] for h in res['hits']}
         weak_i = {h['idx'] for h in res['weak']}
         n_empty += sum(1 for i in range(b['lo'], b['hi'] + 1)
@@ -3259,7 +3286,7 @@ def build_route_report(code, plan, corridors, day, verbose=True,
     A('- 分段：%s' % '　'.join(
         '%s %s→%s（%d 站）' % (chr(0x2460 + k) if k < 20 else '(%d)' % (k + 1),
                                b['from'], b['to'],
-                               b['hi'] - b['lo'] + 1 - (1 if b.get('join') else 0))
+                               b['nrows'])
         for k, b in enumerate(cor_blocks)))
     if gap_blocks:
         A('- 缺口：%d 段，共 %d 站%s'
@@ -3305,7 +3332,7 @@ def build_route_report(code, plan, corridors, day, verbose=True,
         A('')
         pr = (res['prof'] or {}).get('resid_med')
         A('- %d 行｜剖面残差 %s 分｜踩 %d 趟（%d 站）｜被踩 %d 趟（%d 站）%s'
-          % (b['hi'] - b['lo'] + 1 - (1 if b.get('join') else 0),
+          % (b['nrows'],
              ('%.1f' % pr) if pr is not None else '—',
              len({h['code'] for h in res['hits']}), len({h['idx'] for h in res['hits']}),
              len({h['code'] for h in res['taken'] + res['taken_weak']}),
@@ -3321,9 +3348,10 @@ def build_route_report(code, plan, corridors, day, verbose=True,
         A('| # | 车站 | 里程 | %s | 结算 | 车次 | 水牌 | 对方停站 | 置信 |' % code)
         A('|---|---|---|---|---|---|---|---|---|')
         L.extend(rows_table(res['cor']['stations'], tgt, by_idx, weak_idx, res['pt'],
-                            b['lo'], b['hi'], code, start_no=no + 1,
+                            b['lo'] + (1 if b.get('dup') else 0), b['hi'], code,
+                            start_no=no + 1,
                             head=(k == 0), tail=(k == len(blocks) - 1)))
-        no += b['hi'] - b['lo'] + 1
+        no += b['nrows']
         A('')
 
     L.extend(hits_detail(all_hits, code))

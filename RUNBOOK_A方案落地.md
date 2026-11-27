@@ -404,7 +404,7 @@ what-if 下算的，会漏标 `jingguang_pu` / `longhai_pu` / `shenshan`），�
 
 ---
 
-## 9. 判定回归清单（2026-11-24 新增；改 C-22 / C-23 / C-24 / C-26 / C-31 / C-32 前必跑）
+## 9. 判定与切分回归清单（2026-11-24 新增，2026-11-27 补切分；改 C-22 / C-23 / C-24 / C-26 / C-31 / C-32 / planRoute 前必跑）
 
 踩车判定改动的失败方式和推算精度不一样：**它不会报错，只会静默多记或少记事件**。
 2026-11-24 的教训是 C-24 只看「出站段」，把「沿同一条线进站、出站分岔」的真越行
@@ -426,12 +426,41 @@ python tools/regress_c24.py --date 2026-11-23 --json tmp/c24_regress.json
 
 ```bash
 python tools/regress_c24.py                    # 判定样本
+node tools/check_planroute.js                  # 切分回归（按边 DP 不得回退，见 §9.1）
 python verify_corridor.py --all --date <D>     # 110 走廊（长任务放后台）
 node tools/collect_baseline.js --out tmp/bl.json --label 改动后   # 事件/确认/待定三数
 node build_rank.js && node tools/smoke_render.js                  # 榜单与冒烟
 python tools/eval_passtime.py --corridor jinghu hukun_hs huning_hs jingguang_hs jingguang_pu \
        --day <D> --baseline data/passtime_baseline_v1.json        # 推算精度门禁（rc 0/1/2）
 ```
+
+### 9.1 跨线车「切分」回归（2026-11-27 新增）
+
+`planRoute`（`site/engine.js`）与 `plan_route`（`chaiche.py`）把一趟车的全程停站
+切成「走廊段 + 缺口」。**它不参与判定，但决定用户看到什么**：切错一段，
+用户会以为那条线没收录。
+
+2026-11-27 的改动：DP 从**按站**改**按边**（一条边 = 相邻两站）。原因是相邻两段
+本来就可以在衔接站上共用一站——`G310` 的 南宁东→柳州（柳南客专）与 柳州→桂林
+（衡柳线）在柳州接上；按站做 DP 时前一段占掉柳州，后一段只能从桂林起，
+**柳南段整段消失**，南宁东被降级成「枢纽衔接站」。
+
+```bash
+node tools/check_planroute.js      # 全量 5,876 趟跨线车逐车比「按站 vs 按边」，按边不得更少
+                                   # + G310 / G28 两个案例的分段断言；rc 0 通过 / 1 回退
+```
+
+全量结论：**覆盖变多 967 趟（多为 +1 站）、持平 4,909、变少 0**。
+改这个函数的判据只有一条：**按边 DP 的覆盖站数不得低于按站 DP**，
+出现变少就是边界处理写错了（多半是缺口 `end` 少算一站或共用站重复计入）。
+
+两个坑：
+
+- `covered` 必须是「站」的并集，不是边数，也不能简单 `sum(L)`——相邻段共用衔接站只能算一次。
+- `analyzeRoute` 取段行时的「起点向前扩一站」在共用衔接站时**必须关掉**
+  （`sharedStart`），否则会把上一段的最后一段腿重复画一遍。
+- 改完必须重跑归档再 `node verify_site.js`：归档里存着 `route`，不重跑时
+  对账恒绿、看不出差异。
 
 **影响面核算**（改「确认/待定」口径时，先量再改）：`python tools/scan_c28.py --only-lowconf
 --jobs 8` 会按走廊现算 `profP90`、遍历全池跑判定，输出「负余量无补证的确认 B」等计数。

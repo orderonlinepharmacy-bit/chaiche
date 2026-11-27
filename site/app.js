@@ -514,9 +514,17 @@
     document.head.appendChild(el);
   }
 
-  function renderLoading(names) {
-    $out.innerHTML = '<div class="msg"><strong>正在载入 ' + esc(names.join('、')) +
-      ' 的运行图…</strong><div class="hint">车次池按线分文件存，查到哪条线才载哪条。</div></div>';
+  // 载入提示：只对「真·单线车」点名走廊。
+  // 跨线车的池可能是「一条已载过、只剩另一条没载」，那时 names 里只有支线，
+  // 直接点名等于把支线说成整趟车的归属——G28 就因此显示成
+  // 「正在载入 京沪线（普速）」，而它跑的是京沪高铁。总数 > 1 时改报条数。
+  function renderLoading(names, totalLines) {
+    var n = (totalLines == null || totalLines < 1) ? names.length : totalLines;
+    var title = (n <= 1 && names.length === 1)
+      ? '正在载入 ' + esc(names[0]) + ' 的运行图…'
+      : '正在载入 ' + n + ' 条线路的运行图…';
+    $out.innerHTML = '<div class="msg"><strong>' + title +
+      '</strong><div class="hint">车次池按线分文件存，查到哪条线才载哪条；跨线车分段拼接后再算。</div></div>';
   }
 
   function renderEmpty(text, hint, cls) {
@@ -1600,7 +1608,9 @@
     }
     var need = E.neededPools(code, DATA);
     if (!need.length) return analyzeNow(code);
-    renderLoading(need.map(function (k) { return DATA.corridors[k].name; }));
+    // 总数取「这趟车涉及的全部走廊」，不是「这次还要载几条」
+    var allKeys = E.corridorKeysFor ? E.corridorKeysFor(code, DATA) : need;
+    renderLoading(need.map(function (k) { return DATA.corridors[k].name; }), allKeys.length);
     var left = need.length, failed = false;
     need.forEach(function (k) {
       loadPool(k, function (ok) {
