@@ -453,6 +453,12 @@
       }
     }
   }
+  // C-24 径路补全：与 chaiche._PATH_ONLY_PAIRS 逐字同源。官方线表是「线—站序列」
+  // 粒度，跨线路所的多段径路查不出共同线，linesBetween 返回 null（保守放行）。
+  // 这些站对只有一条径路，补在这里让 C-24b 能按「唯一且不同」正常判定。
+  var _PATH_ONLY = {
+    '曲阜东|泗水南': '大王庄联络线'    // 泗水南—日兰—大王庄所—大王庄联络线—南夏宋所—南夏宋联络线—曲阜东
+  };
   function linesBetween(a, b) {
     if (!a || !b || a === b) return null;
     var k = a + '|' + b;
@@ -463,6 +469,10 @@
       for (i = 0; i < la.length; i++) set[la[i]] = 1;
       for (i = 0; i < lb.length; i++) if (set[lb[i]]) hit.push(lb[i]);
       if (hit.length) out = hit;
+    }
+    if (out === null) {                 // 跨线路所的径路：按补全表判
+      var pk = (a < b) ? (a + '|' + b) : (b + '|' + a);
+      if (_PATH_ONLY.hasOwnProperty(pk)) out = [_PATH_ONLY[pk]];
     }
     _PAIR_LINE[k] = out;
     return out;

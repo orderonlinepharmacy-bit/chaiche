@@ -2253,6 +2253,22 @@ def line_station_lists():
     return out
 
 
+# C-24 径路补全（2026-11-27）：官方线表是「线—站序列」粒度，跨线路所的多段径路
+# 查不出共同线，lines_between 返回 None（判不出 → 保守放行到时刻判定）。下面这些站对
+# 经核实**只有一条径路**，补在这里，让 C-24b 能按「唯一且不同」正常判定。
+#
+# 为什么不写进 data/gtfs/lines.json：① 泗水南本来不在大王庄联络线上，塞进去等于伪造
+# 线数据；② 那个文件每次 `sync` 都会被重写，人工改动留不住。所以补在判定层，
+# 只影响这两个站之间的判定，其它站对一律原样。
+#
+# 曲阜东的背景：曲阜东同时属于京沪高速线、大王庄联络线、南夏宋联络线（后两条都是
+# 联络线端点），日兰高速线正线并不经过它、经过的是曲阜南。日兰方向的车要停曲阜东，
+# 必须经大王庄所下联络线进站——这就是「德州东（京沪高速线 vs 石济客专线）」的同构情形。
+_PATH_ONLY_PAIRS = {
+    '曲阜东|泗水南': '大王庄联络线',      # 泗水南—日兰—大王庄所—大王庄联络线—南夏宋所—南夏宋联络线—曲阜东
+}
+
+
 def lines_between(a, b):
     """同时包含 a、b 的官方线集合（不区分先后）。判不出返回 None。"""
     if not a or not b or a == b:
@@ -2266,6 +2282,10 @@ def lines_between(a, b):
     if la and lb:
         hit = la & lb
         out = set(hit) or None
+    if out is None:                       # 跨线路所的径路：线上没有共同线，按补全表判
+        _pn = _PATH_ONLY_PAIRS.get('|'.join(sorted((a, b))))
+        if _pn:
+            out = {_pn}
     _PAIR_LINES[key] = out
     return out
 
