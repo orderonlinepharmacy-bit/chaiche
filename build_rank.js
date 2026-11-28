@@ -107,17 +107,41 @@ for (const key of keys) {
       }
     }
 
+    // 识别「枢纽跨线换向 / 转场长停」（2026-11-28 用户裁决）：
+    // 若某站是本车在本走廊的「首站（且 ≠ 全程真始发站）」或「末站（且 ≠ 全程真终到站）」，
+    // 说明本车在该枢纽从另一条线路切入或切出（如 G266@杭州南 杭深↔沪昆换向、G2185@上饶 合福↔沪昆转线），
+    // 长停属于跨线折返/接续而非中间站待避，从「被踩最狠 / 待避时长」榜单排除。
+    const corN = cor.stations.length;
+    const rawStops = (cor.trains[code] || []).filter(function (s) { return !s[3]; });
+    const nameOfRaw = function (idx) {
+      if (idx === null || idx === undefined) return null;
+      if (idx >= corN) return (cor.ext && cor.ext[idx - corN]) || null;
+      return (cor.stations[idx] && cor.stations[idx].name) || null;
+    };
+    const trueOrigin = rawStops.length ? nameOfRaw(rawStops[0][0]) : null;
+    const trueTerm = rawStops.length ? nameOfRaw(rawStops[rawStops.length - 1][0]) : null;
+    const stopRows = (r.rows || []).filter(function (row) { return row.isStop; });
+    const corFirst = stopRows.length ? stopRows[0].name : null;
+    const corLast = stopRows.length ? stopRows[stopRows.length - 1].name : null;
+
     // 榜单只把「确认」算进被踩趟数；待定单独计数（pending），否则容差捞进来的
     // 候补会把数字撑大（实测 G646@杭州东：窗口内 5 趟、窗口外 5 趟，旧口径显示 10）。
     const taken = (r.taken || []).concat(r.takenWeak || []);
     const weakSet = new Set((r.takenWeak || []).map(function (t) { return t.station + '|' + t.code; }));
     for (const t of taken) {
       rawRecs++;
+      const isCrossEndpoint =
+        (t.station === corFirst && trueOrigin && t.station !== trueOrigin) ||
+        (t.station === corLast && trueTerm && t.station !== trueTerm) ||
+        ((t.tags || []).indexOf('cross_line_long_stop') >= 0);
       const gk = key + '|' + t.station + '|' + code;
       const g = groups[gk] || (groups[gk] = {
         key: key, station: t.station, code: code,
-        arr: t.arr, dep: t.dep, dwell: t.dwell, others: {}
+        arr: t.arr, dep: t.dep, dwell: t.dwell,
+        crossLine: isCrossEndpoint,
+        others: {}
       });
+      if (isCrossEndpoint) g.crossLine = true;
       // 同一趟越行车只记一次（跨段重复时留余量更大的那条）
       const prev = g.others[t.code];
       if (!prev || t.margin > prev.margin) {
@@ -171,40 +195,33 @@ const list = Object.keys(groups).map(function (k) {
     arr: g.arr, dep: g.dep, dwell: Math.round(g.dwell),
     count: confirmed.length, pending: others.length - confirmed.length,
     cls: trainClass(g.code, g.key),
+    crossLine: !!g.crossLine,
     others: others
   };
-});
+}).filter(function (x) { return !x.crossLine; });
 
-// 同一趟车同时属于两条走廊时（太原同时挂在石太客专与大西高速、杭州东挂
-// 沪昆高铁与沪昆普速），同一个「车×站」会从两条走廊各返回一条完全相同的记录。
-// 榜单必须按「站|车」合并，否则同一条会连占两个名次（实测 G3386@太原 占 1、2 名）。
+// 禁止跨不同物理线路/车场相加（2026-11-28 用户裁决）：
+// 同一「站|车」落在多条交叉走廊时，绝不把两条不同线路的对手车合并求和
+// （否则如杭州南杭深 4 + 沪昆 5 + 普速 1 会虚增到 21 分被 10 趟踩，突破单线物理间隔）。
+// 仅保留确认被踩数最多的单条走廊记录（平手比 pending → dwell → key 字典序），
+// 保证榜单的「被 N 趟踩」与所属线路严格一一对应。
 const merged = {};
 for (const x of list) {
   const mk = x.station + '|' + x.code;
   const prev = merged[mk];
-  if (!prev) {
+  if (!prev ||
+      x.count > prev.count ||
+      (x.count === prev.count && x.pending > prev.pending) ||
+      (x.count === prev.count && x.pending === prev.pending && x.dwell > prev.dwell) ||
+      (x.count === prev.count && x.pending === prev.pending && x.dwell === prev.dwell && x.key < prev.key)) {
     merged[mk] = x;
-    continue;
   }
-  // 合并：others 按对手车并集重建，再由并集重算 count / pending。
-  // 只取 Math.max(count) 是不够的——others 还是先到那条走廊的数组，
-  // 会出现 count=5 而 others.length=4 的自相矛盾（实测 G7498@杭州南）。
-  // 同一对手车在两条走廊各有一条时，确认优先于待定，同级取余量大的。
-  const ob = {};
-  for (const o of prev.others.concat(x.others)) {
-    const p = ob[o.code];
-    if (!p || (p.weak && !o.weak) || (p.weak === o.weak && o.margin > p.margin)) {
-      ob[o.code] = o;
-    }
-  }
-  prev.others = Object.keys(ob).map(function (c) { return ob[c]; })
-    .sort(function (a, b) { return a.pass - b.pass; });
-  const cf = prev.others.filter(function (o) { return !o.weak; });
-  prev.count = cf.length;
-  prev.pending = prev.others.length - cf.length;
-  prev.dwell = Math.max(prev.dwell, x.dwell);
 }
-const listU = Object.keys(merged).map(function (k) { return merged[k]; });
+const listU = Object.keys(merged).map(function (k) {
+  const x = merged[k];
+  delete x.crossLine;
+  return x;
+});
 
 // 「最狠」按被踩趟数排：停 48 分被 12 趟挨个越过，比停 51 分只被 1 趟踩更惨。
 // 停站时长作为次级排序，也是要展示的「代价」。

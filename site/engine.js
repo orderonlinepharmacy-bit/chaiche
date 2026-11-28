@@ -952,12 +952,25 @@
         var wSplit0 = linesSplit(wNames, nm, wSer0, parseInt(i, 10));
         var c24Demote = false;
         // C-24b（2026-11-24，与 chaiche.py 同源）：把「同站不同线 = 不同股道」
-        // 从出站段扩到进站段。两侧进站线都唯一且不同 → 停在不同车场，不可能前后越过。
-        // 只要一侧是多线共用段（枢纽分场配线判不出），不判。
-        if (pSplit0.lin && wSplit0.lin && pSplit0.lin.length === 1 &&
-            wSplit0.lin.length === 1 && pSplit0.lin[0] !== wSplit0.lin[0]) continue;
-        if (pSplit0.lout && wSplit0.lout && pSplit0.lout.length === 1 &&
-            wSplit0.lout.length === 1 && pSplit0.lout[0] !== wSplit0.lout[0]) {
+        // C-24b/C-24c（2026-11-28 零交集推广，与 chaiche.py 逐位同构）：
+        // 进站线集合或出站线集合完全零交集 → 物理上不可能共线（如杭昌高速线 vs {沪昆线, 沪昆高速线}）；
+        // 只要存在共同线（多线共用段），交集非空即不拦。出站零交集保留进站同线强恢复通道。
+        var _inDisj = false;
+        if (pSplit0.lin && wSplit0.lin && pSplit0.lin.length && wSplit0.lin.length) {
+          _inDisj = true;
+          for (var _ii = 0; _ii < pSplit0.lin.length; _ii++) {
+            if (wSplit0.lin.indexOf(pSplit0.lin[_ii]) >= 0) { _inDisj = false; break; }
+          }
+        }
+        if (_inDisj) continue;
+        var _outDisj = false;
+        if (pSplit0.lout && wSplit0.lout && pSplit0.lout.length && wSplit0.lout.length) {
+          _outDisj = true;
+          for (var _oi = 0; _oi < pSplit0.lout.length; _oi++) {
+            if (wSplit0.lout.indexOf(pSplit0.lout[_oi]) >= 0) { _outDisj = false; break; }
+          }
+        }
+        if (_outDisj) {
           var sameIn = false;
           if (pSplit0.lin && wSplit0.lin) {
             for (var si = 0; si < pSplit0.lin.length; si++) {

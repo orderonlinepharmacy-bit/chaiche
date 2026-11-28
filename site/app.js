@@ -1562,16 +1562,16 @@
 
       '<div class="rk-pane on" data-pane="worst">' +
         '<h3 class="rk-h">被踩最狠 · 高铁</h3>' +
-        '<p class="rk-sub">G/C/D 车次，按「时刻表确认」的越行趟数排；停站时长是代价。待定项单列，不计入名次。</p>' +
+        '<p class="rk-sub">按单条线路「时刻表确认」的越行趟数排，已排除枢纽跨线换向/转场长停；待定项单列，不计入名次。</p>' +
         '<div class="rk-tbl">' + (worstHs || renderEmpty('暂无', '这条榜暂时没有动车组记录。', 'msg-miss')) + '</div>' +
         '<h3 class="rk-h">被踩最狠 · 普速</h3>' +
-        '<p class="rk-sub">按所属普速线路归类（含 V/N/Z/T/K/数字等新旧字头，动卧跑普速线时归此类）。</p>' +
+        '<p class="rk-sub">按所属普速线路单线统计（含 V/N/Z/T/K/数字等新旧字头及普速线动集），同样排除跨线换向长停。</p>' +
         '<div class="rk-tbl">' + (worstPu || renderEmpty('暂无', '这条榜暂时没有普速记录。', 'msg-miss')) + '</div>' +
       '</div>' +
 
       '<div class="rk-pane" data-pane="wait">' +
         '<h3 class="rk-h">待避时长 · 高铁</h3>' +
-        '<p class="rk-sub">按<b>停站时长</b>排：谁在一个站停得最久、同时确实有车越过它。没人越过的长停不算待避。</p>' +
+        '<p class="rk-sub">按<b>停站时长</b>排：本线中间站停得最久且确有车越过它（已排除枢纽跨线换向长停与无人越行的长停）。</p>' +
         '<div class="rk-tbl">' + (waitHs || renderEmpty('暂无', '暂无高铁待避记录。', 'msg-miss')) + '</div>' +
         '<h3 class="rk-h">待避时长 · 普速</h3>' +
         '<p class="rk-sub">同一口径，普速线单独排。</p>' +

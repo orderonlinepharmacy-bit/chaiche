@@ -3156,14 +3156,12 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
             _pin, _pout = _lines_split(_p_stops, nm, _p_ser, i)
             _win, _wout = _lines_split(_w_stops, nm, _w_ser, i)
             _c24_demote = False
-            # C-24b（2026-11-24）：把「同站不同线 = 不同股道」从出站段扩到进站段。
-            # 两车从不同线路进站 → 停在不同车场，本站不可能前后越过。要求两侧都
-            # 唯一：只要有一侧是多线共用段（枢纽分场配线判不出），就不判。
-            if (_pin and _win and len(_pin) == 1 and len(_win) == 1
-                    and _pin != _win):
+            # C-24b/C-24c（2026-11-28 零交集推广）：两车进站线或出站线集合「完全零交集」
+            # 即不可能共线（如杭昌高速线 vs {沪昆线, 沪昆高速线}）；只要双方共享任意一条线
+            # （枢纽多线共用段），交集非空即放行，不误伤。出站零交集保留进站同线强恢复通道。
+            if _pin and _win and _pin.isdisjoint(_win):
                 continue
-            if (_pout and _wout and len(_pout) == 1 and len(_wout) == 1
-                    and _pout != _wout):
+            if _pout and _wout and _pout.isdisjoint(_wout):
                 _same_in = bool(_pin and _win and (_pin & _win))
                 if not _same_in or not _c24_same_line_strong(
                         cor, i, _p_stops, _w_stops, _p_ser, _w_ser, nm):
