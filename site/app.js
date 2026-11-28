@@ -229,6 +229,7 @@
       drawer.hidden = true;
       active = null;
     }
+    closeLinesDrawer = close;
 
     // 京沪一条线就 797 趟，全铺出来是数字墙。给个筛选框，
     // 车次少于此数就不必占位。
@@ -1657,11 +1658,16 @@
   }
 
   var aliasNotice = null;
+  var closeLinesDrawer = null;
+  var HOME_CODE = 'G10';
+  var HOME_TITLE = '踩车表 · 高铁越行查询';
+  var isHomeNav = false;
 
   // ── 交互 ──────────────────────────────────────
-  function run(input) {
+  function run(input, opts) {
     var q = String(input == null ? '' : input).trim();
     if (!q) return;
+    isHomeNav = !!(opts && opts.home);
     aliasNotice = null;
     if (/^(排行|待避榜|榜单|rank)$/i.test(q)) return runRank();
     // 中文一律当站名，车次是字母+数字，两者天然不会撞。
@@ -1711,6 +1717,14 @@
       return;
     }
     render(r);
+    if (isHomeNav) {
+      isHomeNav = false;
+      if (history.replaceState) {
+        history.replaceState(null, '', (location.pathname || './') + (location.search || ''));
+      }
+      document.title = HOME_TITLE;
+      return;
+    }
     if (history.replaceState) {
       history.replaceState(null, '', '#' + encodeURIComponent(code));
     }
@@ -1813,9 +1827,27 @@
     }
   });
 
+  function goHome() {
+    hideSg();
+    if (closeLinesDrawer) closeLinesDrawer();
+    $q.value = HOME_CODE;
+    run(HOME_CODE, { home: true });
+    if (window.scrollTo) {
+      var coarse = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try {
+        window.scrollTo({ top: 0, behavior: coarse ? 'auto' : 'smooth' });
+      } catch (e) {
+        window.scrollTo(0, 0);
+      }
+    }
+  }
+
   window.addEventListener('hashchange', function () {
     var c = decodeURIComponent((location.hash || '').replace(/^#/, ''));
-    if (c && c !== $q.value) {
+    if (!c) {
+      goHome();
+    } else if (c !== $q.value) {
       $q.value = c;
       run(c);
     }
@@ -1825,20 +1857,22 @@
   // 「返回」不能靠 history.back()：站内跳转用的是 replaceState，没有历史栈。
   (function initBackTop() {
     var b = document.getElementById('backtop');
-    if (!b) return;
-    function show() { b.classList.toggle('on', (window.scrollY || 0) > 320); }
-    window.addEventListener('scroll', show, { passive: true });
-    show();
-    function goTop() {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(function () { try { $q.focus(); $q.select(); } catch (e) {} }, 280);
+    if (b) {
+      function show() { b.classList.toggle('on', (window.scrollY || 0) > 320); }
+      window.addEventListener('scroll', show, { passive: true });
+      show();
+      b.addEventListener('click', function () {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        setTimeout(function () { try { $q.focus(); $q.select(); } catch (e) {} }, 280);
+      });
     }
-    b.addEventListener('click', goTop);
     var logo = document.querySelector('.logo');
     if (logo) {
-      logo.style.cursor = 'pointer';
-      logo.title = '回到顶部，换个车次';
-      logo.addEventListener('click', goTop);
+      logo.addEventListener('click', function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        e.preventDefault();
+        goHome();
+      });
     }
   })();
 
@@ -1847,9 +1881,10 @@
   initLines();
   initSuggest();
 
-  var first = decodeURIComponent((location.hash || '').replace(/^#/, '')) || 'G10';
+  var rawHash = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+  var first = rawHash || HOME_CODE;
   $q.value = first;
-  run(first);
+  run(first, { home: !rawHash });
 
   // 诊断用：?debug=1 时把超宽元素写进 title，方便无头浏览器取出来
   if (location.search.indexOf('debug') >= 0) {
