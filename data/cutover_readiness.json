@@ -1,0 +1,108 @@
+{
+  "status": "SETTLING",
+  "ready": false,
+  "today": "2026-11-28",
+  "batch": 1,
+  "first_cutover": "2026-11-25",
+  "stable_days_required": 2,
+  "feed_version": "20261124",
+  "trips": 11569,
+  "new_prefixes": [
+    "N",
+    "V"
+  ],
+  "prefix_counts": {
+    "Z": 157,
+    "G": 4355,
+    "D": 2463,
+    "C": 2503,
+    "Y": 12,
+    "S": 894,
+    "V": 1075,
+    "N": 110
+  },
+  "generated_at": "2026-11-28T12:15:34",
+  "checks": [
+    {
+      "id": "C1",
+      "name": "已到切换日",
+      "result": "PASS",
+      "detail": "today=2026-11-28，切换日=2026-11-25"
+    },
+    {
+      "id": "C2",
+      "name": "切换确实发生",
+      "result": "PASS",
+      "detail": "GTFS 新字头=['N', 'V']；12306 对照表差异：切换日之后还没有 12306 快照（11/24、11/26 任务会产出）"
+    },
+    {
+      "id": "C3",
+      "name": "新号数据稳定",
+      "result": "FAIL",
+      "detail": "新字头集合不一致：[(), ('N', 'V')]"
+    },
+    {
+      "id": "C4",
+      "name": "过渡期混号结束",
+      "result": "PASS",
+      "detail": "最近观测双号组数 = 0"
+    },
+    {
+      "id": "C5",
+      "name": "基准日已在新号区间",
+      "result": "PASS",
+      "detail": "基准日 2026-11-29 ≥ 稳定期起点 2026-11-27"
+    },
+    {
+      "id": "C6",
+      "name": "A 逐走廊门禁仍 PASS",
+      "result": "FAIL",
+      "detail": "门禁复核报告 2026-11-24_门禁复核_v01.md 已过期 4.0 天（上限 3 天），请重跑对应复核"
+    },
+    {
+      "id": "C7",
+      "name": "旧号基线完好",
+      "result": "PASS",
+      "detail": "OK: 基线逐文件 sha256 校验通过"
+    },
+    {
+      "id": "C8",
+      "name": "全量回归证据",
+      "result": "FAIL",
+      "detail": "verify_all_decouple.log 已过期 4.0 天（上限 3 天），请重跑对应复核；verify_site_final_vmax.log 已过期 4.0 天（上限 3 天），请重跑对应复核；r_G54_vmax.md 已过期 4.0 天（上限 3 天），请重跑对应复核；smoke_final_vmax.log 已过期 4.0 天（上限 3 天），请重跑对应复核"
+    },
+    {
+      "id": "C9",
+      "name": "新口径基线已固化且漂移可控",
+      "result": "PASS",
+      "detail": "基线已固化（7893 事件）；切换后新采数字未提供，漂移待任务回填"
+    },
+    {
+      "id": "C10",
+      "name": "未重复放行",
+      "result": "PASS",
+      "detail": "accepted=False"
+    }
+  ],
+  "failed": [
+    {
+      "id": "C3",
+      "name": "新号数据稳定",
+      "result": "FAIL",
+      "detail": "新字头集合不一致：[(), ('N', 'V')]"
+    },
+    {
+      "id": "C6",
+      "name": "A 逐走廊门禁仍 PASS",
+      "result": "FAIL",
+      "detail": "门禁复核报告 2026-11-24_门禁复核_v01.md 已过期 4.0 天（上限 3 天），请重跑对应复核"
+    },
+    {
+      "id": "C8",
+      "name": "全量回归证据",
+      "result": "FAIL",
+      "detail": "verify_all_decouple.log 已过期 4.0 天（上限 3 天），请重跑对应复核；verify_site_final_vmax.log 已过期 4.0 天（上限 3 天），请重跑对应复核；r_G54_vmax.md 已过期 4.0 天（上限 3 天），请重跑对应复核；smoke_final_vmax.log 已过期 4.0 天（上限 3 天），请重跑对应复核"
+    }
+  ],
+  "verdict": "未就绪，停止自动放行，保持冻结"
+}

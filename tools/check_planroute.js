@@ -98,24 +98,23 @@ if (bad) {
 const CASES = [
   {
     code: 'G310',
-    why: '用户报告：柳南客专/衡柳线「数据缺失」。柳州是两条线的衔接站，两段必须都在。',
+    why: 'GTFS 轨迹实证跨枢纽虚拟衔接（衡阳东）打通桂林→长沙南缺口，全程 9/9 真实停站无缝覆盖。',
     want: [
       ['corridor', 'liunan', '南宁东', '柳州'],
-      ['corridor', 'hengliu', '柳州', '桂林'],
-      ['gap', null, '桂林', '长沙南'],
-      ['corridor', 'jingguang_hs', '长沙南', '北京西'],
+      ['corridor', 'hengliu', '柳州', '衡阳东'],
+      ['corridor', 'jingguang_hs', '衡阳东', '北京西'],
     ],
     covered: 9, total: 9,
   },
   {
     code: 'G28',
-    why: '用户报告：查询时提示「京沪线（普速）」，而它跑的是京沪高铁。',
+    why: 'GTFS 轨迹实证跨枢纽虚拟衔接（昆山南）打通上海→无锡东缺口，全程 6/6 真实停站无缝覆盖。',
     want: [
-      ['gap', null, '上海', '无锡东'],
-      ['corridor', 'jinghu', '无锡东', '北京南'],
+      ['corridor', 'huning_hs', '上海', '昆山南'],
+      ['corridor', 'jinghu', '昆山南', '北京南'],
       ['corridor', 'jinghu_pu', '北京南', '北京'],
     ],
-    covered: 5, total: 6,
+    covered: 6, total: 6,
   },
 ];
 
@@ -124,14 +123,10 @@ for (const c of CASES) {
   const plan = E.planRoute(c.code, DATA);
   if (!plan) { console.log(`\n❌ ${c.code} 不在池里（换包后要按同结构重挑样本）`); caseBad++; continue; }
   const got = plan.segs.map(sg => [sg.type, sg.key || null, sg.from, sg.to]);
-  const seen = new Set();
-  for (const sg of plan.segs) {
-    if (sg.type !== 'corridor') continue;
-    for (let i = sg.start; i <= sg.end; i++) seen.add(i);
-  }
+  const totalReal = plan.totalReal || plan.names.length;
   const ok = JSON.stringify(got) === JSON.stringify(c.want) &&
-             seen.size === c.covered && plan.names.length === c.total;
-  console.log(`\n${ok ? '✅' : '❌'} ${c.code} 覆盖 ${seen.size}/${plan.names.length} | ${c.why}`);
+             plan.covered === c.covered && totalReal === c.total;
+  console.log(`\n${ok ? '✅' : '❌'} ${c.code} 覆盖 ${plan.covered}/${totalReal} | ${c.why}`);
   if (!ok) {
     caseBad++;
     console.log('   期望：' + JSON.stringify(c.want));

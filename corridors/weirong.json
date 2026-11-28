@@ -1,0 +1,68 @@
+{
+ "name": "潍荣高铁",
+ "chain": [
+  [
+   "潍荣高速线",
+   0
+  ]
+ ],
+ "vmax": 265.0,
+ "vmax_seg": 400.0,
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（潍荣高速线），全线 317 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {},
+ "stations": [
+  {
+   "name": "潍坊北",
+   "code": "WJK",
+   "km": 0.0
+  },
+  {
+   "name": "昌邑",
+   "code": "CRK",
+   "km": 24.0
+  },
+  {
+   "name": "平度",
+   "code": "PNK",
+   "km": 71.0
+  },
+  {
+   "name": "莱西",
+   "code": "LBK",
+   "km": 122.0
+  },
+  {
+   "name": "莱阳南",
+   "code": "VEK",
+   "km": 150.0
+  },
+  {
+   "name": "海阳",
+   "code": "KYK",
+   "km": 191.0
+  },
+  {
+   "name": "乳山南",
+   "code": "REK",
+   "km": 231.0
+  },
+  {
+   "name": "威海南海",
+   "code": "WRK",
+   "km": 268.0
+  },
+  {
+   "name": "文登南",
+   "code": "WWK",
+   "km": 286.0
+  },
+  {
+   "name": "荣成",
+   "code": "RCK",
+   "km": 317.0
+  }
+ ]
+}

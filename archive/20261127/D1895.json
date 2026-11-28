@@ -1,0 +1,209 @@
+{
+ "date": "2026-11-27",
+ "train": "D1895",
+ "corridor": "guiguang",
+ "target_stops": [
+  {
+   "station_name": "桂林北",
+   "arrive_time": "11:27",
+   "start_time": "11:27"
+  },
+  {
+   "station_name": "阳朔",
+   "arrive_time": "11:51",
+   "start_time": "11:54"
+  },
+  {
+   "station_name": "恭城",
+   "arrive_time": "12:08",
+   "start_time": "12:10"
+  },
+  {
+   "station_name": "钟山西",
+   "arrive_time": "12:31",
+   "start_time": "12:33"
+  },
+  {
+   "station_name": "贺州",
+   "arrive_time": "12:44",
+   "start_time": "12:46"
+  },
+  {
+   "station_name": "肇庆东",
+   "arrive_time": "13:41",
+   "start_time": "13:43"
+  },
+  {
+   "station_name": "三水南",
+   "arrive_time": "13:54",
+   "start_time": "14:09"
+  },
+  {
+   "station_name": "佛山西",
+   "arrive_time": "14:21",
+   "start_time": "14:24"
+  },
+  {
+   "station_name": "广州南",
+   "arrive_time": "14:44",
+   "start_time": "14:44"
+  }
+ ],
+ "pool_size": 367,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 18,
+   "station": "三水南",
+   "code": "G6217",
+   "route": "肇庆东→深圳北",
+   "arr": 834,
+   "dep": 849,
+   "dwell": 15,
+   "pass": 850.5849892673301,
+   "other_arr": 850.5849892673301,
+   "other_dep": 850.5849892673301,
+   "other_dwell": 0.0,
+   "margin": -1.5849892673301156,
+   "margin_before": 16.584989267330116,
+   "margin_after": -1.5849892673301156,
+   "delta_flip": [
+    17,
+    19
+   ],
+   "forced": true,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "forced",
+    "edge_outside",
+    "anchor_uncertain"
+   ],
+   "reason": "区间内位置交换成立（±15 分估算误差），具体站可能不在此处",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 18,
+   "station": "三水南",
+   "code": "G2931",
+   "route": "桂林北→汕头",
+   "arr": 834,
+   "dep": 849,
+   "dwell": 15,
+   "pass": 836.3091256143807,
+   "other_arr": 836.3091256143807,
+   "other_dep": 836.3091256143807,
+   "other_dwell": 0.0,
+   "margin": 2.3091256143807186,
+   "margin_before": 2.3091256143807186,
+   "margin_after": 12.690874385619281,
+   "delta_flip": [
+    14,
+    19
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 18,
+   "station": "三水南",
+   "code": "G3705",
+   "route": "成都东→广州南",
+   "arr": 834,
+   "dep": 849,
+   "dwell": 15,
+   "pass": 847.9763497542477,
+   "other_arr": 847.9763497542477,
+   "other_dep": 847.9763497542477,
+   "other_dwell": 0.0,
+   "margin": 1.0236502457522647,
+   "margin_before": 13.976349754247735,
+   "margin_after": 1.0236502457522647,
+   "delta_flip": [
+    14,
+    20
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 18,
+   "station": "三水南",
+   "code": "G3711",
+   "route": "成都东→广州南",
+   "arr": 834,
+   "dep": 849,
+   "dwell": 15,
+   "pass": 842.3763497542477,
+   "other_arr": 842.3763497542477,
+   "other_dep": 842.3763497542477,
+   "other_dwell": 0.0,
+   "margin": 6.6236502457522874,
+   "margin_before": 8.376349754247713,
+   "margin_after": 6.6236502457522874,
+   "delta_flip": [
+    14,
+    20
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  }
+ ],
+ "taken_weak": [],
+ "coverage": {
+  "total": 9,
+  "covered": 8,
+  "ratio": 0.8888888888888888,
+  "gaps": [
+   {
+    "from": "桂林北",
+    "to": "桂林北",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "桂林北",
+   "to": "阳朔",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "guiguang",
+   "from": "阳朔",
+   "to": "广州南",
+   "count": 8
+  }
+ ],
+ "profile_resid": 2.328698547747152
+}

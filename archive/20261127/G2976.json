@@ -1,0 +1,131 @@
+{
+ "date": "2026-11-27",
+ "train": "G2976",
+ "corridor": "chuda",
+ "target_stops": [
+  {
+   "station_name": "深圳北",
+   "arrive_time": "11:14",
+   "start_time": "11:14"
+  },
+  {
+   "station_name": "光明城",
+   "arrive_time": "11:23",
+   "start_time": "11:25"
+  },
+  {
+   "station_name": "广州南",
+   "arrive_time": "11:50",
+   "start_time": "11:54"
+  },
+  {
+   "station_name": "肇庆东",
+   "arrive_time": "12:27",
+   "start_time": "12:29"
+  },
+  {
+   "station_name": "贺州",
+   "arrive_time": "13:16",
+   "start_time": "13:18"
+  },
+  {
+   "station_name": "贵阳东",
+   "arrive_time": "15:50",
+   "start_time": "15:50",
+   "virtual": true
+  },
+  {
+   "station_name": "贵阳北",
+   "arrive_time": "15:53",
+   "start_time": "16:01"
+  },
+  {
+   "station_name": "曲靖北",
+   "arrive_time": "17:53",
+   "start_time": "17:55"
+  },
+  {
+   "station_name": "昆明",
+   "arrive_time": "18:46",
+   "start_time": "18:51"
+  },
+  {
+   "station_name": "广通北",
+   "arrive_time": "19:42",
+   "start_time": "19:44"
+  },
+  {
+   "station_name": "楚雄",
+   "arrive_time": "19:58",
+   "start_time": "20:00"
+  },
+  {
+   "station_name": "祥云",
+   "arrive_time": "20:40",
+   "start_time": "20:42"
+  },
+  {
+   "station_name": "大理",
+   "arrive_time": "21:05",
+   "start_time": "21:05"
+  }
+ ],
+ "pool_size": 110,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 12,
+  "covered": 4,
+  "ratio": 0.3333333333333333,
+  "gaps": [
+   {
+    "from": "深圳北",
+    "to": "昆明",
+    "count": 8,
+    "guess": null,
+    "guess_hit": 3,
+    "guess_n": 8
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "guangshengang_hs",
+   "from": "深圳北",
+   "to": "广州南",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "guiguang",
+   "from": "广州南",
+   "to": "贵阳东",
+   "count": 4
+  },
+  {
+   "type": "cor",
+   "key": "hukun_hs",
+   "from": "贵阳东",
+   "to": "曲靖北",
+   "count": 3
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "曲靖北",
+   "to": "广通北",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "chuda",
+   "from": "广通北",
+   "to": "大理",
+   "count": 4
+  }
+ ],
+ "profile_resid": 0.6722464067547484
+}

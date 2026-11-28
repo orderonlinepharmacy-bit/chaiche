@@ -1,0 +1,169 @@
+{
+ "date": "2026-11-27",
+ "train": "G1402",
+ "corridor": "hengliu",
+ "target_stops": [
+  {
+   "station_name": "南宁东",
+   "arrive_time": "09:06",
+   "start_time": "09:06"
+  },
+  {
+   "station_name": "来宾北",
+   "arrive_time": "09:47",
+   "start_time": "09:49"
+  },
+  {
+   "station_name": "柳州",
+   "arrive_time": "10:15",
+   "start_time": "10:18"
+  },
+  {
+   "station_name": "永福南",
+   "arrive_time": "11:02",
+   "start_time": "11:04"
+  },
+  {
+   "station_name": "桂林北",
+   "arrive_time": "11:30",
+   "start_time": "11:35"
+  },
+  {
+   "station_name": "全州南",
+   "arrive_time": "12:15",
+   "start_time": "12:18"
+  },
+  {
+   "station_name": "东安东",
+   "arrive_time": "12:41",
+   "start_time": "12:45"
+  },
+  {
+   "station_name": "永州",
+   "arrive_time": "13:01",
+   "start_time": "13:04"
+  },
+  {
+   "station_name": "祁阳",
+   "arrive_time": "13:20",
+   "start_time": "13:22"
+  },
+  {
+   "station_name": "祁东",
+   "arrive_time": "13:36",
+   "start_time": "13:38"
+  },
+  {
+   "station_name": "衡阳东",
+   "arrive_time": "14:07",
+   "start_time": "14:09"
+  },
+  {
+   "station_name": "株洲西",
+   "arrive_time": "14:36",
+   "start_time": "14:38"
+  },
+  {
+   "station_name": "长沙南",
+   "arrive_time": "14:53",
+   "start_time": "15:03"
+  },
+  {
+   "station_name": "岳阳东",
+   "arrive_time": "15:37",
+   "start_time": "15:39"
+  },
+  {
+   "station_name": "赤壁北",
+   "arrive_time": "16:01",
+   "start_time": "16:11"
+  },
+  {
+   "station_name": "武汉",
+   "arrive_time": "16:45",
+   "start_time": "16:52"
+  },
+  {
+   "station_name": "漯河西",
+   "arrive_time": "18:10",
+   "start_time": "18:13"
+  },
+  {
+   "station_name": "许昌东",
+   "arrive_time": "18:29",
+   "start_time": "18:41"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "19:04",
+   "start_time": "19:18"
+  },
+  {
+   "station_name": "新乡东",
+   "arrive_time": "19:38",
+   "start_time": "19:40"
+  },
+  {
+   "station_name": "邯郸东",
+   "arrive_time": "20:19",
+   "start_time": "20:22"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "21:00",
+   "start_time": "21:00"
+  }
+ ],
+ "pool_size": 173,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 22,
+  "covered": 9,
+  "ratio": 0.4090909090909091,
+  "gaps": [
+   {
+    "from": "南宁东",
+    "to": "来宾北",
+    "count": 2,
+    "guess": "柳南客专",
+    "guess_hit": 2,
+    "guess_n": 2
+   },
+   {
+    "from": "株洲西",
+    "to": "石家庄",
+    "count": 11,
+    "guess": "京广高铁",
+    "guess_hit": 11,
+    "guess_n": 11
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "liunan",
+   "from": "南宁东",
+   "to": "柳州",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "hengliu",
+   "from": "柳州",
+   "to": "衡阳东",
+   "count": 9
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "衡阳东",
+   "to": "石家庄",
+   "count": 12
+  }
+ ],
+ "profile_resid": 1.2309779219858505
+}

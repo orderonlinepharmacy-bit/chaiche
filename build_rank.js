@@ -151,14 +151,14 @@ function isPuCorridor(c) {
   return seg < 400;
 }
 
+// 车种归类：不再依赖车次首字母（2026 第二批改号将使 T/K/数字等字头与动车/普速解耦）。
+// C-19/C-20 线路归属判据已保证本走廊分析结果内的车次速度与走廊一致，
+// 因此直接按所属走廊的区间均速上限 isPuCorridor(c) 划分高铁/普速。
 function trainClass(code, key) {
+  const c = DATA.corridors && DATA.corridors[key];
+  if (c) return isPuCorridor(c) ? 'pu' : 'hs';
   const ch = (code || '').charAt(0);
-  if (ch === 'G' || ch === 'C') return 'hs';
-  if (ch === 'D') {
-    const c = DATA.corridors && DATA.corridors[key];
-    return isPuCorridor(c) ? 'pu' : 'hs';
-  }
-  return 'pu';
+  return (ch === 'G' || ch === 'C' || ch === 'D') ? 'hs' : 'pu';
 }
 
 const list = Object.keys(groups).map(function (k) {

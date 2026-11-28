@@ -1,0 +1,80 @@
+{
+ "name": "银兰高铁",
+ "chain": [
+  [
+   "银兰高速线",
+   0
+  ]
+ ],
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（银兰高速线），全线 408 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "银川": [
+   "包银高速线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "银川",
+   "code": "YIJ",
+   "km": 0.0
+  },
+  {
+   "name": "河东机场",
+   "code": "HFJ",
+   "km": 33.0
+  },
+  {
+   "name": "灵武北",
+   "code": "UWJ",
+   "km": 55.0
+  },
+  {
+   "name": "吴忠",
+   "code": "WVJ",
+   "km": 74.0
+  },
+  {
+   "name": "红寺堡北",
+   "code": "HEJ",
+   "km": 123.0
+  },
+  {
+   "name": "中宁东",
+   "code": "ZDJ",
+   "km": 160.0
+  },
+  {
+   "name": "中卫南",
+   "code": "ZTJ",
+   "km": 207.0
+  },
+  {
+   "name": "北滩",
+   "code": "BEJ",
+   "km": 264.0
+  },
+  {
+   "name": "平川西",
+   "code": "PCJ",
+   "km": 302.0
+  },
+  {
+   "name": "靖远北",
+   "code": "JOJ",
+   "km": 321.0
+  },
+  {
+   "name": "白银南",
+   "code": "BVJ",
+   "km": 371.0
+  },
+  {
+   "name": "秦王川",
+   "code": "QWJ",
+   "km": 408.0
+  }
+ ]
+}

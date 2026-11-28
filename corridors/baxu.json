@@ -1,0 +1,41 @@
+{
+ "name": "霸徐线",
+ "chain": [
+  [
+   "霸徐线",
+   0
+  ]
+ ],
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（霸徐线），全线 65 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "霸州西": [
+   "津霸线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "霸州西",
+   "code": "FOP",
+   "km": 0.0
+  },
+  {
+   "name": "白沟",
+   "code": "FEP",
+   "km": 23.0
+  },
+  {
+   "name": "白洋淀",
+   "code": "FWP",
+   "km": 42.0
+  },
+  {
+   "name": "徐水",
+   "code": "XSP",
+   "km": 65.0
+  }
+ ],
+ "hub_link": true
+}

@@ -1,0 +1,63 @@
+{
+ "date": "2026-11-27",
+ "train": "G6588",
+ "corridor": "guangshengang_hs",
+ "target_stops": [
+  {
+   "station_name": "香港西九龙",
+   "arrive_time": "19:43",
+   "start_time": "19:43"
+  },
+  {
+   "station_name": "福田",
+   "arrive_time": "19:57",
+   "start_time": "19:59"
+  },
+  {
+   "station_name": "深圳北",
+   "arrive_time": "20:07",
+   "start_time": "20:12"
+  },
+  {
+   "station_name": "光明城",
+   "arrive_time": "20:21",
+   "start_time": "20:25"
+  },
+  {
+   "station_name": "虎门",
+   "arrive_time": "20:38",
+   "start_time": "20:40"
+  },
+  {
+   "station_name": "南沙北",
+   "arrive_time": "20:49",
+   "start_time": "20:53"
+  },
+  {
+   "station_name": "广州南",
+   "arrive_time": "21:08",
+   "start_time": "21:08"
+  }
+ ],
+ "pool_size": 607,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 7,
+  "covered": 7,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "guangshengang_hs",
+   "from": "香港西九龙",
+   "to": "广州南",
+   "count": 7
+  }
+ ],
+ "profile_resid": 1.4072155827629729
+}

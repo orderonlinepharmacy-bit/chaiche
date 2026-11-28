@@ -1,0 +1,565 @@
+{
+ "date": "2026-11-27",
+ "train": "G12",
+ "corridor": "jinghu",
+ "target_stops": [
+  {
+   "station_name": "上海虹桥",
+   "arrive_time": "10:00",
+   "start_time": "10:00"
+  },
+  {
+   "station_name": "南京南",
+   "arrive_time": "10:59",
+   "start_time": "11:01"
+  },
+  {
+   "station_name": "济南西",
+   "arrive_time": "12:58",
+   "start_time": "13:00"
+  },
+  {
+   "station_name": "北京南",
+   "arrive_time": "14:24",
+   "start_time": "14:24"
+  }
+ ],
+ "pool_size": 823,
+ "hits": [
+  {
+   "idx": 12,
+   "station": "徐州东",
+   "code": "G1844",
+   "route": "西安北→威海",
+   "arr": 725,
+   "dep": 744,
+   "dwell": 19,
+   "pass": 725.2869808481173,
+   "other_arr": 725.2869808481173,
+   "other_dep": 725.2869808481173,
+   "other_dwell": 0.0,
+   "margin": 0.2869808481173095,
+   "margin_before": 0.2869808481173095,
+   "margin_after": 18.71301915188269,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_inside"
+   ],
+   "reason": "通过式越行，余量不足 1 分但在估算误差内",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 19,
+   "station": "沧州西",
+   "code": "G2556",
+   "route": "黄山北→北京南",
+   "arr": 808,
+   "dep": 827,
+   "dwell": 19,
+   "pass": 821.3869808481172,
+   "other_arr": 821.3869808481172,
+   "other_dep": 821.3869808481172,
+   "other_dwell": 0.0,
+   "margin": 5.613019151882781,
+   "margin_before": 13.386980848117219,
+   "margin_after": 5.613019151882781,
+   "delta_flip": [
+    17,
+    22
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 12,
+   "station": "徐州东",
+   "code": "G3006",
+   "route": "杭州西→青岛",
+   "arr": 712,
+   "dep": 730,
+   "dwell": 18,
+   "pass": 725.2869808481173,
+   "other_arr": 725.2869808481173,
+   "other_dep": 725.2869808481173,
+   "other_dwell": 0.0,
+   "margin": 4.7130191518826905,
+   "margin_before": 13.28698084811731,
+   "margin_after": 4.7130191518826905,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 16,
+   "station": "泰安",
+   "code": "G2624",
+   "route": "杭州西→长春西",
+   "arr": 756,
+   "dep": 770,
+   "dwell": 14,
+   "pass": 767.3869808481172,
+   "other_arr": 767.3869808481172,
+   "other_dep": 767.3869808481172,
+   "other_dwell": 0.0,
+   "margin": 2.6130191518827814,
+   "margin_before": 11.386980848117219,
+   "margin_after": 2.6130191518827814,
+   "delta_flip": [
+    7,
+    17
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 19,
+   "station": "沧州西",
+   "code": "G1224",
+   "route": "宁波→沈阳北",
+   "arr": 812,
+   "dep": 824,
+   "dwell": 12,
+   "pass": 821.3869808481172,
+   "other_arr": 821.3869808481172,
+   "other_dep": 821.3869808481172,
+   "other_dwell": 0.0,
+   "margin": 2.6130191518827814,
+   "margin_before": 9.386980848117219,
+   "margin_after": 2.6130191518827814,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "cross_line_long_stop"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 12,
+   "station": "徐州东",
+   "code": "G1866",
+   "route": "宁波→郑州东",
+   "arr": 717,
+   "dep": 726,
+   "dwell": 9,
+   "pass": 725.2869808481173,
+   "other_arr": 725.2869808481173,
+   "other_dep": 725.2869808481173,
+   "other_dwell": 0.0,
+   "margin": 0.7130191518826905,
+   "margin_before": 8.28698084811731,
+   "margin_after": 0.7130191518826905,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_inside",
+    "cross_line_long_stop"
+   ],
+   "reason": "通过式越行，余量不足 1 分但在估算误差内",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 20,
+   "station": "天津南",
+   "code": "G2586",
+   "route": "南通→北京南",
+   "arr": 827,
+   "dep": 840,
+   "dwell": 13,
+   "pass": 834.5869808481173,
+   "other_arr": 834.5869808481173,
+   "other_dep": 834.5869808481173,
+   "other_dwell": 0.0,
+   "margin": 5.413019151882736,
+   "margin_before": 7.586980848117264,
+   "margin_after": 5.413019151882736,
+   "delta_flip": [
+    17,
+    22
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 18,
+   "station": "德州东",
+   "code": "G816",
+   "route": "台州西→北京南",
+   "arr": 791,
+   "dep": 807,
+   "dwell": 16,
+   "pass": 798.7869808481173,
+   "other_arr": 798.7869808481173,
+   "other_dep": 798.7869808481173,
+   "other_dwell": 0.0,
+   "margin": 7.7869808481173095,
+   "margin_before": 7.7869808481173095,
+   "margin_after": 8.21301915188269,
+   "delta_flip": [
+    7,
+    22
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 6,
+   "station": "镇江南",
+   "code": "G668",
+   "route": "上海虹桥→北京南",
+   "arr": 636,
+   "dep": 649,
+   "dwell": 13,
+   "pass": 649.1869808481173,
+   "other_arr": 649.1869808481173,
+   "other_dep": 649.1869808481173,
+   "other_dwell": 0.0,
+   "margin": -0.18698084811728677,
+   "margin_before": 13.186980848117287,
+   "margin_after": -0.18698084811728677,
+   "delta_flip": [
+    0,
+    7
+   ],
+   "forced": true,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "forced",
+    "edge_outside",
+    "anchor_uncertain"
+   ],
+   "reason": "区间内位置交换成立（±15 分估算误差），具体站可能不在此处",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 3,
+   "station": "无锡东",
+   "code": "G670",
+   "route": "上海虹桥→北京南",
+   "arr": 618,
+   "dep": 628,
+   "dwell": 10,
+   "pass": 622.2869808481173,
+   "other_arr": 622.2869808481173,
+   "other_dep": 622.2869808481173,
+   "other_dwell": 0.0,
+   "margin": 4.2869808481173095,
+   "margin_before": 4.2869808481173095,
+   "margin_after": 5.7130191518826905,
+   "delta_flip": [
+    0,
+    7
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 6,
+   "station": "镇江南",
+   "code": "G1204",
+   "route": "上海虹桥→哈尔滨西",
+   "arr": 640,
+   "dep": 653,
+   "dwell": 13,
+   "pass": 649.1869808481173,
+   "other_arr": 649.1869808481173,
+   "other_dep": 649.1869808481173,
+   "other_dwell": 0.0,
+   "margin": 3.8130191518827132,
+   "margin_before": 9.186980848117287,
+   "margin_after": 3.8130191518827132,
+   "delta_flip": [
+    0,
+    7
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 7,
+   "station": "南京南",
+   "code": "G1214",
+   "route": "上海虹桥→石家庄",
+   "arr": 651,
+   "dep": 669,
+   "dwell": 18,
+   "pass": 659,
+   "other_arr": 659,
+   "other_dep": 661,
+   "other_dwell": 2,
+   "margin": 8,
+   "margin_before": 8,
+   "margin_after": 8,
+   "delta_flip": [
+    7,
+    17
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "dual_stop",
+    "wait_evidence"
+   ],
+   "reason": "双停越行：通过方也停 2 分",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 11,
+   "station": "宿州东",
+   "code": "G1236",
+   "route": "上海虹桥→吉林",
+   "arr": 700,
+   "dep": 718,
+   "dwell": 18,
+   "pass": 715.1869808481172,
+   "other_arr": 715.1869808481172,
+   "other_dep": 715.1869808481172,
+   "other_dwell": 0.0,
+   "margin": 2.813019151882827,
+   "margin_before": 15.186980848117173,
+   "margin_after": 2.813019151882827,
+   "delta_flip": [
+    7,
+    17
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 2,
+   "station": "苏州北",
+   "code": "G1476",
+   "route": "上海虹桥→成都东",
+   "arr": 614,
+   "dep": 624,
+   "dwell": 10,
+   "pass": 618.2869808481173,
+   "other_arr": 618.2869808481173,
+   "other_dep": 618.2869808481173,
+   "other_dwell": 0.0,
+   "margin": 4.2869808481173095,
+   "margin_before": 4.2869808481173095,
+   "margin_after": 5.7130191518826905,
+   "delta_flip": [
+    0,
+    7
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 11,
+   "station": "宿州东",
+   "code": "G1806",
+   "route": "上海虹桥→郑州东",
+   "arr": 704,
+   "dep": 722,
+   "dwell": 18,
+   "pass": 715.1869808481172,
+   "other_arr": 715.1869808481172,
+   "other_dep": 715.1869808481172,
+   "other_dwell": 0.0,
+   "margin": 6.813019151882827,
+   "margin_before": 11.186980848117173,
+   "margin_after": 6.813019151882827,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 10,
+   "station": "蚌埠南",
+   "code": "G2194",
+   "route": "上海虹桥→延安",
+   "arr": 690,
+   "dep": 702,
+   "dwell": 12,
+   "pass": 697.2869808481172,
+   "other_arr": 697.2869808481172,
+   "other_dep": 697.2869808481172,
+   "other_dwell": 0.0,
+   "margin": 4.713019151882804,
+   "margin_before": 7.286980848117196,
+   "margin_after": 4.713019151882804,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 4,
+   "station": "常州北",
+   "code": "G3164",
+   "route": "上海虹桥→兰州西",
+   "arr": 625,
+   "dep": 638,
+   "dwell": 13,
+   "pass": 632.2869808481173,
+   "other_arr": 632.2869808481173,
+   "other_dep": 632.2869808481173,
+   "other_dwell": 0.0,
+   "margin": 5.7130191518826905,
+   "margin_before": 7.2869808481173095,
+   "margin_after": 5.7130191518826905,
+   "delta_flip": [
+    0,
+    7
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
+ "weak": [
+  {
+   "idx": 14,
+   "station": "滕州东",
+   "code": "G756",
+   "route": "诸暨→北京南",
+   "arr": 736,
+   "dep": 748,
+   "dwell": 12,
+   "pass": 754.3869808481173,
+   "other_arr": 754.3869808481173,
+   "other_dep": 754.3869808481173,
+   "other_dwell": 0.0,
+   "margin": -6.386980848117332,
+   "margin_before": 18.386980848117332,
+   "margin_after": -6.386980848117332,
+   "delta_flip": [
+    7,
+    17
+   ],
+   "forced": true,
+   "grade": "C",
+   "tags": [
+    "wait_evidence",
+    "forced",
+    "edge_outside",
+    "anchor_uncertain"
+   ],
+   "reason": "区间内位置交换成立，但推算通过时刻在停站窗口外 6.4 分，站点存疑",
+   "bucket": "weak",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 4,
+  "covered": 4,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jinghu",
+   "from": "上海虹桥",
+   "to": "北京南",
+   "count": 4
+  }
+ ],
+ "profile_resid": 3.2751160320399215
+}

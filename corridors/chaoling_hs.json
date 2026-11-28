@@ -1,0 +1,39 @@
+{
+ "name": "朝凌高铁",
+ "chain": [
+  [
+   "朝凌高速线",
+   0
+  ]
+ ],
+ "vmax": 215.0,
+ "vmax_seg": 400.0,
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（朝凌高速线），全线 106 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {},
+ "stations": [
+  {
+   "name": "辽宁朝阳",
+   "code": "VET",
+   "km": 0.0
+  },
+  {
+   "name": "巴图营",
+   "code": "BWT",
+   "km": 35.0
+  },
+  {
+   "name": "锦州北",
+   "code": "JFT",
+   "km": 82.0
+  },
+  {
+   "name": "凌海南",
+   "code": "UNT",
+   "km": 106.0
+  }
+ ],
+ "hub_link": true
+}

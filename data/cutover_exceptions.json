@@ -1,0 +1,59 @@
+{
+ "generated_at": "2026-11-06 16:09:13",
+ "gate_mode": "per-corridor",
+ "gate": 0.05,
+ "source_report": "2026-11-06_解耦后现行配置门禁复核_v01.md",
+ "vmax_source": "已写回 P95 候选（corridors/*.json，vmax_seg 解耦；29 条）",
+ "note": "展示层限制名单：标低置信 + C-12 待定 + 不进确认/榜单；不是放行",
+ "exceptions": [
+  {
+   "key": "jinghu_pu",
+   "kinds": "!GC",
+   "cross_total": 330,
+   "cross_residual": 198,
+   "rate": 0.6,
+   "pass": false
+  },
+  {
+   "key": "wangan",
+   "kinds": "!G",
+   "cross_total": 116,
+   "cross_residual": 116,
+   "rate": 1.0,
+   "pass": false
+  },
+  {
+   "key": "jiaoji",
+   "kinds": "!G",
+   "cross_total": 81,
+   "cross_residual": 81,
+   "rate": 1.0,
+   "pass": false
+  },
+  {
+   "key": "xuanhang",
+   "kinds": "!G",
+   "cross_total": 43,
+   "cross_residual": 43,
+   "rate": 1.0,
+   "pass": false
+  },
+  {
+   "key": "xinjing_xinhai",
+   "kinds": "!G",
+   "cross_total": 48,
+   "cross_residual": 38,
+   "rate": 0.7916666666666666,
+   "pass": false
+  },
+  {
+   "key": "shenda",
+   "kinds": "!DGC",
+   "cross_total": 145,
+   "cross_residual": 9,
+   "rate": 0.06206896551724138,
+   "pass": false
+  }
+ ],
+ "passed_count": 25
+}

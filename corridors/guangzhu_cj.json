@@ -1,0 +1,112 @@
+{
+ "name": "广珠城际",
+ "chain": [
+  [
+   "广珠城际线",
+   0
+  ]
+ ],
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（广珠城际线），全线 116 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "广州南": [
+   "贵广客专线",
+   "京广高速线",
+   "南广线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "广州南",
+   "code": "IZQ",
+   "km": 0.0
+  },
+  {
+   "name": "碧江",
+   "code": "BLQ",
+   "km": 5.0
+  },
+  {
+   "name": "北滘",
+   "code": "IBQ",
+   "km": 11.0
+  },
+  {
+   "name": "顺德",
+   "code": "ORQ",
+   "km": 15.0
+  },
+  {
+   "name": "顺德学院",
+   "code": "OJQ",
+   "km": 23.0
+  },
+  {
+   "name": "容桂",
+   "code": "RUQ",
+   "km": 32.0
+  },
+  {
+   "name": "南头",
+   "code": "NOQ",
+   "km": 37.0
+  },
+  {
+   "name": "小榄",
+   "code": "EAQ",
+   "km": 45.0
+  },
+  {
+   "name": "东升",
+   "code": "DRQ",
+   "km": 52.0
+  },
+  {
+   "name": "中山北",
+   "code": "ZGQ",
+   "km": 64.0
+  },
+  {
+   "name": "中山",
+   "code": "ZSQ",
+   "km": 70.0
+  },
+  {
+   "name": "南朗",
+   "code": "NNQ",
+   "km": 83.0
+  },
+  {
+   "name": "翠亨",
+   "code": "IHQ",
+   "km": 88.0
+  },
+  {
+   "name": "珠海北",
+   "code": "ZIQ",
+   "km": 93.0
+  },
+  {
+   "name": "唐家湾",
+   "code": "PDQ",
+   "km": 97.0
+  },
+  {
+   "name": "明珠",
+   "code": "MFQ",
+   "km": 109.0
+  },
+  {
+   "name": "前山",
+   "code": "QXQ",
+   "km": 113.0
+  },
+  {
+   "name": "珠海",
+   "code": "ZHQ",
+   "km": 116.0
+  }
+ ]
+}

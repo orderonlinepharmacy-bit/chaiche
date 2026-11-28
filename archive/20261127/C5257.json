@@ -1,0 +1,151 @@
+{
+ "date": "2026-11-27",
+ "train": "C5257",
+ "corridor": "changfu",
+ "target_stops": [
+  {
+   "station_name": "龙岩",
+   "arrive_time": "15:44",
+   "start_time": "15:44"
+  },
+  {
+   "station_name": "漳州",
+   "arrive_time": "16:27",
+   "start_time": "16:29"
+  },
+  {
+   "station_name": "厦门北",
+   "arrive_time": "16:49",
+   "start_time": "16:53"
+  },
+  {
+   "station_name": "泉州",
+   "arrive_time": "17:19",
+   "start_time": "17:21"
+  },
+  {
+   "station_name": "莆田",
+   "arrive_time": "17:49",
+   "start_time": "17:51"
+  },
+  {
+   "station_name": "涵江",
+   "arrive_time": "18:01",
+   "start_time": "18:03"
+  },
+  {
+   "station_name": "福州南",
+   "arrive_time": "18:28",
+   "start_time": "18:31"
+  },
+  {
+   "station_name": "福州",
+   "arrive_time": "18:48",
+   "start_time": "18:54"
+  },
+  {
+   "station_name": "延平",
+   "arrive_time": "19:33",
+   "start_time": "19:37"
+  },
+  {
+   "station_name": "三明北",
+   "arrive_time": "19:59",
+   "start_time": "20:02"
+  },
+  {
+   "station_name": "三明",
+   "arrive_time": "20:16",
+   "start_time": "20:20"
+  },
+  {
+   "station_name": "永安南",
+   "arrive_time": "20:36",
+   "start_time": "20:39"
+  },
+  {
+   "station_name": "漳平西",
+   "arrive_time": "21:05",
+   "start_time": "21:08"
+  },
+  {
+   "station_name": "龙岩",
+   "arrive_time": "21:32",
+   "start_time": "21:32"
+  }
+ ],
+ "pool_size": 147,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 14,
+  "covered": 2,
+  "ratio": 0.14285714285714285,
+  "gaps": [
+   {
+    "from": "龙岩",
+    "to": "福州南",
+    "count": 7,
+    "guess": "杭深铁路",
+    "guess_hit": 6,
+    "guess_n": 7
+   },
+   {
+    "from": "延平",
+    "to": "延平",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   },
+   {
+    "from": "三明",
+    "to": "龙岩",
+    "count": 4,
+    "guess": "南龙线",
+    "guess_hit": 4,
+    "guess_n": 4
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "longzhang",
+   "from": "龙岩",
+   "to": "漳州",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "hangzhou_shenzhen",
+   "from": "漳州",
+   "to": "福州南",
+   "count": 6
+  },
+  {
+   "type": "cor",
+   "key": "fuping",
+   "from": "福州南",
+   "to": "福州",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "hefu_hs",
+   "from": "福州",
+   "to": "延平",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "nanlong",
+   "from": "延平",
+   "to": "龙岩",
+   "count": 6
+  }
+ ],
+ "profile_resid": 1.0807957603707479
+}

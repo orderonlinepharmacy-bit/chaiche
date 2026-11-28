@@ -1,0 +1,144 @@
+{
+ "date": "2026-11-27",
+ "train": "D6329",
+ "corridor": "fuping",
+ "target_stops": [
+  {
+   "station_name": "福鼎",
+   "arrive_time": "08:43",
+   "start_time": "08:43"
+  },
+  {
+   "station_name": "太姥山",
+   "arrive_time": "08:52",
+   "start_time": "08:54"
+  },
+  {
+   "station_name": "霞浦",
+   "arrive_time": "09:08",
+   "start_time": "09:10"
+  },
+  {
+   "station_name": "福安",
+   "arrive_time": "09:25",
+   "start_time": "09:27"
+  },
+  {
+   "station_name": "宁德",
+   "arrive_time": "09:38",
+   "start_time": "09:40"
+  },
+  {
+   "station_name": "罗源",
+   "arrive_time": "09:51",
+   "start_time": "09:53"
+  },
+  {
+   "station_name": "连江",
+   "arrive_time": "10:07",
+   "start_time": "10:09"
+  },
+  {
+   "station_name": "福州",
+   "arrive_time": "10:32",
+   "start_time": "10:54"
+  },
+  {
+   "station_name": "福州南",
+   "arrive_time": "11:07",
+   "start_time": "11:07",
+   "virtual": true
+  },
+  {
+   "station_name": "福清",
+   "arrive_time": "11:22",
+   "start_time": "11:24"
+  },
+  {
+   "station_name": "莆田",
+   "arrive_time": "11:44",
+   "start_time": "11:46"
+  },
+  {
+   "station_name": "泉州",
+   "arrive_time": "12:11",
+   "start_time": "12:13"
+  },
+  {
+   "station_name": "厦门北",
+   "arrive_time": "12:39",
+   "start_time": "12:41"
+  },
+  {
+   "station_name": "厦门",
+   "arrive_time": "13:03",
+   "start_time": "13:03"
+  }
+ ],
+ "pool_size": 213,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 13,
+  "covered": 1,
+  "ratio": 0.07692307692307693,
+  "gaps": [
+   {
+    "from": "福鼎",
+    "to": "连江",
+    "count": 7,
+    "guess": "杭深铁路",
+    "guess_hit": 7,
+    "guess_n": 7
+   },
+   {
+    "from": "福清",
+    "to": "厦门",
+    "count": 5,
+    "guess": "杭深铁路",
+    "guess_hit": 4,
+    "guess_n": 5
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "hangzhou_shenzhen",
+   "from": "福鼎",
+   "to": "连江",
+   "count": 7
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "连江",
+   "to": "福州",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "fuping",
+   "from": "福州",
+   "to": "福州南",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "hangzhou_shenzhen",
+   "from": "福州南",
+   "to": "厦门北",
+   "count": 5
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "厦门北",
+   "to": "厦门",
+   "count": 2
+  }
+ ],
+ "profile_resid": 0.8483909007148398
+}

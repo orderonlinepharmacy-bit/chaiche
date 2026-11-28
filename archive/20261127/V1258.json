@@ -1,0 +1,222 @@
+{
+ "date": "2026-11-27",
+ "train": "V1258",
+ "corridor": "hukun_hs",
+ "target_stops": [
+  {
+   "station_name": "成都龙泉驿",
+   "arrive_time": "10:49",
+   "start_time": "10:49"
+  },
+  {
+   "station_name": "潼南",
+   "arrive_time": "12:55",
+   "start_time": "13:04"
+  },
+  {
+   "station_name": "合川",
+   "arrive_time": "13:37",
+   "start_time": "13:41"
+  },
+  {
+   "station_name": "重庆北",
+   "arrive_time": "14:19",
+   "start_time": "14:34"
+  },
+  {
+   "station_name": "利川",
+   "arrive_time": "18:23",
+   "start_time": "18:37"
+  },
+  {
+   "station_name": "恩施",
+   "arrive_time": "19:28",
+   "start_time": "19:41"
+  },
+  {
+   "station_name": "宜昌东",
+   "arrive_time": "22:44",
+   "start_time": "22:58"
+  },
+  {
+   "station_name": "武昌",
+   "arrive_time": "04:38",
+   "start_time": "05:09"
+  },
+  {
+   "station_name": "鄂州",
+   "arrive_time": "06:46",
+   "start_time": "06:49"
+  },
+  {
+   "station_name": "黄石",
+   "arrive_time": "07:11",
+   "start_time": "07:14"
+  },
+  {
+   "station_name": "阳新",
+   "arrive_time": "07:42",
+   "start_time": "07:47"
+  },
+  {
+   "station_name": "瑞昌",
+   "arrive_time": "08:37",
+   "start_time": "08:41"
+  },
+  {
+   "station_name": "南昌",
+   "arrive_time": "11:09",
+   "start_time": "11:35"
+  },
+  {
+   "station_name": "向塘",
+   "arrive_time": "11:57",
+   "start_time": "12:10"
+  },
+  {
+   "station_name": "进贤",
+   "arrive_time": "12:37",
+   "start_time": "12:42"
+  },
+  {
+   "station_name": "东乡",
+   "arrive_time": "13:07",
+   "start_time": "13:12"
+  },
+  {
+   "station_name": "鹰潭",
+   "arrive_time": "13:41",
+   "start_time": "13:48"
+  },
+  {
+   "station_name": "贵溪",
+   "arrive_time": "14:04",
+   "start_time": "14:09"
+  },
+  {
+   "station_name": "上饶",
+   "arrive_time": "15:02",
+   "start_time": "15:07"
+  },
+  {
+   "station_name": "江山",
+   "arrive_time": "16:08",
+   "start_time": "16:11"
+  },
+  {
+   "station_name": "衢州",
+   "arrive_time": "16:31",
+   "start_time": "16:34"
+  },
+  {
+   "station_name": "金华",
+   "arrive_time": "17:30",
+   "start_time": "17:45"
+  },
+  {
+   "station_name": "武义",
+   "arrive_time": "18:41",
+   "start_time": "18:47"
+  },
+  {
+   "station_name": "永康南",
+   "arrive_time": "19:08",
+   "start_time": "19:13"
+  },
+  {
+   "station_name": "缙云",
+   "arrive_time": "19:43",
+   "start_time": "19:53"
+  },
+  {
+   "station_name": "丽水",
+   "arrive_time": "20:53",
+   "start_time": "20:55"
+  },
+  {
+   "station_name": "温州",
+   "arrive_time": "23:17",
+   "start_time": "23:17"
+  }
+ ],
+ "pool_size": 1105,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 27,
+  "covered": 4,
+  "ratio": 0.14814814814814814,
+  "gaps": [
+   {
+    "from": "成都龙泉驿",
+    "to": "贵溪",
+    "count": 18,
+    "guess": null,
+    "guess_hit": 6,
+    "guess_n": 18
+   },
+   {
+    "from": "武义",
+    "to": "温州",
+    "count": 5,
+    "guess": null,
+    "guess_hit": 2,
+    "guess_n": 5
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "成都龙泉驿",
+   "to": "潼南",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "ningrong",
+   "from": "潼南",
+   "to": "宜昌东",
+   "count": 6
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "宜昌东",
+   "to": "南昌",
+   "count": 7
+  },
+  {
+   "type": "cor",
+   "key": "jingjiu",
+   "from": "南昌",
+   "to": "向塘",
+   "count": 2
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "向塘",
+   "to": "进贤",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "hukun_pu",
+   "from": "进贤",
+   "to": "金华",
+   "count": 8
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "金华",
+   "to": "温州",
+   "count": 6
+  }
+ ],
+ "profile_resid": 2.3508659994928323
+}

@@ -1,0 +1,86 @@
+{
+ "date": "2026-11-27",
+ "train": "G6501",
+ "corridor": "guangshengang_hs",
+ "target_stops": [
+  {
+   "station_name": "广州南",
+   "arrive_time": "06:32",
+   "start_time": "06:32"
+  },
+  {
+   "station_name": "虎门",
+   "arrive_time": "06:49",
+   "start_time": "06:51"
+  },
+  {
+   "station_name": "光明城",
+   "arrive_time": "07:04",
+   "start_time": "07:09"
+  },
+  {
+   "station_name": "深圳北",
+   "arrive_time": "07:19",
+   "start_time": "07:22"
+  },
+  {
+   "station_name": "福田",
+   "arrive_time": "07:30",
+   "start_time": "07:32"
+  },
+  {
+   "station_name": "香港西九龙",
+   "arrive_time": "07:46",
+   "start_time": "07:46"
+  }
+ ],
+ "pool_size": 607,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 3,
+   "station": "光明城",
+   "code": "D918",
+   "route": "太原南→深圳坪山",
+   "arr": 424,
+   "dep": 429,
+   "dwell": 5,
+   "pass": 422.7946738556227,
+   "other_arr": 422.7946738556227,
+   "other_dep": 422.7946738556227,
+   "other_dwell": 0.0,
+   "margin": -1.2053261443772953,
+   "margin_before": -1.2053261443772953,
+   "margin_after": 6.205326144377295,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_outside"
+   ],
+   "reason": "通过式越行，余量 1.2 分在 3 分估算误差内",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  }
+ ],
+ "taken_weak": [],
+ "coverage": {
+  "total": 6,
+  "covered": 6,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "guangshengang_hs",
+   "from": "广州南",
+   "to": "香港西九龙",
+   "count": 6
+  }
+ ],
+ "profile_resid": 1.11694223020476
+}

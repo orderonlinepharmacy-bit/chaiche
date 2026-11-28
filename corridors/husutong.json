@@ -1,0 +1,55 @@
+{
+ "name": "沪苏通线",
+ "chain": [
+  [
+   "沪苏通线",
+   0
+  ]
+ ],
+ "vmax": 205.0,
+ "vmax_seg": 400.0,
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（沪苏通线），全线 135 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "南通西": [
+   "赵甸联络线"
+  ],
+  "太仓": [
+   "太陆联络线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "南通西",
+   "code": "NXU",
+   "km": 6.0
+  },
+  {
+   "name": "张家港",
+   "code": "ZAU",
+   "km": 40.0
+  },
+  {
+   "name": "常熟",
+   "code": "CAU",
+   "km": 58.0
+  },
+  {
+   "name": "太仓",
+   "code": "TCU",
+   "km": 106.0
+  },
+  {
+   "name": "太仓南",
+   "code": "TNU",
+   "km": 120.0
+  },
+  {
+   "name": "安亭西",
+   "code": "AXU",
+   "km": 135.0
+  }
+ ]
+}

@@ -1,0 +1,184 @@
+{
+ "date": "2026-11-27",
+ "train": "G3649",
+ "corridor": "hukun_hs",
+ "target_stops": [
+  {
+   "station_name": "北京西",
+   "arrive_time": "10:23",
+   "start_time": "10:23"
+  },
+  {
+   "station_name": "高碑店东",
+   "arrive_time": "10:53",
+   "start_time": "10:55"
+  },
+  {
+   "station_name": "保定东",
+   "arrive_time": "11:11",
+   "start_time": "11:13"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "11:48",
+   "start_time": "11:54"
+  },
+  {
+   "station_name": "高邑西",
+   "arrive_time": "12:09",
+   "start_time": "12:22"
+  },
+  {
+   "station_name": "邢台东",
+   "arrive_time": "12:39",
+   "start_time": "12:41"
+  },
+  {
+   "station_name": "鹤壁东",
+   "arrive_time": "13:25",
+   "start_time": "13:27"
+  },
+  {
+   "station_name": "新乡东",
+   "arrive_time": "13:43",
+   "start_time": "13:45"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "14:05",
+   "start_time": "14:10"
+  },
+  {
+   "station_name": "漯河西",
+   "arrive_time": "14:44",
+   "start_time": "15:00"
+  },
+  {
+   "station_name": "驻马店西",
+   "arrive_time": "15:19",
+   "start_time": "15:24"
+  },
+  {
+   "station_name": "信阳东",
+   "arrive_time": "15:49",
+   "start_time": "16:02"
+  },
+  {
+   "station_name": "武汉",
+   "arrive_time": "16:46",
+   "start_time": "17:08"
+  },
+  {
+   "station_name": "咸宁北",
+   "arrive_time": "17:32",
+   "start_time": "17:34"
+  },
+  {
+   "station_name": "岳阳东",
+   "arrive_time": "18:04",
+   "start_time": "18:06"
+  },
+  {
+   "station_name": "长沙南",
+   "arrive_time": "18:41",
+   "start_time": "18:45"
+  },
+  {
+   "station_name": "湘潭北",
+   "arrive_time": "18:59",
+   "start_time": "19:01"
+  },
+  {
+   "station_name": "娄底南",
+   "arrive_time": "19:27",
+   "start_time": "19:29"
+  },
+  {
+   "station_name": "邵阳北",
+   "arrive_time": "19:45",
+   "start_time": "19:47"
+  },
+  {
+   "station_name": "怀化南",
+   "arrive_time": "20:28",
+   "start_time": "20:44"
+  },
+  {
+   "station_name": "麻阳西",
+   "arrive_time": "21:04",
+   "start_time": "21:06"
+  },
+  {
+   "station_name": "凤凰古城",
+   "arrive_time": "21:16",
+   "start_time": "21:23"
+  },
+  {
+   "station_name": "吉首东",
+   "arrive_time": "21:35",
+   "start_time": "21:38"
+  },
+  {
+   "station_name": "芙蓉镇",
+   "arrive_time": "21:59",
+   "start_time": "22:01"
+  },
+  {
+   "station_name": "张家界西",
+   "arrive_time": "22:24",
+   "start_time": "22:24"
+  }
+ ],
+ "pool_size": 1105,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 25,
+  "covered": 5,
+  "ratio": 0.2,
+  "gaps": [
+   {
+    "from": "北京西",
+    "to": "岳阳东",
+    "count": 15,
+    "guess": "京广高铁",
+    "guess_hit": 15,
+    "guess_n": 15
+   },
+   {
+    "from": "麻阳西",
+    "to": "张家界西",
+    "count": 5,
+    "guess": "张吉怀高铁",
+    "guess_hit": 5,
+    "guess_n": 5
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "北京西",
+   "to": "长沙南",
+   "count": 16
+  },
+  {
+   "type": "cor",
+   "key": "hukun_hs",
+   "from": "长沙南",
+   "to": "怀化南",
+   "count": 5
+  },
+  {
+   "type": "cor",
+   "key": "zhangjihuai_hs",
+   "from": "怀化南",
+   "to": "张家界西",
+   "count": 6
+  }
+ ],
+ "profile_resid": 3.8268814447986585
+}

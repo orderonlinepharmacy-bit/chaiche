@@ -1,0 +1,89 @@
+{
+ "date": "2026-11-27",
+ "train": "G388",
+ "corridor": "guangshengang_hs",
+ "target_stops": [
+  {
+   "station_name": "香港西九龙",
+   "arrive_time": "07:20",
+   "start_time": "07:20"
+  },
+  {
+   "station_name": "福田",
+   "arrive_time": "07:34",
+   "start_time": "07:36"
+  },
+  {
+   "station_name": "深圳北",
+   "arrive_time": "07:44",
+   "start_time": "07:50"
+  },
+  {
+   "station_name": "虎门",
+   "arrive_time": "08:08",
+   "start_time": "08:10"
+  },
+  {
+   "station_name": "广州南",
+   "arrive_time": "08:27",
+   "start_time": "08:32"
+  },
+  {
+   "station_name": "衡阳东",
+   "arrive_time": "10:08",
+   "start_time": "10:10"
+  },
+  {
+   "station_name": "长沙南",
+   "arrive_time": "10:45",
+   "start_time": "10:48"
+  },
+  {
+   "station_name": "岳阳东",
+   "arrive_time": "11:19",
+   "start_time": "11:21"
+  },
+  {
+   "station_name": "武汉",
+   "arrive_time": "12:08",
+   "start_time": "12:08"
+  }
+ ],
+ "pool_size": 607,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 9,
+  "covered": 5,
+  "ratio": 0.5555555555555556,
+  "gaps": [
+   {
+    "from": "衡阳东",
+    "to": "武汉",
+    "count": 4,
+    "guess": "京广高铁",
+    "guess_hit": 4,
+    "guess_n": 4
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "guangshengang_hs",
+   "from": "香港西九龙",
+   "to": "广州南",
+   "count": 5
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "广州南",
+   "to": "武汉",
+   "count": 5
+  }
+ ],
+ "profile_resid": 1.8881970876601528
+}

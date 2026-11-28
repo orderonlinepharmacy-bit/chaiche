@@ -31,7 +31,7 @@ import hashlib
 import http.cookiejar
 import urllib.parse
 import urllib.request
-from datetime import date as _date, datetime
+from datetime import date as _date, datetime, timedelta
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DIR_DATA = os.path.join(BASE, 'data')
@@ -129,6 +129,8 @@ TIME_WINDOW = 120           # 建池时的时间预筛窗口（分），越大�
 SNAPSHOT_REUSE = 14         # 默认复用天数
 SNAPSHOT_STALE = 30         # 超过多少天算“过期”，由 maintain 决定是否重建
 MIN_SAME_DIR = 5            # 池内同方向车次少于这个数，判定必然漏检（建池漏了方向）
+ACTIVE_WINDOW_BEFORE = 3    # 活跃图定并集：基准日前覆盖天数
+ACTIVE_WINDOW_AFTER = 14    # 活跃图定并集：基准日后覆盖天数（合计 18 天，涵盖周末/高峰图定且不拉入春运临客）
 
 
 # ────────────────────────────── 基础设施 ──────────────────────────────
@@ -656,18 +658,75 @@ def set_gtfs_extra(path):
     return GTFS_EXTRA
 
 
-def _gtfs_build(path, day, cor, verbose=False):
-    """从一个 GTFS 包里算出「车次号 → 走廊内经停」。
+def load_renumber_map():
+    """读取最新的 12306 新旧车次对照表，返回 {旧号: 新号}。
 
-    抽成独立函数是为了让 build_pool_from_gtfs 能读两个包做并集：
-    主包给当天的图定，副包只补主包缺失的车次号。
+    用途：
+      1. 跨改号窗口做 GTFS 副包并集时，拦截第一批已被改号替换的旧车次（K/T/Z/纯数字），
+         避免同一趟普速列车以新旧两个车次号同时入池造成重复计数；
+      2. 打包进 site/data/rail.js 供前端搜旧号自动跳转/提示新号。
+    """
+    d = os.path.join(DIR_DATA, 'train_prefix_map')
+    if not os.path.isdir(d):
+        return {}
+    cands = sorted(f for f in os.listdir(d)
+                   if f.startswith('train_prefix_map_') and f.endswith('.json'))
+    if not cands:
+        return {}
+    try:
+        obj = json.load(open(os.path.join(d, cands[-1]), encoding='utf-8'))
+        out = {}
+        for row in obj.get('data') or []:
+            o = (row.get('old') or '').strip().upper()
+            n = (row.get('new') or '').strip().upper()
+            if o and n and o != n:
+                out[o] = n
+        return out
+    except Exception:
+        return {}
+
+
+def _code_prefix(code):
+    if not code:
+        return ''
+    ch = code[0]
+    return ch if ch.isalpha() else '#'
+
+
+def _extra_code_blocked(code, main_prefixes, old_map):
+    """副包并集防重复守卫：判断副包里的 code 是否属于已被新图改号淘汰的旧车次。"""
+    if not code:
+        return True
+    if code in old_map:
+        return True
+    # 主包已切新字头（出现 V/N 且不含 K/T/纯数字）时，拦截副包里所有旧普速字头
+    post_batch1 = (('V' in main_prefixes or 'N' in main_prefixes)
+                   and not (main_prefixes & {'K', 'T', '#'}))
+    if post_batch1 and _code_prefix(code) in ('K', 'T', '#'):
+        return True
+    return False
+
+
+def _parse_gtfs_active(path, day, single_day=False):
+    """一次性解析 GTFS zip，按「活跃图定并集」（默认 [day-3, day+14]）或单日提取全网车次。
+
+    返回 (by_code, sched_meta, stats, prefixes)：
+      - by_code: {code: [(recs, on_day, n_win_days, has_shape), ...]}
+      - sched_meta: 仅收录「基准日不开、但窗口内活跃」的车次 {code: {'tag': 'window', 'next': 'MM-DD', 'days': int}}
+      - stats: {'trips': 活跃 trip 数, 'window': [w0_iso, w1_iso] 或 None}
+      - prefixes: 本包活跃车次出现过的首字母集合（数字归 '#'）
     """
     import csv
     import io
     import zipfile
 
+    d0 = _date.fromisoformat(day)
     ymd = day.replace('-', '')
-    names = {s['name'] for s in cor['stations']}
+    w0_d = d0 - timedelta(days=ACTIVE_WINDOW_BEFORE)
+    w1_d = d0 + timedelta(days=ACTIVE_WINDOW_AFTER)
+    w0 = w0_d.strftime('%Y%m%d')
+    w1 = w1_d.strftime('%Y%m%d')
+
     zf = zipfile.ZipFile(path)
 
     def rows(fn):
@@ -675,29 +734,57 @@ def _gtfs_build(path, day, cor, verbose=False):
             yield from csv.DictReader(
                 io.TextIOWrapper(fp, encoding='utf-8-sig', newline=''))
 
-    # 当天开行的 service
-    day_svc = {r['service_id'] for r in rows('calendar_dates.txt')
-               if r['date'] == ymd}
-    if not day_svc:
-        raise SystemExit('GTFS 的日历里没有 %s 这一天（覆盖范围有限，换用爬取方式）' % day)
+    svc_dates = {}
+    for r in rows('calendar_dates.txt'):
+        if r.get('exception_type', '1') != '1':
+            continue
+        svc_dates.setdefault(r['service_id'], set()).add(r['date'])
+
+    active_svc = {}     # svc -> (on_day, sorted_win_dates)
+    for svc, ds in svc_dates.items():
+        on_day = ymd in ds
+        if single_day:
+            if on_day:
+                active_svc[svc] = (True, [ymd])
+        else:
+            wd = sorted(x for x in ds if w0 <= x <= w1)
+            if wd:
+                active_svc[svc] = (on_day, wd)
+
+    if not active_svc:
+        raise SystemExit('GTFS 的日历里没有 %s%s 这一天（覆盖范围有限，换用爬取方式）'
+                         % (day, '' if single_day else ' 及近 18 日窗口'))
 
     stop_name = {r['stop_id']: r['stop_name'] for r in rows('stops.txt')}
-    trip_svc = {r['trip_id']: (r['service_id'], (r['trip_short_name'] or '').strip())
-                for r in rows('trips.txt')}
+    trip_meta = {}      # tid -> (svc, code, has_shape)
+    code_dates = {}     # code -> set of window dates
+    code_onday = set()
+    prefixes = set()
+    for r in rows('trips.txt'):
+        svc = r['service_id']
+        if svc not in active_svc:
+            continue
+        code = (r.get('trip_short_name') or '').strip()
+        if not code:
+            continue
+        has_shape = bool((r.get('shape_id') or '').strip())
+        trip_meta[r['trip_id']] = (svc, code, has_shape)
+        on_d, wd = active_svc[svc]
+        if on_d:
+            code_onday.add(code)
+        code_dates.setdefault(code, set()).update(wd)
+        prefixes.add(_code_prefix(code))
 
-    # 收集全程经停（只留当天开行的 trip）
     per = {}
     for r in rows('stop_times.txt'):
         tid = r['trip_id']
-        meta = trip_svc.get(tid)
-        if not meta or meta[0] not in day_svc:
+        if tid not in trip_meta:
             continue
         per.setdefault(tid, []).append(
             (int(r['stop_sequence']), stop_name.get(r['stop_id']),
              (r['arrival_time'] or '').strip(), (r['departure_time'] or '').strip()))
 
-    def hm(t):
-        """GTFS 用 HH:MM:SS，跨零点写 24:xx；统一压回 00–23 与 12306 一致。"""
+    def _hm(t):
         if not t:
             return '----'
         p = t.split(':')
@@ -709,55 +796,171 @@ def _gtfs_build(path, day, cor, verbose=False):
             return '----'
         return '%02d:%02d' % (h, mi)
 
-    stops, dropped, wrongk = {}, 0, 0
+    by_code = {}
     for tid, seq in per.items():
-        code = trip_svc[tid][1]
-        if not code:
-            continue
-        if not kind_ok(cor, code):
-            wrongk += 1
-            continue
+        svc, code, has_shape = trip_meta[tid]
+        on_d, wd = active_svc[svc]
         seq.sort()
         recs = []
         for _, nm, a, d in seq:
             if nm is None:
                 continue
-            aa, dd = hm(a), hm(d)
+            aa, dd = _hm(a), _hm(d)
             if aa == '----' and dd == '----':
                 continue
             recs.append({'station_name': nm, 'arrive_time': aa, 'start_time': dd})
-        if sum(1 for x in recs if x['station_name'] in names) < 2:
+        if len(recs) >= 2:
+            by_code.setdefault(code, []).append((recs, on_d, len(wd), has_shape))
+
+    sched_meta = {}
+    for code, ds in code_dates.items():
+        if code in code_onday:
+            continue
+        sd = sorted(ds)
+        nxt = next((x for x in sd if x >= ymd), sd[-1] if sd else None)
+        nxt_s = (nxt[4:6] + '-' + nxt[6:]) if nxt else None
+        sched_meta[code] = {'tag': 'window', 'days': len(sd), 'next': nxt_s}
+
+    stats = {'trips': len(per),
+             'window': None if single_day else [w0_d.isoformat(), w1_d.isoformat()]}
+    return by_code, sched_meta, stats, prefixes
+
+
+def _pick_corridor_stops(cor, by_code, sched_meta):
+    """从已解析的全网车次集合中挑出属于 cor 的车次（≥2 站）。
+
+    同一车次号对应多条 trip 时，优先：基准日开行 > 走廊内停站多 > 窗口活跃天数多 > 有 shape。
+    """
+    names = {s['name'] for s in cor['stations']}
+    stops, sched, dropped, wrongk = {}, {}, 0, 0
+    for code, cand_list in by_code.items():
+        if not kind_ok(cor, code):
+            wrongk += 1
+            continue
+        best_key = None
+        best_recs = None
+        for recs, on_d, n_days, has_shape in cand_list:
+            n_cor = sum(1 for x in recs if x['station_name'] in names)
+            if n_cor < 2:
+                continue
+            k = (1 if on_d else 0, n_cor, n_days, 1 if has_shape else 0, len(recs))
+            if best_key is None or k > best_key:
+                best_key = k
+                best_recs = recs
+        if best_recs is None:
             dropped += 1
             continue
-        old = stops.get(code)
-        # 同一车次号可能对应多条 trip（不同交路），留走廊内经停最多的那条
-        if old is not None:
-            n_new = sum(1 for x in recs if x['station_name'] in names)
-            n_old = sum(1 for x in old if x['station_name'] in names)
-            if n_old >= n_new:
-                continue
-        stops[code] = recs
-
-    return stops, {'trips': len(per), 'dropped': dropped, 'wrongk': wrongk}
+        stops[code] = best_recs
+        if code in sched_meta:
+            sched[code] = dict(sched_meta[code])
+    return stops, sched, {'dropped': dropped, 'wrongk': wrongk}
 
 
-def build_pool_from_gtfs(cor, day, verbose=True):
-    """从 chinese-railway-gtfs 的 GTFS 包建池：**0 次网络请求**。
+def _gtfs_build(path, day, cor, verbose=False, single_day=False):
+    """从一个 GTFS 包里算出「车次号 → 走廊内经停」（兼容旧单走廊调用）。"""
+    by_code, sched_meta, stats, _ = _parse_gtfs_active(path, day, single_day=single_day)
+    stops, _sched, st2 = _pick_corridor_stops(cor, by_code, sched_meta)
+    return stops, {'trips': stats['trips'], 'dropped': st2['dropped'], 'wrongk': st2['wrongk']}
 
-    12306 逐车抓一次要几百次请求、四五分钟，还可能被拦；而 GTFS 包里有全网
-    每一趟车的到发时刻，一次下载之后任何走廊都能离线建池。
 
-    实测与 12306 逐车抓取一致：G10 四站到发、1462 的 22 站站名与时刻逐条相同。
-    差别在**完整性**——GTFS 能按「走廊内经停 ≥2 站」精确筛选，所以能出表的
-    车次比爬取更多（京沪 797 vs 312），爬取只能捞到 OD 探测恰好碰上的车。
+def warm_all_from_gtfs(cors, day, single_day=False, inject_virtual=True, verbose=True):
+    """一次性解析 GTFS 包并重建全部走廊车次池（0 网络请求，比逐走廊快 ~40 倍）。
 
-    坑：包内只有 calendar_dates.txt（没有 calendar.txt），exception_type 全是 1，
-    所以「某天开行」只能靠 service_id 是否出现在该日期里判断。
+    默认启用「活跃图定并集」模式（[day-3, day+14] 18 天窗口）与 GTFS 副包防改号重复守卫，
+    并在建池完成后自动执行 GTFS 轨迹实证跨枢纽虚拟衔接点注入。
     """
-    import csv
-    import io
-    import zipfile
+    path = gtfs_pool_path()
+    if not os.path.exists(path):
+        raise SystemExit('没有 GTFS 包：%s' % path)
 
+    mode_s = '单日' if single_day else ('活跃并集 [%s..%s]' % (
+        (_date.fromisoformat(day) - timedelta(days=ACTIVE_WINDOW_BEFORE)).isoformat(),
+        (_date.fromisoformat(day) + timedelta(days=ACTIVE_WINDOW_AFTER)).isoformat()))
+    if verbose:
+        warn('[GTFS] 批量读 %s（%s，%s）' % (os.path.basename(path), day, mode_s))
+
+    main_by_code, main_sched, main_st, main_prefixes = _parse_gtfs_active(
+        path, day, single_day=single_day)
+
+    extra_by_code, extra_sched = {}, {}
+    extra_used = 0
+    if GTFS_EXTRA and os.path.exists(GTFS_EXTRA):
+        old_map = load_renumber_map()
+        try:
+            ex_bc, ex_sc, _, _ = _parse_gtfs_active(GTFS_EXTRA, day, single_day=single_day)
+        except SystemExit:
+            # 副包日历可能早于基准日窗口，放宽至副包自身活跃车次（仅补主包缺失且非改号旧车）
+            ex_bc, ex_sc = {}, {}
+            if verbose:
+                warn('[GTFS] 副包日历不含 %s 窗口，跳过并集' % day)
+        blocked_n = 0
+        for code, cands in ex_bc.items():
+            if code in main_by_code:
+                continue
+            if _extra_code_blocked(code, main_prefixes, old_map):
+                blocked_n += 1
+                continue
+            extra_by_code[code] = cands
+            sc = dict(ex_sc.get(code) or {'days': max(c[2] for c in cands), 'next': None})
+            sc['tag'] = 'extra'
+            extra_sched[code] = sc
+            extra_used += 1
+        if verbose:
+            warn('[GTFS] 副包 %s：安全并入 %d 趟（拦截已改号旧车 %d 趟）'
+                 % (os.path.basename(GTFS_EXTRA), extra_used, blocked_n))
+
+    merged_by_code = dict(main_by_code)
+    merged_by_code.update(extra_by_code)
+    merged_sched = dict(main_sched)
+    merged_sched.update(extra_sched)
+
+    out_payloads = {}
+    for key in sorted(cors):
+        cor = cors[key]
+        stops, sched, st2 = _pick_corridor_stops(cor, merged_by_code, merged_sched)
+        extra_in_cor = sum(1 for c in stops if c in extra_by_code)
+        win_in_cor = sum(1 for c, sc in sched.items() if sc.get('tag') == 'window')
+        payload = {
+            'date': day, 'corridor': key, 'index': {},
+            'stops': stops, 'sched': sched,
+            'window': main_st['window'],
+            'built_at': datetime.now().isoformat(timespec='seconds'),
+            'corr_sig': corr_sig(cor), 'net_calls': 0,
+            'source': ('gtfs+window+extra' if (not single_day and extra_in_cor)
+                       else ('gtfs+window' if not single_day
+                             else ('gtfs+extra' if extra_in_cor else 'gtfs'))),
+        }
+        p = cache_path(key, day)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, 'w', encoding='utf-8') as fp:
+            json.dump(payload, fp, ensure_ascii=False)
+        out_payloads[key] = payload
+        if verbose:
+            note = []
+            if win_in_cor:
+                note.append('窗口非当日 %d' % win_in_cor)
+            if extra_in_cor:
+                note.append('副包补 %d' % extra_in_cor)
+            warn('[GTFS] %-18s %4d 趟%s' % (
+                cor['name'], len(stops), ('（%s）' % '，'.join(note)) if note else ''))
+
+    if inject_virtual:
+        try:
+            from tools import virtual_junctions as VJ
+            VJ.inject_virtual_junctions(
+                day, cors, gtfs_zip=path, extra_zip=GTFS_EXTRA,
+                single_day=single_day, verbose=verbose)
+        except Exception as e:
+            if verbose:
+                warn('[虚拟衔接] 注入异常（已保留基础车次池）：%s' % e)
+    return out_payloads
+
+
+def build_pool_from_gtfs(cor, day, verbose=True, single_day=False):
+    """从 chinese-railway-gtfs 的 GTFS 包建单个走廊池：**0 次网络请求**。
+
+    默认使用「活跃图定并集」模式（[day-3, day+14]），传 single_day=True 退回单日严格快照。
+    """
     path = gtfs_pool_path()
     if not os.path.exists(path):
         raise SystemExit('没有 GTFS 包：%s\n'
@@ -767,40 +970,54 @@ def build_pool_from_gtfs(cor, day, verbose=True):
                          'chinese-railway-gtfs/releases/assets/<asset_id>' % path)
 
     if verbose:
-        warn('[GTFS] 读 %s（%s）' % (os.path.basename(path), day))
+        warn('[GTFS] 读 %s（%s%s）' % (
+            os.path.basename(path), day, '' if single_day else '，活跃并集'))
 
-    stops, st = _gtfs_build(path, day, cor)
-    dropped, wrongk = st['dropped'], st['wrongk']
+    main_bc, main_sc, main_st, main_prefixes = _parse_gtfs_active(
+        path, day, single_day=single_day)
+    stops, sched, st2 = _pick_corridor_stops(cor, main_bc, main_sc)
+    dropped, wrongk = st2['dropped'], st2['wrongk']
 
-    # 并集模式：副包只补主包完全没有的车次号，同名车次一律以主包为准
+    # 并集模式：副包只补主包完全没有、且未在改号表中的车次号
     extra_n = 0
     if GTFS_EXTRA and os.path.exists(GTFS_EXTRA):
+        old_map = load_renumber_map()
         try:
-            ex, _ = _gtfs_build(GTFS_EXTRA, day, cor)
+            ex_bc, ex_sc, _, _ = _parse_gtfs_active(GTFS_EXTRA, day, single_day=single_day)
+            ex_bc_filt = {c: v for c, v in ex_bc.items()
+                          if c not in main_bc and not _extra_code_blocked(c, main_prefixes, old_map)}
+            ex_stops, ex_sched, _ = _pick_corridor_stops(cor, ex_bc_filt, ex_sc)
         except SystemExit:
-            ex = {}
+            ex_stops, ex_sched = {}, {}
             if verbose:
                 warn('[GTFS] 副包日历不含 %s，跳过并集' % day)
-        for code, recs in ex.items():
+        for code, recs in ex_stops.items():
             if code not in stops:
                 stops[code] = recs
+                sc = dict(ex_sched.get(code) or {'days': 0, 'next': None})
+                sc['tag'] = 'extra'
+                sched[code] = sc
                 extra_n += 1
         if verbose:
             warn('[GTFS] 并集补入 %d 趟（副包 %s）'
                  % (extra_n, os.path.basename(GTFS_EXTRA)))
 
     payload = {'date': day, 'corridor': cor.get('_key'), 'index': {},
-               'stops': stops, 'built_at': datetime.now().isoformat(timespec='seconds'),
+               'stops': stops, 'sched': sched,
+               'window': main_st['window'],
+               'built_at': datetime.now().isoformat(timespec='seconds'),
                'corr_sig': corr_sig(cor), 'net_calls': 0,
-               'source': 'gtfs+extra' if extra_n else 'gtfs'}
+               'source': ('gtfs+window+extra' if (not single_day and extra_n)
+                          else ('gtfs+window' if not single_day
+                                else ('gtfs+extra' if extra_n else 'gtfs')))}
     p = cache_path(cor.get('_key'), day)
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, 'w', encoding='utf-8') as fp:
         json.dump(payload, fp, ensure_ascii=False)
     if verbose:
-        warn('[GTFS] %s：当天 %d 趟车，收入 %d 趟（剔除车种不符 %d 趟、与走廊无关 %d 趟%s），'
+        warn('[GTFS] %s：活跃 %d 趟车，收入 %d 趟（剔除车种不符 %d 趟、与走廊无关 %d 趟%s），'
              '0 次网络请求'
-             % (cor['name'], st['trips'], len(stops), wrongk, dropped,
+             % (cor['name'], main_st['trips'], len(stops), wrongk, dropped,
                 '，并集补 %d 趟' % extra_n if extra_n else ''))
         warn('[缓存] %s' % p)
     return payload
@@ -840,14 +1057,17 @@ def train_dir(code):
     return '下行' if int(mt.group(1)) % 2 else '上行'
 
 
-def stop_series(cor, stops):
+def stop_series(cor, stops, include_virtual=True):
     """压缩成 [(走廊index, 到, 发, 停站分, 站名)]，只留走廊内、index 递增的站。
 
     index 回退即视为径路分岔或环线，就地截断——这也正是「径路否决」的物理依据。
+    include_virtual=False 用于剖面拟合与实测锚点供体，避免虚拟衔接点污染既有基线。
     """
     cmap = {s['name']: i for i, s in enumerate(cor['stations'])}
     out, last, ref = [], -1, None
     for s in stops:
+        if not include_virtual and s.get('virtual'):
+            continue
         nm = s.get('station_name')
         if nm not in cmap:
             continue
@@ -879,6 +1099,28 @@ def stop_series(cor, stops):
         out.append((i, a, d, d - a, nm))
         last = i
         ref = d
+    return out
+
+
+def _virtual_indices(cor, stops):
+    """返回该车在 cor 站序中被 stop_series 选中的虚拟衔接站索引集合。"""
+    if not stops:
+        return set()
+    cmap = {s['name']: i for i, s in enumerate(cor['stations'])}
+    out, last = set(), -1
+    for s in stops:
+        nm = s.get('station_name')
+        if nm not in cmap:
+            continue
+        i = cmap[nm]
+        if i <= last:
+            continue
+        a, d = m(s.get('arrive_time')), m(s.get('start_time'))
+        if a is None and d is None:
+            continue
+        if s.get('virtual'):
+            out.add(i)
+        last = i
     return out
 
 
@@ -934,6 +1176,8 @@ def coverage_info(cor, stops, corridors=None):
     total = covered = 0
     gaps, run = [], None
     for s in stops:
+        if s.get('virtual'):
+            continue
         nm = s.get('station_name')
         if not nm:
             continue
@@ -1143,7 +1387,7 @@ def fit_profile(cor, stops_by_train, verbose=True):
     A, y = [], []
     used = 0
     for code, stops in stops_by_train.items():
-        ser = stop_series(cor, stops)
+        ser = stop_series(cor, stops, include_virtual=False)
         if len(ser) < 3:
             continue                      # 只有 2 站的样本约束太弱，会拉高残差
         # 排除径路异常（区间均速不可能）的样本。用 vmax_seg（区间均速口径），
@@ -1362,7 +1606,7 @@ def anchor_points(cor, stops_by_train, target_ser):
     # 逐次调 stop_series 会把同一条站序重算上千遍（这是本函数的热点）。
     poss = []
     for st in (stops_by_train or {}).values():
-        ser = stop_series(cor, st)
+        ser = stop_series(cor, st, include_virtual=False)
         if len(ser) >= 2:
             poss.append({s[0]: s for s in ser})
 
@@ -1415,24 +1659,32 @@ def anchor_points(cor, stops_by_train, target_ser):
     return out
 
 
-def pass_times(cor, target_ser, prof, points=None):
+def pass_times(cor, target_ser, prof, points=None, virtual_idx=None):
     """目标车在各站时刻。
 
     优先用「同锚点实测时分」定位中间站：前向、后向各一个估计。
       · 两边都有 → 按 `PASS_W_FWD`/`1-PASS_W_FWD` 加权（C-35a），不再等权；
       · 只有一边 → 只用那一个（权重自动归一，与改动前逐位相同）。
     没有实测的站，退到剖面比例插值。最后做单调性校正并夹在 (发点, 到点) 区间内。
+    virtual_idx 标明哪些站索引是「GTFS 轨迹实证虚拟衔接点」：标记为 stop=False,
+    virtual=True（按通过处理，不触发 zero_dwell/办客），并给该段插值站标 virtual_leg=True。
     """
+    vset = set(virtual_idx) if virtual_idx else set()
     res = {}
     for i, a, d, dw, nm in target_ser:
-        res[i] = {'arr': a, 'dep': d, 'dwell': dw, 'stop': True, 'name': nm,
-                  'dleg': None}
+        if i in vset:
+            res[i] = {'arr': a, 'dep': d, 'dwell': 0.0, 'stop': False,
+                      'virtual': True, 'name': nm, 'dleg': None}
+        else:
+            res[i] = {'arr': a, 'dep': d, 'dwell': dw, 'stop': True, 'name': nm,
+                      'dleg': None}
     cum = prof['cum'] if prof else None
     points = points or {}
 
     for k in range(len(target_ser) - 1):
         i0, _, d0, _, _ = target_ser[k]
         i1, a1, _, _, _ = target_ser[k + 1]
+        vleg = (i0 in vset) or (i1 in vset)
         span_t = a1 - d0
         pts = points.get((i0, i1)) or {}
 
@@ -1492,8 +1744,11 @@ def pass_times(cor, target_ser, prof, points=None):
             t = max(t, prev + 0.1)
             t = min(t, a1 - 0.1)
             prev = t
-            res[i] = {'arr': t, 'dep': t, 'dwell': 0.0, 'stop': False,
-                      'name': cor['stations'][i]['name'], 'dleg': dlegs.get(i)}
+            rec = {'arr': t, 'dep': t, 'dwell': 0.0, 'stop': False,
+                   'name': cor['stations'][i]['name'], 'dleg': dlegs.get(i)}
+            if vleg:
+                rec['virtual_leg'] = True
+            res[i] = rec
     return res
 
 
@@ -1540,7 +1795,7 @@ def build_meas(cor, pool):
 
     out = {}
     for st in pool.values():
-        ser = stop_series(cor, st)
+        ser = stop_series(cor, st, include_virtual=False)
         if len(ser) < 2:
             continue
         pos = {s[0]: s for s in ser}
@@ -1811,7 +2066,8 @@ def same_source_pt(cor, pool_stops, code, prof=None):
     if prof2 is None:
         _PT_CACHE[k] = (sig, None)
         return None
-    v = pass_times(cor, ser, prof2, anchor_points(cor, sub, ser))
+    v = pass_times(cor, ser, prof2, anchor_points(cor, sub, ser),
+                   _virtual_indices(cor, st))
     _PT_CACHE[k] = (sig, v)
     return v
 
@@ -1830,6 +2086,8 @@ def _true_terminal_name(stops):
     if not stops:
         return None
     for s in reversed(stops):
+        if s.get('virtual'):
+            continue
         nm = s.get('station_name')
         if nm:
             return nm
@@ -2352,8 +2610,8 @@ def _prior_common_stops(p_stops, w_stops, station):
     """
     if not p_stops or not w_stops:
         return 0
-    pn = [s.get('station_name') for s in p_stops]
-    wn = [s.get('station_name') for s in w_stops]
+    pn = [s.get('station_name') for s in p_stops if not s.get('virtual')]
+    wn = [s.get('station_name') for s in w_stops if not s.get('virtual')]
     if station not in pn or station not in wn:
         return 0
     return len(set(pn[:pn.index(station)]) & set(wn[:wn.index(station)]))
@@ -2456,6 +2714,23 @@ def _classify(margin, inside, p_entry, dw_w, forced, tol):
             '通过时刻在窗口外 %.1f 分，容差内候补' % (-margin))
 
 
+def _cor_dir_ok(cor, stops):
+    """该车在已方向归一的 cor 中主导方向是否为正向（ups > downs）。
+
+    防止 V 形折返车（如京雄城际 G8913 廊坊北→大兴机场→固安东折返→北京西）
+    被 stop_series 截取前半段误判成同向车，造成两侧镜像不一致。
+    """
+    if not stops:
+        return True
+    cmap = {s['name']: i for i, s in enumerate(cor['stations'])}
+    ii = [cmap[s.get('station_name')] for s in stops if s.get('station_name') in cmap]
+    if len(ii) < 2:
+        return False
+    ups = sum(1 for a, b in zip(ii, ii[1:]) if b > a)
+    downs = sum(1 for a, b in zip(ii, ii[1:]) if b < a)
+    return ups > downs
+
+
 def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
                target_stops=None):
     """一次判定，两次投影。返回 dict：hits / weak / taken / taken_weak / notes。
@@ -2476,12 +2751,14 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
         pt = pass_times(cor, target_ser, prof, None)
     # C-19：本车是否属于本走廊（不通过时整趟不产出事件，两端同时不记，保持对称）
     _ref = corridor_ref_pace(cor, pool_stops)
-    _t_ok = _line_pace_ok(cor, target_ser, _ref)
-    if not _t_ok:
+    _t_ok = _line_pace_ok(cor, target_ser, _ref) and _cor_dir_ok(cor, target_stops)
+    if not _line_pace_ok(cor, target_ser, _ref):
         notes.append((code, 'off_line（本车在本走廊的实测速度超过 vmax，判定为不跑本线）', None))
 
     for other, stops_o in pool_stops.items():
         if other == code:
+            continue
+        if not _cor_dir_ok(cor, stops_o):
             continue
         ser_o_full = stop_series(cor, stops_o)
         if len(ser_o_full) < 2:
@@ -2572,8 +2849,9 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
             # C-27：通过方在本站有真实到发时刻（它停车了）→ 没有估算误差，
             # 余量为负就是没发生越行，不该套容差当作「候补」。
             # 容差是为「插值出来的通过时刻」准备的，用在实测时刻上只会制造假待定。
+            # 虚拟衔接点本身是推算通过时刻，不视为真实停车。
             if margin < 0 and _p_stops and \
-                    nm in {s.get('station_name') for s in _p_stops}:
+                    nm in {s.get('station_name') for s in _p_stops if not s.get('virtual')}:
                 continue
             delta_flip = flip_t if role == 'T' else flip_o
             # C-7：区间内唯一长停站时才允许强制定位（两端同一条规则）
@@ -2649,6 +2927,8 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
             _w_term = term_o if role == 'T' else term_t
             if nm == _w_last and _w_term and nm != _w_term:
                 tags.append('cross_line_long_stop')
+            if p.get('virtual') or p.get('virtual_leg'):
+                tags.append('virtual_anchor')
             rec = {'idx': i, 'station': nm, 'code': other, 'route': route_o,
                    'arr': w['arr'], 'dep': w['dep'], 'dwell': dw_w,
                    'pass': p['arr'], 'other_arr': p['arr'], 'other_dep': p['dep'],
@@ -2799,12 +3079,14 @@ def taken_table(all_take):
 
 
 def build_report(cor, target_code, target_ser, pt, hits, weak, notes, prof, day, calls,
-                 snap_day=None, stale=False, taken=None, taken_weak=None, cov=None):
+                 snap_day=None, stale=False, taken=None, taken_weak=None, cov=None,
+                 vidx=None, sched=None):
     taken = taken or []
     taken_weak = taken_weak or []
+    vset = set(vidx) if vidx else set()
     sts = cor['stations']
-    tgt = {i: (a, d, dw) for i, a, d, dw, nm in target_ser}
-    lo, hi = min(tgt), max(tgt)
+    tgt = {i: (a, d, dw) for i, a, d, dw, nm in target_ser if i not in vset}
+    lo, hi = target_ser[0][0], target_ser[-1][0]
     by_idx, weak_idx = {}, {}
     for h in hits:
         by_idx.setdefault(h['idx'], []).append(h)
@@ -2824,7 +3106,15 @@ def build_report(cor, target_code, target_ser, pt, hits, weak, notes, prof, day,
     A('- 走廊：**%s**' % cor['name'])
     A('- 区间：**%s %s → %s %s**' % (target_ser[0][4], hm(target_ser[0][2]),
                                     target_ser[-1][4], hm(target_ser[-1][1])))
-    A('- 图定日期：%s' % day)
+    if sched:
+        if sched.get('tag') == 'extra':
+            A('- 图定日期：%s（近期图定并集补充，%s 基准日不开或上游包未录）' % (day, day))
+        else:
+            nxt = ('，近期开行 %s' % sched['next']) if sched.get('next') else ''
+            A('- 图定日期：%s（非基准日开行，近 18 日活跃 %d 天%s）'
+              % (day, sched.get('days') or 0, nxt))
+    else:
+        A('- 图定日期：%s' % day)
     if cov and cov['gaps']:
         A('- 覆盖：**全程 %d 个停站，本页只分析了 %d 个（%d%%）**——'
           '以下区段未分析，不能当作「没有踩车」'
@@ -3026,9 +3316,11 @@ def plan_route(code, corridors, day, reuse=SNAPSHOT_REUSE):
         return None
 
     # 全程经停取「站数最多」的那份池——同一车次在不同池里可能截断点不同
-    src = max(pools, key=lambda k: len(pools[k]['stops'][code]))
+    src = max(sorted(pools), key=lambda k: len(pools[k]['stops'][code]))
     raw = pools[src]['stops'][code]
-    names = [x.get('station_name') for x in raw if x.get('station_name')]
+    valid_raw = [x for x in raw if x.get('station_name')]
+    names = [x.get('station_name') for x in valid_raw]
+    real_mask = [not bool(x.get('virtual')) for x in valid_raw]
     N = len(names)
     if N < 2:
         return None
@@ -3039,7 +3331,7 @@ def plan_route(code, corridors, day, reuse=SNAPSHOT_REUSE):
     # 后一段只能从桂林起，柳南段整段消失、南宁东被降级成衔接站。
     E = max(N - 1, 0)
     cover = []
-    for key in pools:
+    for key in sorted(pools):
         nm_set = {x['name'] for x in corridors[key]['stations']}
         run = [0] * (E + 1)
         for i in range(E - 1, -1, -1):
@@ -3111,17 +3403,25 @@ def plan_route(code, corridors, day, reuse=SNAPSHOT_REUSE):
                     'cand_names': [corridors[k]['name'] for k in cd]}
         hubs += 1
 
-    # covered = 落在走廊段里的**站**数（不是边数）。相邻段共用衔接站，
+    # covered = 落在走廊段里的**真实停站**数（不计虚拟衔接点）。相邻段共用衔接站，
     # 按站去重计一次；衔接站没有区间、不参与判定，仍不计入。
     seen = set()
     for g in segs:
         if g['type'] != 'cor':
             continue
         for si in range(g['start'], g['end'] + 1):
-            seen.add(si)
-    return {'names': names, 'segs': segs, 'covered': len(seen), 'hubs': hubs,
-            'pools': pools,
-            'dep': raw[0].get('start_time'), 'arr': raw[-1].get('arrive_time'),
+            if real_mask[si]:
+                seen.add(si)
+    sched = None
+    for p0 in pools.values():
+        sc = (p0.get('sched') or {}).get(code)
+        if sc:
+            sched = sc
+            break
+    return {'names': names, 'real_mask': real_mask, 'total_real': sum(real_mask),
+            'segs': segs, 'covered': len(seen), 'hubs': hubs,
+            'pools': pools, 'sched': sched,
+            'dep': valid_raw[0].get('start_time'), 'arr': valid_raw[-1].get('arrive_time'),
             'source': src}
 
 
@@ -3256,7 +3556,8 @@ def build_route_report(code, plan, corridors, day, verbose=True,
             take_st[h['station']] = 1
             take_tr.add(h['code'])
             _push(all_take, seen_take, h)
-        tgt_i = {x[0] for x in res['ser']}
+        vset = res.get('vidx') or set()
+        tgt_i = {x[0] for x in res['ser'] if x[0] not in vset}
         n_rows += b['nrows']
         hit_i = {h['idx'] for h in res['hits']}
         weak_i = {h['idx'] for h in res['weak']}
@@ -3281,10 +3582,20 @@ def build_route_report(code, plan, corridors, day, verbose=True,
     if gap_blocks:
         span = '%s → %s' % (names[0], names[-1])
     A('- 全程：**%s**' % span)
-    A('- 图定日期：%s' % day)
+    _sc = plan.get('sched')
+    if _sc:
+        if _sc.get('tag') == 'extra':
+            A('- 图定日期：%s（近期图定并集补充，%s 基准日不开或上游包未录）' % (day, day))
+        else:
+            _nx = ('，近期开行 %s' % _sc['next']) if _sc.get('next') else ''
+            A('- 图定日期：%s（非基准日开行，近 18 日活跃 %d 天%s）'
+              % (day, _sc.get('days') or 0, _nx))
+    else:
+        A('- 图定日期：%s' % day)
+    _total_real = plan.get('total_real') or len(names)
     if gap_blocks or hub_blocks:
         A('- 覆盖：**全程 %d 个停站，已分析 %d 个（%d%%）**%s'
-          % (len(names), plan['covered'], round(100.0 * plan['covered'] / len(names)),
+          % (_total_real, plan['covered'], round(100.0 * plan['covered'] / _total_real),
              '——下面带 ⚠️ 的区段没有走廊，**不能当作「没有踩车」**'
              if gap_blocks else ''))
         if hub_blocks:
@@ -3359,7 +3670,8 @@ def build_route_report(code, plan, corridors, day, verbose=True,
              len({h['idx'] for h in res['taken'] + res['taken_weak']}),
              ('｜' + _dir) if _dir else ''))
         A('')
-        tgt = {x[0]: (x[1], x[2], x[3]) for x in res['ser']}
+        vset = res.get('vidx') or set()
+        tgt = {x[0]: (x[1], x[2], x[3]) for x in res['ser'] if x[0] not in vset}
         by_idx, weak_idx = {}, {}
         for h in res['hits']:
             by_idx.setdefault(h['idx'], []).append(h)
@@ -3384,7 +3696,8 @@ def build_route_report(code, plan, corridors, day, verbose=True,
         nm = []
         for b in cor_blocks:
             res = b['res']
-            tgt_i = {x[0] for x in res['ser']}
+            vset = res.get('vidx') or set()
+            tgt_i = {x[0] for x in res['ser'] if x[0] not in vset}
             hit_i = {h['idx'] for h in res['hits']}
             weak_i = {h['idx'] for h in res['weak']}
             for i in range(b['lo'] + 1, b['hi']):
@@ -3441,7 +3754,8 @@ def _analyze_on(code, cor, payload, tstops, verbose=True):
         return None
     gkey, gsub, prof = pick_profile(cor, payload['stops'], code, verbose)
     points = anchor_points(cor, gsub, ser)
-    pt = pass_times(cor, ser, prof, points)
+    vidx = _virtual_indices(cor, tstops)
+    pt = pass_times(cor, ser, prof, points, vidx)
     if verbose and points:
         warn('[锚点] %d 段有实测，覆盖 %d 个中间站'
              % (len(points), sum(len(v) for v in points.values())))
@@ -3481,6 +3795,7 @@ def _analyze_on(code, cor, payload, tstops, verbose=True):
             'tol_src': tol_src,
             'group': gkey, 'points': points, 'terminal': term,
             'no_terminal_data': term is None,
+            'vidx': vidx, 'sched': (payload.get('sched') or {}).get(code),
             'hits': hits, 'weak': weak, 'notes': notes,
             'taken': taken, 'taken_weak': taken_weak}
 
@@ -3639,7 +3954,8 @@ def analyze(code, day=None, corridor=None, verbose=True, reuse=SNAPSHOT_REUSE,
 
     md = build_report(cor, code, target_ser, pt, hits, weak, notes, prof, day, calls,
                       snap_day=snap_day, stale=stale,
-                      taken=taken, taken_weak=taken_weak, cov=cov)
+                      taken=taken, taken_weak=taken_weak, cov=cov,
+                      vidx=res.get('vidx'), sched=res.get('sched'))
     return md
 
 
@@ -3678,7 +3994,7 @@ def check_corridor(key, day, reuse=14):
     vchk = segment_speed_limit(cor)
     best = [None] * (n - 1)
     for code, st in stops_by_train.items():
-        ser = stop_series(cor, st)
+        ser = stop_series(cor, st, include_virtual=False)
         for k in range(len(ser) - 1):
             i0, _, d0, _, _ = ser[k]
             i1, a1, _, _, _ = ser[k + 1]
@@ -3696,7 +4012,7 @@ def check_corridor(key, day, reuse=14):
     # 覆盖：每站有多少趟车办客
     calls = [0] * n
     for code, st in stops_by_train.items():
-        for i, a, d, dw, nm in stop_series(cor, st):
+        for i, a, d, dw, nm in stop_series(cor, st, include_virtual=False):
             calls[i] += 1
 
     rows, bad = [], []
@@ -3831,6 +4147,8 @@ def draft_corridor(code, frm, to, key=None, day=None):
 
     stations = []
     for s in stops:
+        if s.get('virtual'):
+            continue
         nm = s.get('station_name')
         stations.append({'name': nm, 'code': n2c.get(nm), 'km': None})
 
@@ -3984,6 +4302,8 @@ def main(argv):
         day = opt('--date') or _date.today().isoformat()
         fresh = '--fresh' in argv
         from_gtfs = '--from-gtfs' in argv
+        single_day = '--single-day' in argv
+        inject_virtual = '--no-virtual' not in argv
         if from_gtfs and opt('--extra-gtfs'):
             set_gtfs_extra(opt('--extra-gtfs'))
         if fresh and not key:
@@ -3991,14 +4311,19 @@ def main(argv):
             print('  chaiche.py warm jinghu --fresh')
             return 2
         load_stations()
-        for k, c in load_corridors().items():
+        cors = load_corridors()
+        if from_gtfs and not key:
+            warm_all_from_gtfs(cors, day, single_day=single_day,
+                               inject_virtual=inject_virtual)
+            return 0
+        for k, c in cors.items():
             if key and k != key:
                 continue
             if not fresh and not from_gtfs and load_cache(k, day):
                 print('%s: 已有 %s 缓存' % (k, day))
                 continue
             if from_gtfs:
-                build_pool_from_gtfs(c, day)
+                build_pool_from_gtfs(c, day, single_day=single_day)
                 continue
             if fresh:
                 print('%s: --fresh，覆盖重建 %s 的缓存' % (k, day))

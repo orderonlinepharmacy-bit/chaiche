@@ -49,7 +49,8 @@
     var L = DATA.lines || null;
     // 两行讲两件事：收了多少条线、数据是哪天的。线路名进下面的横滚条，
     // 不在这里挤成三行小字。
-    var rows = ['<b>' + keys.length + '</b> 条线路 · 图定 ' + esc(DATA.builtAt)];
+    var rows = ['<b>' + keys.length + '</b> 条线路 · 图定 ' + esc(DATA.builtAt) +
+      (DATA.window ? '（近18日活跃并集）' : '')];
     if (L && L.date) {
       rows.push('站表 ' + esc(shortDate(L.date)) +
         (L.stops ? ' · ' + esc((L.stops || 0).toLocaleString()) + ' 站次' : ''));
@@ -60,7 +61,9 @@
         (L.stops || 0).toLocaleString() + ' 个站次';
     }
 
-    var src = '车次时刻取自 12306 图定快照 <b>' + esc(DATA.builtAt) + '</b>';
+    var src = '车次时刻取自 12306 图定快照 <b>' + esc(DATA.builtAt) + '</b>' +
+      (DATA.window ? '（活跃图定并集 ' + esc(shortDate(DATA.window[0])) + '–' +
+        esc(shortDate(DATA.window[1])) + '）' : '');
     if (L && L.tag) {
       src += '；线路站表与里程取自 chinese-railway-gtfs <b>' + esc(L.tag) + '</b>';
       if (L.date) src += '（' + esc(L.date) + ' 发布';
@@ -76,8 +79,8 @@
         geo.pct + '%）无几何线形，未做线形核验';
     }
     $foot.innerHTML = '数据：' + src + '。全部离线打包，不联网也能查。' +
-      '判定方法为 Δ翻转 · 长停站签名 · 嵌套不等式三重校验，' +
-      '通过时刻由实测锚点推算，存在分钟级误差。调图后需重新抓取。';
+      '判定以「后到先走」嵌套不等式为准，结合线路归属、同站分场与站级置信度核验，' +
+      '通过时刻由同档实测锚点与剖面推算，存在分钟级误差。调图后需重新抓取。';
   }
 
   // ── 快捷示例：挑真的踩得多的，点开就有内容 ──────────
@@ -137,6 +140,14 @@
     strip.setAttribute('role', 'group');
     strip.setAttribute('aria-label', '已收录的线路，点击可看这条线上的车次');
 
+    function isPuCor(c) {
+      if (!c) return false;
+      if (/普速/.test(c.name || '')) return true;
+      var seg = (c.vmaxSeg !== undefined && c.vmaxSeg !== null) ? Number(c.vmaxSeg)
+        : ((c.vmax !== undefined && c.vmax !== null) ? Number(c.vmax) : 400);
+      return seg < 400;
+    }
+
     keys.forEach(function (k) {
       var c = DATA.corridors[k];
       var b = document.createElement('button');
@@ -146,10 +157,11 @@
       b.textContent = shortName(c.name);
       b.setAttribute('aria-expanded', 'false');
       // 普速线和大站快铁混在同一条带子里，用颜色分开：
-      // 这是全站最要紧的一个概念差别，不该藏在 title 里。
-      if (/普速/.test(c.name) || c.vmax === 200) b.classList.add('is-pu');
-      b.title = c.name + '（' + c.stations.length + ' 站，' +
-        (c.vmax === 200 || /普速/.test(c.name) ? '普速' : '高速') + '）';
+      // 按区间均速上限 vmaxSeg < 400 识别（与 build_rank / verify_corridor 同口径），
+      // 避免把 C-19 校准后的 vmax === 200（如张大客专）误标成普速。
+      var pu = isPuCor(c);
+      if (pu) b.classList.add('is-pu');
+      b.title = c.name + '（' + c.stations.length + ' 站，' + (pu ? '普速' : '高速') + '）';
       strip.appendChild(b);
     });
 
@@ -222,14 +234,14 @@
     // 车次少于此数就不必占位。
     var allCodes = [];
 
-    // 车次默认按 G/D/C/Z/T/K 排，组内按数字自然序：
+    // 车次默认按 G/D/C/Z/N/V/T/K 排（兼容 2026 第一批新字头 N/V），组内按数字自然序：
     // 字典序会把 G10 排到 G1000 后面，找车时很难受。
-    var RANK = { G: 0, D: 1, C: 2, Z: 3, T: 4, K: 5, Y: 6, S: 7, L: 8 };
+    var RANK = { G: 0, D: 1, C: 2, Z: 3, N: 4, V: 5, T: 6, K: 7, Y: 8, S: 9, L: 10 };
 
     function rankOf(code) {
       var m = /^([A-Z]*)/.exec(code);
       var p = m ? m[1] : '';
-      return p in RANK ? RANK[p] : 9;
+      return p in RANK ? RANK[p] : 11;
     }
 
     function natKey(code) {
@@ -571,8 +583,10 @@
       '<p>' + esc(a || '') + ' → ' + esc(b || '') +
         (cor ? '，走' + esc(cor) : '') +
         '——这条线本页是收录的，缺的不是线路，是这一天。</p>' +
-      '<p>本页是<b>单日快照</b>：只收基准日开行的车次，所以「这天不开」就等于查不到。' +
-      '要看它的越行，得把基准日切到它开行的那天、重建一次快照。</p>',
+      '<p>' + (DATA.window
+        ? '本页已开启<b>近 18 日活跃图定并集</b>；这趟车在近期窗口内未排开行（多为春运/节假日临客或季节线）。'
+        : '本页是<b>单日快照</b>：只收基准日开行的车次，所以「这天不开」就等于查不到。' +
+          '要看它的越行，得把基准日切到它开行的那天、重建一次快照。') + '</p>',
       'msg-miss');
   }
 
@@ -600,6 +614,15 @@
     if (r.reason === 'notrain') {
       var n = Object.keys(DATA.corridors).length;
       var code = String(r.code || '').toUpperCase();
+      // 若输入的是已改号的旧车次（新号不在收录范围），直接告知新号去向
+      var renamed = DATA && DATA.alias && DATA.alias[code];
+      if (renamed && !E.hasCode(renamed, DATA)) {
+        renderEmpty('「' + code + '」已改号为「' + renamed + '」',
+          '<p>根据 12306 新旧车次对照表，原 <b>' + esc(code) + '</b> 已更名为 <b>' + esc(renamed) + '</b>。</p>' +
+          '<p>新号目前不在本页收录的 ' + n + ' 条线路范围内，或近期窗口未排开行。</p>',
+          'msg-miss');
+        return;
+      }
       // 先给最具体的那一层原因；对不上再退回通用解释
       var mi = DATA && DATA.miss;
       if (mi && code) {
@@ -653,10 +676,28 @@
       esc(name) + '</a>';
   }
 
+  function schedTagHtml(code, asChip) {
+    var sc = DATA && DATA.sched && DATA.sched[code];
+    if (!sc) return '';
+    var tag = sc[0], days = sc[1], nxt = sc[2];
+    if (asChip) {
+      if (tag === 'e') {
+        return '<span class="chip chip-sched" title="基准日不开或上游当日包未录，来自近期图定并集补充">近期并集补充</span>';
+      }
+      return '<span class="chip chip-sched" title="基准日当日不开，近 18 日活跃 ' +
+        (days || 0) + ' 天">非当日开行' + (nxt ? ' · 近 ' + esc(nxt) : '') + '</span>';
+    }
+    if (tag === 'e') {
+      return '<span class="sched-tag" title="该车次来自近期图定并集补充（基准日未开或当日包未录）">近期并集</span>';
+    }
+    return '<span class="sched-tag" title="该车次非基准日当日开行，近期开行 ' +
+      esc(nxt || '窗口内') + '">非当日</span>';
+  }
+
   function carItem(h, R) {
     var hh = R.hhmm;
     return '<div class="car-item">' +
-      carLink(h.code) +
+      carLink(h.code) + schedTagHtml(h.code, false) +
       // route 现在是**全程**起讫（齐齐哈尔南→菏泽东 这种会顶到省略号），
       // 加 title：截断时 hovering 还能看到完整起讫。
       '<span class="rt" title="' + esc(h.route) + '">' + esc(h.route) + '</span>' +
@@ -673,6 +714,9 @@
     if (r.isStop) {
       return hh(r.arr) + '/' + hh(r.dep) +
         '<small>停' + Math.round(r.dwell) + '分</small>';
+    }
+    if (r.isVirtual && r.pass != null) {
+      return hh(r.pass) + '<small title="GTFS 轨迹实证跨枢纽衔接点（该车通过不停）">通过·衔接</small>';
     }
     if (r.pass != null) return hh(r.pass) + '<small>通过</small>';
     return '—';
@@ -733,7 +777,10 @@
         ? esc(g.from)
         : esc(g.from) + '<span class="ar">→</span>' + esc(g.to);
       var tail = g.count + ' 站 · ';
-      if (g.guess) {
+      if (g.transfer) {
+        tail = (g.transferKm ? '约 ' + g.transferKm + ' km · ' : '') +
+          '同城枢纽联络线运行，不计越行';
+      } else if (g.guess) {
         tail += '疑似' + g.guess + '段（' + g.guessHit + '/' + g.guessTotal +
           ' 站同名），走廊未预置';
       } else if (g.lineName) {
@@ -1059,6 +1106,16 @@
         return;
       }
       if (sg.type === 'gap') {
+        if (sg.transfer) {
+          rows += '<div class="seg xfer-seg">' +
+            '<span class="sg-name">同城枢纽衔接</span>' +
+            '<span class="sg-route">' + esc(sg.from) + ' → ' + esc(sg.to) + '</span>' +
+            '<span class="sg-n">' + (sg.transferKm ? '约 ' + sg.transferKm + ' km' : '枢纽联络') + '</span>' +
+            '<span class="sg-hint">同城枢纽间联络线运行，不计越行</span>' +
+          '</div>';
+          prevName = null;
+          return;
+        }
         var hint = sg.guess
           ? '疑似' + esc(sg.guess) + '（' + sg.guessHit + '/' + sg.guessTotal + ' 站同名）'
           : '这条线还没预置';
@@ -1115,7 +1172,7 @@
             '<div class="tk-sta"><b>' + esc(h.station) + '</b>' +
               '<span class="tk-me">我 ' + hh(h.arr) + '–' + hh(h.dep) +
               '（' + Math.round(h.dwell) + '分）</span></div>' +
-            '<div class="tk-car">' + carLink(h.code) +
+            '<div class="tk-car">' + carLink(h.code) + schedTagHtml(h.code, false) +
               '<span class="rt" title="' + esc(h.route) + '">' + esc(h.route) + '</span>' +
               '<span class="win">' + hh(h.otherArr) + '–' + hh(h.otherDep) +
               (h.otherDwell < 1 ? ' 通过' : ' 停' + Math.round(h.otherDwell) + '分') +
@@ -1167,6 +1224,7 @@
                 dirSuffix(r) + '</span>') +
             '<span class="chip">' + s.stations + ' 行</span>' +
             '<span class="chip">图定 ' + esc(r.builtAt) + '</span>' +
+            schedTagHtml(r.code, true) +
             (DATA.noShape && DATA.noShape[r.code]
               ? '<span class="chip chip-warn" title="该车次在车次包里没有线形（shape_id 为空），' +
                 '结论只经过站序与速度判据，未做几何核验">未做线形核验</span>'
@@ -1176,7 +1234,14 @@
               : '') +
             shareBtn('train') +
           '</div>' +
-        '</div>' + warnBanner(r) + covBanner(r) +
+        '</div>' +
+        (aliasNotice && aliasNotice.cur === r.code
+          ? '<div class="warn-banner warn-alias">' +
+              '<b>车次已改号</b>' +
+              '<span>原车次 <b>' + esc(aliasNotice.old) + '</b> 已更名为 <b>' +
+              esc(aliasNotice.cur) + '</b>，已为您自动切换至新号查询。</span></div>'
+          : '') +
+        warnBanner(r) + covBanner(r) +
         // 方向用文字区分，金色只表达待定。
         '<ul class="stats train-stats">' +
           '<li class="k-hit"><b>' + s.hitTrains +
@@ -1499,7 +1564,7 @@
         '<p class="rk-sub">G/C/D 车次，按「时刻表确认」的越行趟数排；停站时长是代价。待定项单列，不计入名次。</p>' +
         '<div class="rk-tbl">' + (worstHs || renderEmpty('暂无', '这条榜暂时没有动车组记录。', 'msg-miss')) + '</div>' +
         '<h3 class="rk-h">被踩最狠 · 普速</h3>' +
-        '<p class="rk-sub">Z/T/K/数字等。动卧（D）若跑的是普速线，归这张。</p>' +
+        '<p class="rk-sub">按所属普速线路归类（含 V/N/Z/T/K/数字等新旧字头，动卧跑普速线时归此类）。</p>' +
         '<div class="rk-tbl">' + (worstPu || renderEmpty('暂无', '这条榜暂时没有普速记录。', 'msg-miss')) + '</div>' +
       '</div>' +
 
@@ -1591,10 +1656,13 @@
     return (h ? h + ' 小时 ' : '') + (m ? m + ' 分' : (h ? '' : '0 分'));
   }
 
+  var aliasNotice = null;
+
   // ── 交互 ──────────────────────────────────────
   function run(input) {
     var q = String(input == null ? '' : input).trim();
     if (!q) return;
+    aliasNotice = null;
     if (/^(排行|待避榜|榜单|rank)$/i.test(q)) return runRank();
     // 中文一律当站名，车次是字母+数字，两者天然不会撞。
     // 「徐州东站」这种多打一个字的也认。
@@ -1603,8 +1671,16 @@
     }
     var code = q.toUpperCase().replace(/\s+/g, '');
     if (!E.hasCode(code, DATA)) {
-      renderError({ reason: 'notrain', code: code });
-      return;
+      // 2026 改号旧车次自动跳转到新号（例如搜 K548 → 自动查 V548 并弹提示条）
+      var mapped = DATA && DATA.alias && DATA.alias[code];
+      if (mapped && E.hasCode(mapped, DATA)) {
+        aliasNotice = { old: code, cur: mapped };
+        code = mapped;
+        $q.value = code;
+      } else {
+        renderError({ reason: 'notrain', code: code });
+        return;
+      }
     }
     var need = E.neededPools(code, DATA);
     if (!need.length) return analyzeNow(code);

@@ -1,0 +1,214 @@
+{
+ "date": "2026-11-27",
+ "train": "D35",
+ "corridor": "jingguang_pu",
+ "target_stops": [
+  {
+   "station_name": "北京西",
+   "arrive_time": "09:17",
+   "start_time": "09:17"
+  },
+  {
+   "station_name": "郑州",
+   "arrive_time": "15:05",
+   "start_time": "15:12"
+  },
+  {
+   "station_name": "武昌",
+   "arrive_time": "19:55",
+   "start_time": "20:01"
+  },
+  {
+   "station_name": "长沙",
+   "arrive_time": "23:18",
+   "start_time": "23:24"
+  },
+  {
+   "station_name": "广州白云",
+   "arrive_time": "06:43",
+   "start_time": "06:43"
+  }
+ ],
+ "pool_size": 638,
+ "hits": [
+  {
+   "idx": 34,
+   "station": "驻马店",
+   "code": "V928",
+   "route": "海拉尔→武昌",
+   "arr": 1005,
+   "dep": 1014,
+   "dwell": 9,
+   "pass": 1005.1152189040329,
+   "other_arr": 1005.1152189040329,
+   "other_dep": 1005.1152189040329,
+   "other_dwell": 0.0,
+   "margin": 0.11521890403287216,
+   "margin_before": 0.11521890403287216,
+   "margin_after": 8.884781095967128,
+   "delta_flip": [
+    26,
+    42
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_inside"
+   ],
+   "reason": "通过式越行，余量不足 1 分但在估算误差内",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 37,
+   "station": "信阳",
+   "code": "V237",
+   "route": "太原→深圳东",
+   "arr": 1055,
+   "dep": 1064,
+   "dwell": 9,
+   "pass": 1061.1152189040329,
+   "other_arr": 1061.1152189040329,
+   "other_dep": 1061.1152189040329,
+   "other_dwell": 0.0,
+   "margin": 2.884781095967128,
+   "margin_before": 6.115218904032872,
+   "margin_after": 2.884781095967128,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": [
+    "广水"
+   ]
+  },
+  {
+   "idx": 31,
+   "station": "漯河",
+   "code": "V598",
+   "route": "包头→广州白云",
+   "arr": 976,
+   "dep": 986,
+   "dwell": 10,
+   "pass": 981.1152189040329,
+   "other_arr": 981.1152189040329,
+   "other_dep": 981.1152189040329,
+   "other_dwell": 0.0,
+   "margin": 4.884781095967128,
+   "margin_before": 5.115218904032872,
+   "margin_after": 4.884781095967128,
+   "delta_flip": [
+    26,
+    42
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 61,
+   "station": "广州北",
+   "code": "V3205",
+   "route": "常德→深圳",
+   "arr": 1820,
+   "dep": 1826,
+   "dwell": 6,
+   "pass": 1825.9152189040328,
+   "other_arr": 1825.9152189040328,
+   "other_dep": 1825.9152189040328,
+   "other_dwell": 0.0,
+   "margin": 0.08478109596717331,
+   "margin_before": 5.915218904032827,
+   "margin_after": 0.08478109596717331,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_inside",
+    "cross_line_long_stop"
+   ],
+   "reason": "通过式越行，余量不足 1 分但在估算误差内",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
+ "weak": [
+  {
+   "idx": 40,
+   "station": "孝感",
+   "code": "V1006",
+   "route": "周口→广州白云",
+   "arr": 1135,
+   "dep": 1145,
+   "dwell": 10,
+   "pass": 1145.2152189040328,
+   "other_arr": 1145.2152189040328,
+   "other_dep": 1145.2152189040328,
+   "other_dwell": 0.0,
+   "margin": -0.2152189040327812,
+   "margin_before": 10.215218904032781,
+   "margin_after": -0.2152189040327812,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "tags": [
+    "wait_evidence",
+    "edge_outside",
+    "lowconf_margin"
+   ],
+   "reason": "该站两条腿分歧缺失（推算不可用于确认），负余量通过式：通过式越行，余量 0.2 分在 3 分估算误差内",
+   "bucket": "weak",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 5,
+  "covered": 4,
+  "ratio": 0.8,
+  "gaps": [
+   {
+    "from": "北京西",
+    "to": "北京西",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "北京西",
+   "to": "郑州",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "郑州",
+   "to": "广州白云",
+   "count": 4
+  }
+ ],
+ "profile_resid": 5.417261634285381
+}

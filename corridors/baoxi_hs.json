@@ -1,0 +1,78 @@
+{
+ "name": "包西高铁",
+ "chain": [
+  [
+   "包西高速线",
+   0
+  ]
+ ],
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（包西高速线），全线 304 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "甘泉北": [
+   "甘钟线"
+  ],
+  "西安东": [
+   "西康线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "延安",
+   "code": "YWY",
+   "km": 0.0
+  },
+  {
+   "name": "甘泉北",
+   "code": "GEY",
+   "km": 34.0
+  },
+  {
+   "name": "富县北",
+   "code": "FSY",
+   "km": 63.0
+  },
+  {
+   "name": "洛川",
+   "code": "LTY",
+   "km": 95.0
+  },
+  {
+   "name": "黄陵",
+   "code": "KLY",
+   "km": 126.0
+  },
+  {
+   "name": "宜君",
+   "code": "YRY",
+   "km": 147.0
+  },
+  {
+   "name": "铜川北",
+   "code": "TDY",
+   "km": 185.0
+  },
+  {
+   "name": "铜川",
+   "code": "TBY",
+   "km": 208.0
+  },
+  {
+   "name": "富平南",
+   "code": "FBY",
+   "km": 246.0
+  },
+  {
+   "name": "高陵",
+   "code": "GGY",
+   "km": 269.0
+  },
+  {
+   "name": "西安东",
+   "code": "XDY",
+   "km": 304.0
+  }
+ ]
+}

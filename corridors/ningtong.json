@@ -1,0 +1,41 @@
+{
+ "name": "宁铜线",
+ "chain": [
+  [
+   "宁铜线",
+   0
+  ]
+ ],
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（宁铜线），全线 125 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "南京": [
+   "京沪线"
+  ],
+  "芜湖": [
+   "淮南线",
+   "宁安城际线",
+   "皖赣线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "南京",
+   "code": "NJH",
+   "km": 0.0
+  },
+  {
+   "name": "马鞍山",
+   "code": "MAH",
+   "km": 78.0
+  },
+  {
+   "name": "芜湖",
+   "code": "WHH",
+   "km": 125.0
+  }
+ ],
+ "hub_link": true
+}

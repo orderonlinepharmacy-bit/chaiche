@@ -1,0 +1,59 @@
+{
+ "date": "2026-11-27",
+ "train": "C692",
+ "corridor": "lanyu_lanwei",
+ "target_stops": [
+  {
+   "station_name": "兰州",
+   "arrive_time": "07:09",
+   "start_time": "07:09"
+  },
+  {
+   "station_name": "渭源",
+   "arrive_time": "08:13",
+   "start_time": "08:19"
+  },
+  {
+   "station_name": "岷县",
+   "arrive_time": "09:00",
+   "start_time": "09:00"
+  }
+ ],
+ "pool_size": 74,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 3,
+  "covered": 2,
+  "ratio": 0.6666666666666666,
+  "gaps": [
+   {
+    "from": "兰州",
+    "to": "兰州",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "兰州",
+   "to": "渭源",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "lanyu_lanwei",
+   "from": "渭源",
+   "to": "岷县",
+   "count": 2
+  }
+ ],
+ "profile_resid": 1.0197572505010015
+}

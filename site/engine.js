@@ -133,9 +133,12 @@
 
   // ── 压缩成 [(走廊index, 到, 发, 停站分, 站名)] ──────────────
   // index 回退即视为径路分岔，就地跳过 —— 这正是「径路否决」的物理依据。
-  function stopSeries(cor, rows, reversed) {
+  // includeVirtual=false 用于实测锚点供体与 MEAS 表，避免虚拟衔接点污染基线。
+  function stopSeries(cor, rows, reversed, includeVirtual) {
     var n = cor.stations.length, out = [], last = -1, ref = null, i;
+    var incV = (includeVirtual !== false);
     for (i = 0; i < rows.length; i++) {
+      if (!incV && rows[i][3]) continue;
       var idx = rows[i][0], a = rows[i][1], d = rows[i][2];
       if (idx >= n) continue;              // 走廊外的站，不参与判定
       if (reversed) idx = n - 1 - idx;     // 走廊反向时换算索引
@@ -158,6 +161,22 @@
     return out;
   }
 
+  // 返回该车在 cor 站序中被 stopSeries 选中的虚拟衔接站索引集合（与 chaiche._virtual_indices 同源）
+  function virtualIndices(cor, rows, reversed) {
+    var out = {}, n = cor.stations.length, last = -1, i;
+    if (!rows) return out;
+    for (i = 0; i < rows.length; i++) {
+      var idx = rows[i][0], a = rows[i][1], d = rows[i][2];
+      if (idx >= n) continue;
+      if (reversed) idx = n - 1 - idx;
+      if (idx <= last) continue;
+      if (a === null && d === null) continue;
+      if (rows[i][3]) out[idx] = 1;
+      last = idx;
+    }
+    return out;
+  }
+
   // ── 该车**全程真终到站**站名（P03-FIX）──────────────────────
   // 用池里的**完整**经停（走廊外的站落在 ext 表），取最后一行的站名。
   // 不能用 stopSeries 的末站：那只是「走廊末站」，T56 到北京丰台
@@ -168,15 +187,19 @@
   function trueTerminalName(cor, rows, reversed) {
     if (!rows || !rows.length) return null;
     var n = cor.stations.length;
-    var raw = rows[rows.length - 1][0];
-    if (raw === null || raw === undefined) return null;
-    if (raw >= n) {
-      var ext = cor._ext || [];
-      return ext[raw - n] || null;
+    for (var k = rows.length - 1; k >= 0; k--) {
+      if (rows[k][3]) continue;            // 跳过虚拟衔接点
+      var raw = rows[k][0];
+      if (raw === null || raw === undefined) continue;
+      if (raw >= n) {
+        var ext = cor._ext || [];
+        return ext[raw - n] || null;
+      }
+      var idx = reversed ? (n - 1 - raw) : raw;
+      var st = cor.stations[idx];
+      if (st && st.name) return st.name;
     }
-    var idx = reversed ? (n - 1 - raw) : raw;
-    var st = cor.stations[idx];
-    return (st && st.name) ? st.name : null;
+    return null;
   }
 
   // ── 该车**全程**起讫（首站→末站），给「我踩了谁 / 谁踩了我」卡片用 ──
@@ -224,7 +247,7 @@
     var poss = [], pos, ser, s;
     for (code in trains) {
       if (!trains.hasOwnProperty(code)) continue;
-      ser = stopSeries(cor, trains[code], reversed);
+      ser = stopSeries(cor, trains[code], reversed, false);
       if (!ser || ser.length < 2) continue;
       pos = {};
       for (s = 0; s < ser.length; s++) pos[ser[s][0]] = ser[s];
@@ -283,11 +306,16 @@
   }
 
   // ── 目标车逐站时刻：优先实测锚点，缺的按剖面形状插值 ──────────
-  function passTimes(cor, targetSer, prof, points) {
+  function passTimes(cor, targetSer, prof, points, virtualIdx) {
     var res = {}, k, i;
+    var vset = virtualIdx || {};
     for (k = 0; k < targetSer.length; k++) {
       var s = targetSer[k];
-      res[s[0]] = { arr: s[1], dep: s[2], dwell: s[3], stop: true, name: s[4], dleg: null };
+      if (vset[s[0]]) {
+        res[s[0]] = { arr: s[1], dep: s[2], dwell: 0, stop: false, virtual: true, name: s[4], dleg: null };
+      } else {
+        res[s[0]] = { arr: s[1], dep: s[2], dwell: s[3], stop: true, name: s[4], dleg: null };
+      }
     }
     var cum = prof ? prof.cum : null;
     var half = ((prof && prof.c) || 0) / 2;
@@ -295,6 +323,7 @@
     for (k = 0; k < targetSer.length - 1; k++) {
       var i0 = targetSer[k][0], d0 = targetSer[k][2];
       var i1 = targetSer[k + 1][0], a1 = targetSer[k + 1][1];
+      var vleg = !!(vset[i0] || vset[i1]);
       var pts = points[i0 + ',' + i1] || {};
       var known = {}, dlegs = {};   // dlegs：该站两条腿估计的分歧（C-32b）
 
@@ -353,9 +382,11 @@
         tt = Math.max(tt, prev + 0.1);
         tt = Math.min(tt, a1 - 0.1);
         prev = tt;
-        res[i] = { arr: tt, dep: tt, dwell: 0, stop: false,
-                   name: cor.stations[i].name,
-                   dleg: (i in dlegs) ? dlegs[i] : null };
+        var rec = { arr: tt, dep: tt, dwell: 0, stop: false,
+                    name: cor.stations[i].name,
+                    dleg: (i in dlegs) ? dlegs[i] : null };
+        if (vleg) rec.virtualLeg = true;
+        res[i] = rec;
       }
     }
     return res;
@@ -384,10 +415,11 @@
   //      两车很可能分属不同车场（成都东的 G969、福州的 G1644）。
   //   2. 通过方在本站不能是始发站；始发车没有「到达」，不存在「后到先走」（成都东的 G8559）。
   // 注意：网页车次池是 [站索引, 到, 发] 的紧凑数组，不是对象，必须先还原站名。
-  function fullStopNames(cor, rows, reversed) {
+  function fullStopNames(cor, rows, reversed, realOnly) {
     if (!rows) return null;
     var n = cor.stations.length, out = [];
     for (var i = 0; i < rows.length; i++) {
+      if (realOnly && rows[i][3]) continue;
       var idx = rows[i][0];
       if (idx === null || idx === undefined) continue;
       var nm;
@@ -613,6 +645,24 @@
     return true;
   }
 
+  // 主导方向校验：与 chaiche._cor_dir_ok 同源，防 V 形折返车镜像破缺
+  function corDirOk(cor, rows, reversed) {
+    if (!rows) return true;
+    var n = cor.stations.length, ii = [], i;
+    for (i = 0; i < rows.length; i++) {
+      var idx = rows[i][0];
+      if (idx >= n) continue;
+      ii.push(reversed ? (n - 1 - idx) : idx);
+    }
+    if (ii.length < 2) return false;
+    var ups = 0, downs = 0;
+    for (i = 0; i < ii.length - 1; i++) {
+      if (ii[i + 1] > ii[i]) ups++;
+      else if (ii[i + 1] < ii[i]) downs++;
+    }
+    return ups > downs;
+  }
+
   function judgePair(cor, targetCode, targetSer, pt, trains, tol, reversed, corMeta) {
     var hits = [], weak = [], taken = [], takenWeak = [], notes = [];
     if (tol === undefined || tol === null) tol = CFG.EDGE_TOL;
@@ -622,7 +672,7 @@
       notes.push({ code: targetCode, reason: 'no_terminal_data（本车经停缺站名，未做终到站过滤）' });
     }
     var tkeys = Object.keys(pt);
-    var tOk = linePaceOk(cor, targetSer);
+    var tOk = linePaceOk(cor, targetSer) && corDirOk(cor, trains[targetCode], reversed);
     var corNames = (cor.stations || []).map(function (s) { return s.name; });
     var lineExtra = cor.lineExtra || [];
     // C-32b（2026-11-26）：低置信判据改为站级 |d|（读 pt[i].dleg），不再用走廊
@@ -630,6 +680,7 @@
 
     for (var other in trains) {
       if (!trains.hasOwnProperty(other) || other === targetCode) continue;
+      if (!corDirOk(cor, trains[other], reversed)) continue;
       var serFull = stopSeries(cor, trains[other], reversed);
       if (serFull.length < 2) continue;
       if (!tOk || !linePaceOk(cor, serFull)) continue;
@@ -674,6 +725,8 @@
         var wRows = (vd.role === 'T') ? trains[other] : trains[targetCode];
         var pNames = fullStopNames(cor, pRows, reversed);
         var wNames = fullStopNames(cor, wRows, reversed);
+        var pRealNames = fullStopNames(cor, pRows, reversed, true);
+        var wRealNames = fullStopNames(cor, wRows, reversed, true);
         if (!pairOnCorridor(nm, corNames, pNames, wNames)) continue;
         if (passerLeftLine(pNames,
               (vd.role === 'T') ? targetSer : serFull,
@@ -701,7 +754,7 @@
             }
           }
           if (!sameIn ||
-              !c24SameLineStrong(cor, parseInt(i, 10), pNames, wNames, pSer0, wSer0, nm)) continue;
+              !c24SameLineStrong(cor, parseInt(i, 10), pRealNames, wRealNames, pSer0, wSer0, nm)) continue;
           if (pSplit0.lin.length > 1 || wSplit0.lin.length > 1) c24Demote = true;
         }
         var p = (vd.role === 'T') ? et : eo;
@@ -710,8 +763,8 @@
         if (dwW < CFG.WEAK_DWELL) continue;
         // C-25：双方都停 ≥5 分 → 都在办客，不构成越行
         if ((p.dep - p.arr) >= CFG.MIN_DWELL_FOR_WAIT) continue;
-        // C-27：通过方在本站有真实到发时刻 → 余量为负就是没发生越行，不套容差
-        if (vd.margin < 0 && pNames && pNames.indexOf(nm) >= 0) continue;
+        // C-27：通过方在本站有真实到发时刻 → 余量为负就是没发生越行，不套容差（虚拟衔接点属推算，不计入真实停车）
+        if (vd.margin < 0 && pRealNames && pRealNames.indexOf(nm) >= 0) continue;
         var deltaFlip = (vd.role === 'T') ? deltaFlipT : deltaFlipO;
         var forced = false;
         if (vd.margin < 0 && !vd.inside && deltaFlip &&
@@ -769,6 +822,7 @@
         var wLast = (vd.role === 'T') ? serFull[serFull.length - 1][4] : targetSer[targetSer.length - 1][4];
         var wTerm = (vd.role === 'T') ? termO : termT;
         if (nm === wLast && wTerm && nm !== wTerm) cl.tags.push('cross_line_long_stop');
+        if (p.virtual || p.virtualLeg) cl.tags.push('virtual_anchor');
         cands.push({
           idx: i, station: nm, code: other, route: route,
           arr: w.arr, dep: w.dep, dwell: dwW, pass: p.arr,
@@ -981,7 +1035,7 @@
       // 天然只留与目标车同向的车，两端必须对齐。
       // 实测（P04-IMPLEMENT-L2-FIX）：传 false 时 G550@蚌埠南 的同源通过时刻
       // 是 562 分、margin −9；传 true 是 574 分、margin +3（Python 同为 574/+3）。
-      var ser = stopSeries(cor, rows, !!reversed);
+      var ser = stopSeries(cor, rows, !!reversed, false);
       if (ser.length < 2) continue;
       var pos = {};
       for (i = 0; i < ser.length; i++) pos[ser[i][0]] = ser[i];
@@ -1055,7 +1109,7 @@
     var p2 = reversed ? pset.rev : pset.fwd;
     if (!p2) { S4PT_CACHE[ck] = null; return null; }
     var pts = anchorPoints(corGeo, kindTrains(corMeta, gk), ser, reversed);
-    var v = passTimes(corGeo, ser, p2, pts);
+    var v = passTimes(corGeo, ser, p2, pts, virtualIndices(corGeo, trains[code], reversed));
     S4PT_CACHE[ck] = v;
     return v;
   }
@@ -1297,6 +1351,7 @@
     };
     var total = 0, covered = 0, gaps = [], run = null;
     for (var i = 0; i < raw.length; i++) {
+      if (raw[i][3]) continue;             // 虚拟衔接点不计入真实停站覆盖度
       var inside = raw[i][0] < n;
       total++;
       if (inside) {
@@ -1421,7 +1476,8 @@
     var pset = (cor.profByKind && (cor.profByKind[gk] || cor.profByKind['*'])) || {};
     var prof = nm.reversed ? pset.rev : pset.fwd;
     var points = anchorPoints(c, kindTrains(cor, gk), targetSer, nm.reversed);
-    var pt = passTimes(c, targetSer, prof, points);
+    var vidx = virtualIndices(c, raw, nm.reversed);
+    var pt = passTimes(c, targetSer, prof, points, vidx);
     var resid = (prof && prof.residMed) || 0;
     // C-6：容差是**走廊级**常量（全池 P90，clamp 1–9），由 build_site 写入数据包。
     // 不能按目标车的速度档现算——同一对车从两侧看档位不同，tol 就不同，
@@ -1460,17 +1516,19 @@
     var rows = [];
     for (var i = lo; i <= hi; i++) {
       var s = tgtMap[i];
+      var isVirt = !!vidx[i];
       var st = c.stations[i];
       rows.push({
         idx: i,
         name: st.name,
         km: st.km,
-        isStop: !!s,
-        isStart: i === lo,
-        isEnd: i === hi,
-        arr: s ? s[1] : null,
-        dep: s ? s[2] : null,
-        dwell: s ? s[3] : null,
+        isStop: !!s && !isVirt,
+        isVirtual: isVirt,
+        isStart: i === lo && !isVirt,
+        isEnd: i === hi && !isVirt,
+        arr: (s && !isVirt) ? s[1] : null,
+        dep: (s && !isVirt) ? s[2] : null,
+        dwell: (s && !isVirt) ? s[3] : null,
         pass: (i in pt) ? pt[i].arr : null,
         hit: hitIdx[i] || null,
         weak: weakIdx[i] || null
@@ -1480,7 +1538,7 @@
     var nMid = hi - lo - 1;
     var nEmpty = 0, nPend = 0;
     for (i = lo + 1; i < hi; i++) {
-      if (tgtMap[i] || hitIdx[i]) continue;
+      if ((tgtMap[i] && !vidx[i]) || hitIdx[i]) continue;
       if (weakIdx[i]) nPend++; else nEmpty++;
     }
     var carSet = {};
@@ -1541,6 +1599,7 @@
       cutoverException: !!c.cutoverException,
       // 枢纽联络段：本段不出越行结论（见上方清零处）。页面据此说明，不要显示「0 趟」了事。
       hubLink: hubLink,
+      sched: (data.sched && data.sched[code]) || null,
       anchored: Object.keys(points).length,
       hhmm: hhmm
     };
@@ -1567,9 +1626,13 @@
     });
     if (!keys.length) return null;
     keys.sort(function (a, b) {
-      return data.corridors[b].trains[code].length - data.corridors[a].trains[code].length;
+      return (data.corridors[b].trains[code].length - data.corridors[a].trains[code].length) ||
+        (a < b ? -1 : a > b ? 1 : 0);
     });
-    var names = itinerary(data.corridors[keys[0]], code);
+    var cor0 = data.corridors[keys[0]];
+    var raw0 = cor0.trains[code];
+    var names = itinerary(cor0, code);
+    var realMask = raw0.map(function (row) { return !row[3]; });
     var N = names.length;
 
     // ── 按「边」做 DP，不按「站」 ───────────────────────────
@@ -1631,12 +1694,23 @@
     // 只有 1 站的行程没有边，按缺口处理，否则整趟车什么段都没有
     if (!segs.length) segs.push({ type: 'gap', start: 0, end: N - 1 });
 
-    // 段与段之间合并相邻缺口；给缺口配「疑似哪条线」
+    // 段与段之间合并相邻缺口；给缺口配「疑似哪条线」及同城枢纽联络标记
+    var xfers = (data && data.hubTransfers) || null;
     for (var g = 0; g < segs.length; g++) {
       segs[g].names = names.slice(segs[g].start, segs[g].end + 1);
       segs[g].from = segs[g].names[0];
       segs[g].to = segs[g].names[segs[g].names.length - 1];
-      if (segs[g].type === 'gap') guessCorridor(segs[g], data, keys);
+      if (segs[g].type === 'gap') {
+        guessCorridor(segs[g], data, keys);
+        if (xfers && segs[g].names.length === 2) {
+          var a0 = segs[g].from, b0 = segs[g].to;
+          var xk = (a0 < b0) ? (a0 + '|' + b0) : (b0 + '|' + a0);
+          if (xfers.hasOwnProperty(xk)) {
+            segs[g].transfer = true;
+            segs[g].transferKm = xfers[xk];
+          }
+        }
+      }
     }
 
     // 「衔接站」：只占 1 站的缺口，且该站已经在某条走廊的站表里。
@@ -1667,17 +1741,19 @@
       hubs++;
     }
 
-    // covered = 落在走廊段里的**站**数（不是边数）。相邻段共用衔接站，
+    // covered = 落在走廊段里的**真实停站**数（不计虚拟衔接点）。相邻段共用衔接站，
     // 按站去重计一次；衔接站（hub）没有区间、不参与任何判定，仍不计入，
     // 单独计在 hubs 里，供报告写「缺口 N 段 + 衔接站 M 个」。
-    var seen = {}, covered = 0;
+    var seen = {}, covered = 0, totalReal = 0;
+    for (var rmi = 0; rmi < realMask.length; rmi++) if (realMask[rmi]) totalReal++;
     for (var sg2 = 0; sg2 < segs.length; sg2++) {
       if (segs[sg2].type !== 'corridor') continue;
       for (var si = segs[sg2].start; si <= segs[sg2].end; si++) {
-        if (!seen[si]) { seen[si] = 1; covered++; }
+        if (realMask[si] && !seen[si]) { seen[si] = 1; covered++; }
       }
     }
-    return { names: names, segs: segs, covered: covered, hubs: hubs };
+    return { names: names, realMask: realMask, totalReal: totalReal,
+             segs: segs, covered: covered, hubs: hubs };
   }
 
   // 缺口猜线：同名站要占 60% 以上（否则会被同名干线带偏，见 Z180 的教训）
@@ -1717,7 +1793,8 @@
       var sg = plan.segs[i];
       if (sg.type === 'gap') {
         segs.push({ type: 'gap', from: sg.from, to: sg.to, count: sg.names.length,
-                    guess: sg.guess, guessHit: sg.guessHit, guessTotal: sg.guessTotal });
+                    guess: sg.guess, guessHit: sg.guessHit, guessTotal: sg.guessTotal,
+                    transfer: !!sg.transfer, transferKm: sg.transferKm || null });
         continue;
       }
       // 衔接站：有归属、无区间。不跑 analyze（它会落到别的走廊上），
@@ -1769,19 +1846,20 @@
                     guess: cor.name, guessHit: 0, guessTotal: sg.names.length });
         continue;
       }
-      if (dep === null) dep = rows[0].dep;
+      if (dep === null) dep = (rows[0].dep != null ? rows[0].dep : rows[0].pass);
       var lastRow = rows[rows.length - 1];
-      arr = lastRow.arr !== null && lastRow.arr !== undefined ? lastRow.arr : arr;
+      var lastArr = (lastRow.arr != null ? lastRow.arr : lastRow.pass);
+      arr = (lastArr !== null && lastArr !== undefined) ? lastArr : arr;
 
       // 跨走廊的车，各段时刻取自**各自走廊**的坐标系（每段都从自己首站补零），
       // 拼出来的 arr 常比实际早一天：K1160 广州白云 08:12 → 烟台 12:24，
       // 实为次日，28 小时 12 分，却算成 4 小时 12 分（Z501 这种同走廊跨夜的车
       // 不会错，analyze 内部已经补过天）。段首比上段末早 3 小时以上就当跨夜。
       // 只用于时长，不动行里的时刻——那些时刻各自是对的，只是差一天。
-      var segStart = rows[0].arr !== null && rows[0].arr !== undefined
-        ? rows[0].arr : rows[0].dep;
-      var segEnd = lastRow.arr !== null && lastRow.arr !== undefined
-        ? lastRow.arr : lastRow.dep;
+      var segStart = rows[0].arr != null ? rows[0].arr
+        : (rows[0].dep != null ? rows[0].dep : rows[0].pass);
+      var segEnd = lastRow.arr != null ? lastRow.arr
+        : (lastRow.dep != null ? lastRow.dep : lastRow.pass);
       if (prevEnd !== null && segStart !== null && segStart < prevEnd - 180) {
         carry += 1440;
       }
@@ -1864,7 +1942,7 @@
     // 覆盖数直接用 DP 的最优值：段在交界处会重叠一站，
     // 按行数累加会把枢纽站算两次。
     var covered = plan.covered;
-    var totalStops = plan.names.length;
+    var totalStops = plan.totalReal || plan.names.length;
     // 缺口也要能说出「缺的是哪条线」。用全程站名序列把每段的站名切出来，
     // 走和单走廊同一个投票（guessGapLine）。
     var gaps = segs.filter(function (sg) { return sg.type === 'gap'; })
@@ -1873,8 +1951,9 @@
         var b = plan.names.lastIndexOf(sg.to);
         var sub = (a >= 0 && b >= a) ? plan.names.slice(a, b + 1) : [sg.from, sg.to];
         var o = { from: sg.from, to: sg.to, count: sg.count,
-                  guess: sg.guess, guessHit: sg.guessHit, guessTotal: sg.guessTotal };
-        if (!o.guess) {
+                  guess: sg.guess, guessHit: sg.guessHit, guessTotal: sg.guessTotal,
+                  transfer: !!sg.transfer, transferKm: sg.transferKm || null };
+        if (!o.guess && !o.transfer) {
           var ln = guessGapLine(sub, data);
           if (ln) { o.lineName = ln.line; o.lineHit = ln.hit; }
         }
@@ -1921,6 +2000,7 @@
       cutoverLines: cutoverLines,
       hubLink: hubLink,
       hubLinkLines: hubLines,
+      sched: (data.sched && data.sched[code]) || null,
       notes: allNotes,
       builtAt: data.builtAt,
       hhmm: hhmm
@@ -2069,7 +2149,7 @@
       if (!cor.trains.hasOwnProperty(code)) continue;
       var raw = cor.trains[code];
       for (i = 0; i < raw.length; i++) {
-        if (raw[i][0] === at) { cand.push(code); break; }
+        if (raw[i][0] === at && !raw[i][3]) { cand.push(code); break; }
       }
     }
 

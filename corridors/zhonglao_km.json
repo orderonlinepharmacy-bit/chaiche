@@ -1,0 +1,86 @@
+{
+ "name": "中老铁路昆磨段",
+ "chain": [
+  [
+   "中老昆万线昆磨段",
+   0
+  ]
+ ],
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（中老昆万线昆磨段），全线 577 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "昆明南": [
+   "昆明南联络线",
+   "南昆客专线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "昆明南",
+   "code": "KOM",
+   "km": 0.0
+  },
+  {
+   "name": "玉溪",
+   "code": "AXM",
+   "km": 79.0
+  },
+  {
+   "name": "峨山",
+   "code": "EVM",
+   "km": 101.0
+  },
+  {
+   "name": "化念",
+   "code": "HDM",
+   "km": 124.0
+  },
+  {
+   "name": "元江",
+   "code": "AJM",
+   "km": 172.0
+  },
+  {
+   "name": "墨江",
+   "code": "MJM",
+   "km": 220.0
+  },
+  {
+   "name": "宁洱",
+   "code": "NEM",
+   "km": 312.0
+  },
+  {
+   "name": "普洱",
+   "code": "PEM",
+   "km": 346.0
+  },
+  {
+   "name": "野象谷",
+   "code": "AGM",
+   "km": 422.0
+  },
+  {
+   "name": "西双版纳",
+   "code": "ENM",
+   "km": 440.0
+  },
+  {
+   "name": "橄榄坝",
+   "code": "GVM",
+   "km": 464.0
+  },
+  {
+   "name": "勐腊",
+   "code": "MWM",
+   "km": 552.0
+  },
+  {
+   "name": "磨憨",
+   "code": "MHM",
+   "km": 577.0
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "name": "江门线",
+ "chain": [
+  [
+   "江门线",
+   0
+  ]
+ ],
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（江门线），全线 30 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "江门": [
+   "深湛线江湛段"
+  ]
+ },
+ "stations": [
+  {
+   "name": "小榄",
+   "code": "EAQ",
+   "km": 0.0
+  },
+  {
+   "name": "古镇",
+   "code": "GNQ",
+   "km": 9.0
+  },
+  {
+   "name": "江海",
+   "code": "JNQ",
+   "km": 13.0
+  },
+  {
+   "name": "江门东",
+   "code": "JWQ",
+   "km": 20.0
+  },
+  {
+   "name": "礼乐",
+   "code": "UEQ",
+   "km": 23.0
+  },
+  {
+   "name": "新会",
+   "code": "EFQ",
+   "km": 27.0
+  },
+  {
+   "name": "江门",
+   "code": "JOQ",
+   "km": 30.0
+  }
+ ]
+}

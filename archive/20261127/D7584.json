@@ -1,0 +1,143 @@
+{
+ "date": "2026-11-27",
+ "train": "D7584",
+ "corridor": "guangjiu",
+ "target_stops": [
+  {
+   "station_name": "福田",
+   "arrive_time": "19:21",
+   "start_time": "19:21"
+  },
+  {
+   "station_name": "深圳北",
+   "arrive_time": "19:31",
+   "start_time": "19:41"
+  },
+  {
+   "station_name": "东莞南",
+   "arrive_time": "19:59",
+   "start_time": "20:01"
+  },
+  {
+   "station_name": "东莞",
+   "arrive_time": "20:21",
+   "start_time": "20:23"
+  },
+  {
+   "station_name": "广州新塘",
+   "arrive_time": "20:38",
+   "start_time": "20:46"
+  },
+  {
+   "station_name": "广州东",
+   "arrive_time": "21:02",
+   "start_time": "21:02"
+  }
+ ],
+ "pool_size": 402,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 6,
+   "station": "广州新塘",
+   "code": "G3087",
+   "route": "上海南→佛山",
+   "arr": 1238,
+   "dep": 1246,
+   "dwell": 8,
+   "pass": 1239,
+   "other_arr": 1239,
+   "other_dep": 1241,
+   "other_dwell": 2,
+   "margin": 1,
+   "margin_before": 1,
+   "margin_after": 5,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "dual_stop",
+    "wait_evidence"
+   ],
+   "reason": "双停越行：通过方也停 2 分",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 6,
+   "station": "广州新塘",
+   "code": "C8028",
+   "route": "深圳→广州白云",
+   "arr": 1238,
+   "dep": 1246,
+   "dwell": 8,
+   "pass": 1245.8851312585093,
+   "other_arr": 1245.8851312585093,
+   "other_dep": 1245.8851312585093,
+   "other_dwell": 0.0,
+   "margin": 0.11486874149068171,
+   "margin_before": 7.885131258509318,
+   "margin_after": 0.11486874149068171,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_inside"
+   ],
+   "reason": "通过式越行，余量不足 1 分但在估算误差内",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  }
+ ],
+ "taken_weak": [],
+ "coverage": {
+  "total": 6,
+  "covered": 3,
+  "ratio": 0.5,
+  "gaps": [
+   {
+    "from": "福田",
+    "to": "东莞南",
+    "count": 3,
+    "guess": "广深港高速线",
+    "guess_hit": 2,
+    "guess_n": 3
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "guangshengang_hs",
+   "from": "福田",
+   "to": "深圳北",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jinggang_gs",
+   "from": "深圳北",
+   "to": "东莞南",
+   "count": 2
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "东莞南",
+   "to": "东莞",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "guangjiu",
+   "from": "东莞",
+   "to": "广州东",
+   "count": 3
+  }
+ ],
+ "profile_resid": 0.7830877654460657
+}

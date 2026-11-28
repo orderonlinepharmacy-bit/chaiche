@@ -81,7 +81,7 @@ def reverse_cor(cor):
 
 
 def pack_trains(cor, stops_by_train):
-    """车次经停 → [[站索引, 到(分|null), 发(分|null)], ...]
+    """车次经停 → [[站索引, 到(分|null), 发(分|null)], ...]（虚拟衔接点带第 4 项 1）
 
     走廊内的站用 0..n-1；走廊外的站（如普速车停的「昆山」）另建 ext 表，
     索引接在走廊站之后。这些站不参与判定，但径路否决要看，所以不能丢。
@@ -109,10 +109,96 @@ def pack_trains(cor, stops_by_train):
             d = C.m(s.get('start_time'))
             if a is None and d is None:
                 continue
-            rows.append([sidx(nm), a, d])
+            if s.get('virtual'):
+                rows.append([sidx(nm), a, d, 1])
+            else:
+                rows.append([sidx(nm), a, d])
         if rows:
             trains[code] = rows
     return trains, ext
+
+
+def compute_hub_transfers(day, cors, payloads, max_km=25.0):
+    """识别同一城市枢纽内、两站直线距离 ≤ max_km 且未被任何单条走廊覆盖的相邻经停对
+    （如 西安北↔西安东、重庆北↔重庆西、厦门↔厦门北、上海↔上海虹桥、汉口↔武昌）。
+
+    判断「同城枢纽」要求剥离方位/客站后缀后城市基名一致（或同属已知异名同城枢纽组），
+    避免把未收录支线上相邻两个县镇（如 一面坡↔尚志）误标成同城枢纽衔接。
+    """
+    import csv
+    import io
+    import math
+    import re
+    import zipfile
+
+    zpath = C.gtfs_pool_path()
+    if not os.path.exists(zpath):
+        return {}
+    stop_ll = {}
+    try:
+        with zipfile.ZipFile(zpath) as zf:
+            with zf.open('stops.txt') as fp:
+                for r in csv.DictReader(io.TextIOWrapper(fp, encoding='utf-8-sig', newline='')):
+                    nm = (r.get('stop_name') or '').strip()
+                    if nm and nm not in stop_ll:
+                        try:
+                            stop_ll[nm] = (float(r['stop_lat']), float(r['stop_lon']))
+                        except (ValueError, KeyError):
+                            pass
+    except Exception:
+        return {}
+
+    _sfx = re.compile(r'(虹桥|白云|朝阳|丰台|松江|大兴|新塘|航空港|北城|天府|高新|新区|东|西|南|北)$')
+    _hub_groups = [
+        {'武汉', '武昌', '汉口', '武汉东'},
+        {'北京', '北京西', '北京南', '北京北', '北京朝阳', '北京丰台', '清河'},
+        {'广州', '广州南', '广州东', '广州北', '广州白云', '新塘', '广州新塘'},
+    ]
+
+    def _same_city(a, b):
+        for g in _hub_groups:
+            if a in g and b in g:
+                return True
+        ba = _sfx.sub('', a) if len(a) >= 3 else a
+        bb = _sfx.sub('', b) if len(b) >= 3 else b
+        return bool(ba and len(ba) >= 2 and ba == bb)
+
+    cor_sets = [{s['name'] for s in c.get('stations') or []} for c in cors.values()]
+
+    def _dist_km(a, b):
+        la1, lo1 = a
+        la2, lo2 = b
+        r = 6371.0
+        p1, p2 = math.radians(la1), math.radians(la2)
+        dp = math.radians(la2 - la1)
+        dl = math.radians(lo2 - lo1)
+        h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+        return 2 * r * math.asin(min(1.0, math.sqrt(h)))
+
+    seen_pairs = set()
+    for p in payloads.values():
+        for sl in (p.get('stops') or {}).values():
+            for i in range(len(sl) - 1):
+                a = sl[i].get('station_name')
+                b = sl[i + 1].get('station_name')
+                if not a or not b or a == b:
+                    continue
+                pk = (a, b) if a < b else (b, a)
+                seen_pairs.add(pk)
+
+    out = {}
+    for a, b in sorted(seen_pairs):
+        if not _same_city(a, b):
+            continue
+        if any(a in s and b in s for s in cor_sets):
+            continue
+        lla, llb = stop_ll.get(a), stop_ll.get(b)
+        if not lla or not llb:
+            continue
+        dk = _dist_km(lla, llb)
+        if 0 < dk <= max_km:
+            out[a + '|' + b] = max(1, int(round(dk)))
+    return out
 
 
 def pack_prof(prof):
@@ -152,8 +238,9 @@ def miss_index(day, codes, verbose=True):
     if not os.path.exists(path):
         return None
 
-    # 同一份 GTFS 包 + 同一天，结果不变，缓存下来（全量扫 stop_times 要几十秒）
-    cache_p = os.path.join(C.DIR_DATA, 'miss_%s.json' % day)
+    # 同一份 GTFS 包 + 同一天 + 同一收录集合，结果不变；活跃并集后已收录车次
+    # 会多于单日，故缓存键带上收录规模（避免命中旧的单日缓存）。
+    cache_p = os.path.join(C.DIR_DATA, 'miss_%s_%d.json' % (day, len(codes)))
     try:
         if (os.path.exists(cache_p)
                 and os.path.getmtime(cache_p) > os.path.getmtime(path)):
@@ -248,7 +335,10 @@ def miss_index(day, codes, verbose=True):
         return [d[4:6] + '-' + d[6:] for d in later if d in ds][:3]
 
     off, has = {}, []
+    known_set = set(codes)
     for code, rec in best.items():
+        if code in known_set:
+            continue          # 活跃图定并集已收录（含窗口内/副包补入车次），不列为不开行
         k = max(rec['cors'], key=lambda x: rec['cors'][x])
         cor = cors[k]
         if not C.kind_ok(cor, code):
@@ -259,7 +349,7 @@ def miss_index(day, codes, verbose=True):
         off[code] = [upcoming(ds), rec['a'], rec['b'], cor.get('name'), k]
 
     all_codes = {v[1] for v in meta.values() if v[1]}
-    for c in sorted(all_codes - set(codes)):
+    for c in sorted(all_codes - known_set):
         has.append(c)
 
     # 压缩：off 里的车次号也要进 has（前端先查 off 再查 has，顺序固定）
@@ -330,10 +420,14 @@ def main():
     if os.path.exists(geo_path):
         try:
             g = json.load(open(geo_path, encoding='utf-8'))
+            g_day = g.get('dataDate')
+            if g_day and g_day != day:
+                print('[警告] geo_stats.json 过期：dataDate=%s 而池日期=%s —— 先跑 python tools/geo_stats.py --date %s'
+                      % (g_day, day, day))
             out['geo'] = {
                 'trains': g.get('trains'), 'noShape': g.get('noShape'),
                 'pct': g.get('pct'), 'note': g.get('note'),
-                'dataDate': g.get('dataDate'),
+                'dataDate': g_day,
             }
             out['noShape'] = {c: 1 for c in (g.get('noShapeCodes') or [])}
             print('几何核验覆盖 %d/%d（缺 %s%%）'
@@ -342,6 +436,12 @@ def main():
             print('  geo_stats.json 读取失败：%s' % e)
     else:
         print('  data/geo_stats.json 不存在，页面不标几何核验覆盖（python tools/geo_stats.py 生成）')
+
+    # 新旧车次改号对照表（2026 第一批改号，供前端搜旧号自动跳转/提示新号）
+    alias_map = C.load_renumber_map()
+    if alias_map:
+        out['alias'] = alias_map
+        print('新旧车次对照表 %d 条' % len(alias_map))
 
     lines = read_lines_version()
     if lines:
@@ -360,6 +460,10 @@ def main():
     # （36 趟），比补充走廊（51 趟）还少。这里改成按「该站经停趟数」一次算准，
     # 前端只查表，不再运行时猜。
     sta_stops = {}
+    all_sched = {}
+    all_cors = {}
+    all_payloads = {}
+    active_window = None
 
     for fn in sorted(os.listdir(C.DIR_COR)):
         if not fn.endswith('.json'):
@@ -373,6 +477,15 @@ def main():
         if not payload:
             print('  跳过 %s：没有 %s 的快照' % (key, day))
             continue
+
+        all_cors[key] = cor
+        all_payloads[key] = payload
+        if active_window is None and payload.get('window'):
+            active_window = payload.get('window')
+        for _sc_code, _sc_v in (payload.get('sched') or {}).items():
+            if _sc_code not in all_sched:
+                _t = 'e' if _sc_v.get('tag') == 'extra' else 'w'
+                all_sched[_sc_code] = [_t, _sc_v.get('days') or 0, _sc_v.get('next')]
 
         stops = payload['stops']
         print('  %s %s：%d 趟车' % (key, cor['name'], len(stops)))
@@ -431,10 +544,12 @@ def main():
         _p90 = C.corridor_p90(cor, stops)
 
         trains, ext = pack_trains(cor, stops)
-        # 该站经停趟数（有的站经停 = 池里有一行，含通过不停），用于定默认线路。
+        # 该站经停趟数（跳过虚拟衔接点），用于定默认线路。
         _sts = cor['stations']
         for _rows in trains.values():
             for _r in _rows:
+                if len(_r) > 3 and _r[3]:
+                    continue
                 if _r[0] < len(_sts):
                     _nm = _sts[_r[0]]['name']
                     _sk = (_nm, key)
@@ -499,6 +614,17 @@ def main():
     # 车站视角的默认线路：多走廊枢纽 131 个，其中极少数只有补充走廊可选（有则如实记）
     print('车站默认线路 %d 个（其中 %d 个只能落在补充走廊）'
           % (len(station_default), n_sup_default))
+
+    if active_window:
+        out['window'] = active_window
+    if all_sched:
+        out['sched'] = all_sched
+        print('非基准日活跃/并集车次标注 %d 趟' % len(all_sched))
+
+    hub_xfers = compute_hub_transfers(day, all_cors, all_payloads)
+    if hub_xfers:
+        out['hubTransfers'] = hub_xfers
+        print('同城枢纽联络站对 %d 组（≤22 km）' % len(hub_xfers))
 
     os.makedirs(OUT_DIR, exist_ok=True)
 

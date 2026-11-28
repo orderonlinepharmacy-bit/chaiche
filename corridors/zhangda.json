@@ -1,0 +1,47 @@
+{
+ "name": "张大客专",
+ "chain": [
+  [
+   "张大客专线",
+   0
+  ]
+ ],
+ "vmax": 200.0,
+ "vmax_seg": 400.0,
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（张大客专线），全线 158 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "怀仁东": [
+   "韩原线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "怀安",
+   "code": "QAP",
+   "km": 0.0
+  },
+  {
+   "name": "天镇",
+   "code": "TZV",
+   "km": 40.0
+  },
+  {
+   "name": "阳高南",
+   "code": "AGV",
+   "km": 68.0
+  },
+  {
+   "name": "大同南",
+   "code": "DMV",
+   "km": 121.0
+  },
+  {
+   "name": "怀仁东",
+   "code": "HFV",
+   "km": 158.0
+  }
+ ]
+}

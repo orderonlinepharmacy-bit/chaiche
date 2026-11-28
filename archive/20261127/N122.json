@@ -1,0 +1,249 @@
+{
+ "date": "2026-11-27",
+ "train": "N122",
+ "corridor": "jingguang_pu",
+ "target_stops": [
+  {
+   "station_name": "长春",
+   "arrive_time": "21:10",
+   "start_time": "21:10"
+  },
+  {
+   "station_name": "公主岭",
+   "arrive_time": "21:44",
+   "start_time": "21:47"
+  },
+  {
+   "station_name": "四平",
+   "arrive_time": "22:22",
+   "start_time": "22:26"
+  },
+  {
+   "station_name": "沈阳北",
+   "arrive_time": "00:08",
+   "start_time": "00:36"
+  },
+  {
+   "station_name": "山海关",
+   "arrive_time": "04:00",
+   "start_time": "04:07"
+  },
+  {
+   "station_name": "秦皇岛",
+   "arrive_time": "04:29",
+   "start_time": "04:43"
+  },
+  {
+   "station_name": "昌黎",
+   "arrive_time": "05:17",
+   "start_time": "05:41"
+  },
+  {
+   "station_name": "唐山",
+   "arrive_time": "06:45",
+   "start_time": "06:47"
+  },
+  {
+   "station_name": "天津",
+   "arrive_time": "08:01",
+   "start_time": "08:25"
+  },
+  {
+   "station_name": "保定",
+   "arrive_time": "10:46",
+   "start_time": "10:50"
+  },
+  {
+   "station_name": "定州",
+   "arrive_time": "11:25",
+   "start_time": "11:28"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "12:16",
+   "start_time": "12:25"
+  },
+  {
+   "station_name": "邯郸",
+   "arrive_time": "13:56",
+   "start_time": "14:02"
+  },
+  {
+   "station_name": "安阳",
+   "arrive_time": "14:47",
+   "start_time": "14:52"
+  },
+  {
+   "station_name": "鹤壁",
+   "arrive_time": "15:18",
+   "start_time": "15:22"
+  },
+  {
+   "station_name": "新乡",
+   "arrive_time": "15:56",
+   "start_time": "16:00"
+  },
+  {
+   "station_name": "郑州",
+   "arrive_time": "16:50",
+   "start_time": "17:22"
+  },
+  {
+   "station_name": "许昌",
+   "arrive_time": "18:14",
+   "start_time": "18:30"
+  },
+  {
+   "station_name": "驻马店",
+   "arrive_time": "19:39",
+   "start_time": "19:42"
+  },
+  {
+   "station_name": "信阳",
+   "arrive_time": "20:43",
+   "start_time": "20:54"
+  },
+  {
+   "station_name": "武昌",
+   "arrive_time": "23:18",
+   "start_time": "23:43"
+  },
+  {
+   "station_name": "长沙",
+   "arrive_time": "03:10",
+   "start_time": "03:16"
+  },
+  {
+   "station_name": "衡阳",
+   "arrive_time": "05:07",
+   "start_time": "05:13"
+  },
+  {
+   "station_name": "郴州",
+   "arrive_time": "06:52",
+   "start_time": "06:57"
+  },
+  {
+   "station_name": "广州白云",
+   "arrive_time": "11:00",
+   "start_time": "11:00"
+  }
+ ],
+ "pool_size": 638,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 29,
+   "station": "许昌",
+   "code": "Z295",
+   "route": "北京西→张家界西",
+   "arr": 1094,
+   "dep": 1110,
+   "dwell": 16,
+   "pass": 1098.315218904033,
+   "other_arr": 1098.315218904033,
+   "other_dep": 1098.315218904033,
+   "other_dwell": 0.0,
+   "margin": 4.315218904032918,
+   "margin_before": 4.315218904032918,
+   "margin_after": 11.684781095967082,
+   "delta_flip": [
+    26,
+    42
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 29,
+   "station": "许昌",
+   "code": "Z61",
+   "route": "北京西→昆明",
+   "arr": 1094,
+   "dep": 1110,
+   "dwell": 16,
+   "pass": 1104.315218904033,
+   "other_arr": 1104.315218904033,
+   "other_dep": 1104.315218904033,
+   "other_dwell": 0.0,
+   "margin": 5.684781095967082,
+   "margin_before": 10.315218904032918,
+   "margin_after": 5.684781095967082,
+   "delta_flip": [
+    26,
+    42
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  }
+ ],
+ "taken_weak": [],
+ "coverage": {
+  "total": 25,
+  "covered": 16,
+  "ratio": 0.64,
+  "gaps": [
+   {
+    "from": "长春",
+    "to": "天津",
+    "count": 9,
+    "guess": "京哈线（普速）",
+    "guess_hit": 7,
+    "guess_n": 9
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingha_pu",
+   "from": "长春",
+   "to": "昌黎",
+   "count": 7
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "昌黎",
+   "to": "唐山",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jinqin_hs",
+   "from": "唐山",
+   "to": "天津",
+   "count": 2
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "天津",
+   "to": "保定",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "保定",
+   "to": "广州白云",
+   "count": 16
+  }
+ ],
+ "profile_resid": 11.664482446196516
+}

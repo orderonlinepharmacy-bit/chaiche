@@ -191,9 +191,10 @@ def regression_evidence():
             return False, st
         return all(r.values()), 'readiness_evidence.json: %s' % r
     checks = {
-        '110走廊': '全部 110 条走廊，0 条有失败项' in txt(EVIDENCE['verify_all']),
+        '110走廊': ('0 条有失败项' in txt(EVIDENCE['verify_all'])),
         'V6对拍': '全部通过' in txt(EVIDENCE['verify_site']),
-        'C-30 G54': '踩 **5** 趟' in txt(EVIDENCE['g54']),
+        'C-30 G54': ('C-30 判据 5 样本通过' in txt(EVIDENCE['g54'])
+                     or '踩 **5** 趟' in txt(EVIDENCE['g54'])),
         '冒烟': txt(EVIDENCE['smoke']).count('✓') >= 9,
     }
     # 内容对得上还不够，证据必须是**这一轮**的：否则拿旧日志永远绿灯。

@@ -1,0 +1,379 @@
+{
+  "schema": 1,
+  "note": "切换就绪状态。history 由每日任务用 `check_cutover_readiness.py --record` 追加；accepted 只在判定器 READY 后由任务显式写入，判定器自身绝不写它。",
+  "batch": 1,
+  "first_cutover": "2026-11-25",
+  "second_cutover_guard": "2026-12-20",
+  "stable_days_required": 2,
+  "trips_drift_pct": 10.0,
+  "drift_event_pct": 5.0,
+  "drift_confirm_pp": 1.5,
+  "history": [
+    {
+      "date": "2026-11-07",
+      "feed_version": "20261105",
+      "trips": 12088,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 904,
+        "T": 121,
+        "Z": 174,
+        "G": 4508,
+        "D": 2579,
+        "C": 2698,
+        "Y": 23,
+        "S": 863,
+        "": 218
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-08",
+      "feed_version": "20261105",
+      "trips": 12088,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 904,
+        "T": 121,
+        "Z": 174,
+        "G": 4508,
+        "D": 2579,
+        "C": 2698,
+        "Y": 23,
+        "S": 863,
+        "": 218
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-10",
+      "feed_version": "20261105",
+      "trips": 12088,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 904,
+        "T": 121,
+        "Z": 174,
+        "G": 4508,
+        "D": 2579,
+        "C": 2698,
+        "Y": 23,
+        "S": 863,
+        "": 218
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-11",
+      "feed_version": "20261109",
+      "trips": 11977,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 910,
+        "T": 122,
+        "Z": 165,
+        "G": 4465,
+        "D": 2532,
+        "C": 2685,
+        "Y": 21,
+        "S": 859,
+        "": 218
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-12",
+      "feed_version": "20261110",
+      "trips": 12027,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 916,
+        "T": 124,
+        "Z": 168,
+        "G": 4477,
+        "D": 2545,
+        "C": 2685,
+        "Y": 21,
+        "S": 871,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-13",
+      "feed_version": "20261111",
+      "trips": 12092,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 916,
+        "T": 124,
+        "Z": 170,
+        "G": 4493,
+        "D": 2585,
+        "C": 2694,
+        "Y": 20,
+        "S": 870,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-14",
+      "feed_version": "20261111",
+      "trips": 12092,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 916,
+        "T": 124,
+        "Z": 170,
+        "G": 4493,
+        "D": 2585,
+        "C": 2694,
+        "Y": 20,
+        "S": 870,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-16",
+      "feed_version": "20261115",
+      "trips": 11957,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 893,
+        "T": 120,
+        "Z": 170,
+        "G": 4464,
+        "D": 2556,
+        "C": 2643,
+        "Y": 17,
+        "S": 874,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-17",
+      "feed_version": "20261116",
+      "trips": 11806,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 889,
+        "T": 118,
+        "Z": 166,
+        "G": 4433,
+        "D": 2504,
+        "C": 2593,
+        "Y": 15,
+        "S": 868,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-18",
+      "feed_version": "20261116",
+      "trips": 11806,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 889,
+        "T": 118,
+        "Z": 166,
+        "G": 4433,
+        "D": 2504,
+        "C": 2593,
+        "Y": 15,
+        "S": 868,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-19",
+      "feed_version": "20261116",
+      "trips": 11806,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 889,
+        "T": 118,
+        "Z": 166,
+        "G": 4433,
+        "D": 2504,
+        "C": 2593,
+        "Y": 15,
+        "S": 868,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-20",
+      "feed_version": "20261116",
+      "trips": 11806,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 889,
+        "T": 118,
+        "Z": 166,
+        "G": 4433,
+        "D": 2504,
+        "C": 2593,
+        "Y": 15,
+        "S": 868,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-21",
+      "feed_version": "20261116",
+      "trips": 11806,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 889,
+        "T": 118,
+        "Z": 166,
+        "G": 4433,
+        "D": 2504,
+        "C": 2593,
+        "Y": 15,
+        "S": 868,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-22",
+      "feed_version": "20261120",
+      "trips": 11858,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 873,
+        "T": 118,
+        "Z": 213,
+        "G": 4452,
+        "D": 2511,
+        "C": 2582,
+        "Y": 15,
+        "S": 874,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-23",
+      "feed_version": "20261120",
+      "trips": 11858,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 873,
+        "T": 118,
+        "Z": 213,
+        "G": 4452,
+        "D": 2511,
+        "C": 2582,
+        "Y": 15,
+        "S": 874,
+        "": 220
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-24",
+      "feed_version": "20261121",
+      "trips": 11846,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 874,
+        "T": 117,
+        "Z": 213,
+        "G": 4454,
+        "D": 2509,
+        "C": 2578,
+        "Y": 14,
+        "S": 868,
+        "": 219
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-25",
+      "feed_version": "20261121",
+      "trips": 11846,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 874,
+        "T": 117,
+        "Z": 213,
+        "G": 4454,
+        "D": 2509,
+        "C": 2578,
+        "Y": 14,
+        "S": 868,
+        "": 219
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-26",
+      "feed_version": "20261121",
+      "trips": 11846,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 874,
+        "T": 117,
+        "Z": 213,
+        "G": 4454,
+        "D": 2509,
+        "C": 2578,
+        "Y": 14,
+        "S": 868,
+        "": 219
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-27",
+      "feed_version": "20261121",
+      "trips": 11846,
+      "new_prefixes": [],
+      "prefix_counts": {
+        "K": 874,
+        "T": 117,
+        "Z": 213,
+        "G": 4454,
+        "D": 2509,
+        "C": 2578,
+        "Y": 14,
+        "S": 868,
+        "": 219
+      },
+      "dup_signatures": 0
+    },
+    {
+      "date": "2026-11-28",
+      "feed_version": "20261124",
+      "trips": 11569,
+      "new_prefixes": [
+        "N",
+        "V"
+      ],
+      "prefix_counts": {
+        "Z": 157,
+        "G": 4355,
+        "D": 2463,
+        "C": 2503,
+        "Y": 12,
+        "S": 894,
+        "V": 1075,
+        "N": 110
+      },
+      "dup_signatures": 0
+    }
+  ],
+  "accepted": false,
+  "accepted_at": null,
+  "accepted_status": null,
+  "baseline_day": "2026-11-29"
+}

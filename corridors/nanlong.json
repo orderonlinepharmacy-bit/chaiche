@@ -1,0 +1,72 @@
+{
+ "name": "南龙线",
+ "chain": [
+  [
+   "南龙线",
+   0
+  ]
+ ],
+ "vmax": 170.0,
+ "vmax_seg": 400.0,
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（南龙线），全线 247 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "三明北": [
+   "鹰厦线"
+  ],
+  "龙岩": [
+   "赣瑞龙线",
+   "龙漳线",
+   "漳龙线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "延平",
+   "code": "YPS",
+   "km": 0.0
+  },
+  {
+   "name": "延平西",
+   "code": "YWS",
+   "km": 17.0
+  },
+  {
+   "name": "三明北",
+   "code": "SHS",
+   "km": 56.0
+  },
+  {
+   "name": "三明",
+   "code": "SVS",
+   "km": 85.0
+  },
+  {
+   "name": "永安南",
+   "code": "YQS",
+   "km": 124.0
+  },
+  {
+   "name": "双洋",
+   "code": "SQS",
+   "km": 160.0
+  },
+  {
+   "name": "漳平西",
+   "code": "ZXG",
+   "km": 195.0
+  },
+  {
+   "name": "雁石南",
+   "code": "YMS",
+   "km": 218.0
+  },
+  {
+   "name": "龙岩",
+   "code": "LYS",
+   "km": 247.0
+  }
+ ]
+}

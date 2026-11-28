@@ -1,0 +1,310 @@
+{
+ "date": "2026-11-27",
+ "train": "V548",
+ "corridor": "baoxi_hs",
+ "target_stops": [
+  {
+   "station_name": "佳木斯",
+   "arrive_time": "11:38",
+   "start_time": "11:38"
+  },
+  {
+   "station_name": "汤原",
+   "arrive_time": "12:17",
+   "start_time": "12:20"
+  },
+  {
+   "station_name": "南岔",
+   "arrive_time": "13:39",
+   "start_time": "13:45"
+  },
+  {
+   "station_name": "朗乡",
+   "arrive_time": "14:24",
+   "start_time": "14:26"
+  },
+  {
+   "station_name": "庆安",
+   "arrive_time": "16:13",
+   "start_time": "16:18"
+  },
+  {
+   "station_name": "绥化",
+   "arrive_time": "17:07",
+   "start_time": "17:12"
+  },
+  {
+   "station_name": "哈尔滨东",
+   "arrive_time": "18:42",
+   "start_time": "19:22"
+  },
+  {
+   "station_name": "哈尔滨",
+   "arrive_time": "19:38",
+   "start_time": "20:02"
+  },
+  {
+   "station_name": "德惠",
+   "arrive_time": "21:47",
+   "start_time": "21:50"
+  },
+  {
+   "station_name": "长春",
+   "arrive_time": "22:47",
+   "start_time": "22:57"
+  },
+  {
+   "station_name": "沈阳北",
+   "arrive_time": "03:18",
+   "start_time": "03:32"
+  },
+  {
+   "station_name": "绥中北",
+   "arrive_time": "06:50",
+   "start_time": "06:53"
+  },
+  {
+   "station_name": "山海关",
+   "arrive_time": "07:42",
+   "start_time": "07:50"
+  },
+  {
+   "station_name": "秦皇岛",
+   "arrive_time": "08:10",
+   "start_time": "08:21"
+  },
+  {
+   "station_name": "昌黎",
+   "arrive_time": "08:57",
+   "start_time": "09:02"
+  },
+  {
+   "station_name": "滦县",
+   "arrive_time": "09:29",
+   "start_time": "09:47"
+  },
+  {
+   "station_name": "唐山北",
+   "arrive_time": "10:24",
+   "start_time": "10:38"
+  },
+  {
+   "station_name": "北京",
+   "arrive_time": "12:41",
+   "start_time": "12:50"
+  },
+  {
+   "station_name": "北京西",
+   "arrive_time": "13:05",
+   "start_time": "13:40"
+  },
+  {
+   "station_name": "涿州",
+   "arrive_time": "14:24",
+   "start_time": "14:26"
+  },
+  {
+   "station_name": "高碑店",
+   "arrive_time": "14:40",
+   "start_time": "14:42"
+  },
+  {
+   "station_name": "保定",
+   "arrive_time": "15:20",
+   "start_time": "15:41"
+  },
+  {
+   "station_name": "定州",
+   "arrive_time": "16:18",
+   "start_time": "17:16"
+  },
+  {
+   "station_name": "石家庄北",
+   "arrive_time": "18:15",
+   "start_time": "18:22"
+  },
+  {
+   "station_name": "太原",
+   "arrive_time": "20:19",
+   "start_time": "20:56"
+  },
+  {
+   "station_name": "交城",
+   "arrive_time": "21:40",
+   "start_time": "21:53"
+  },
+  {
+   "station_name": "吕梁",
+   "arrive_time": "23:02",
+   "start_time": "23:05"
+  },
+  {
+   "station_name": "吴堡",
+   "arrive_time": "23:41",
+   "start_time": "23:43"
+  },
+  {
+   "station_name": "延安",
+   "arrive_time": "02:19",
+   "start_time": "02:28"
+  },
+  {
+   "station_name": "西安",
+   "arrive_time": "06:12",
+   "start_time": "06:35"
+  },
+  {
+   "station_name": "西安东",
+   "arrive_time": "07:02",
+   "start_time": "07:08"
+  },
+  {
+   "station_name": "旬阳北",
+   "arrive_time": "09:30",
+   "start_time": "09:33"
+  },
+  {
+   "station_name": "安康",
+   "arrive_time": "10:13",
+   "start_time": "10:23"
+  },
+  {
+   "station_name": "汉阴",
+   "arrive_time": "11:02",
+   "start_time": "11:05"
+  },
+  {
+   "station_name": "石泉县",
+   "arrive_time": "11:31",
+   "start_time": "11:34"
+  },
+  {
+   "station_name": "汉中",
+   "arrive_time": "12:53",
+   "start_time": "13:01"
+  },
+  {
+   "station_name": "勉县",
+   "arrive_time": "13:30",
+   "start_time": "13:33"
+  },
+  {
+   "station_name": "阳平关",
+   "arrive_time": "14:23",
+   "start_time": "14:26"
+  },
+  {
+   "station_name": "广元",
+   "arrive_time": "16:00",
+   "start_time": "16:06"
+  },
+  {
+   "station_name": "绵阳",
+   "arrive_time": "19:32",
+   "start_time": "19:38"
+  },
+  {
+   "station_name": "德阳",
+   "arrive_time": "20:20",
+   "start_time": "20:25"
+  },
+  {
+   "station_name": "成都西",
+   "arrive_time": "21:35",
+   "start_time": "21:51"
+  },
+  {
+   "station_name": "成都龙泉驿",
+   "arrive_time": "22:57",
+   "start_time": "22:57"
+  }
+ ],
+ "pool_size": 65,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 43,
+  "covered": 2,
+  "ratio": 0.046511627906976744,
+  "gaps": [
+   {
+    "from": "佳木斯",
+    "to": "吴堡",
+    "count": 28,
+    "guess": null,
+    "guess_hit": 11,
+    "guess_n": 28
+   },
+   {
+    "from": "西安",
+    "to": "西安",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   },
+   {
+    "from": "旬阳北",
+    "to": "成都龙泉驿",
+    "count": 12,
+    "guess": null,
+    "guess_hit": 4,
+    "guess_n": 12
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "佳木斯",
+   "to": "哈尔滨",
+   "count": 8
+  },
+  {
+   "type": "cor",
+   "key": "jingha_pu",
+   "from": "哈尔滨",
+   "to": "北京",
+   "count": 11
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "北京",
+   "to": "涿州",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "涿州",
+   "to": "定州",
+   "count": 4
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "定州",
+   "to": "广元",
+   "count": 17
+  },
+  {
+   "type": "cor",
+   "key": "xicheng",
+   "from": "广元",
+   "to": "德阳",
+   "count": 3
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "德阳",
+   "to": "成都龙泉驿",
+   "count": 3
+  }
+ ],
+ "profile_resid": 2.0744430983336883
+}

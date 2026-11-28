@@ -1,0 +1,111 @@
+{
+ "name": "新石线",
+ "chain": [
+  [
+   "新石线",
+   0
+  ]
+ ],
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（新石线），全线 630 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "新乡": [
+   "太新线"
+  ],
+  "临沂": [
+   "临沂南线"
+  ],
+  "日照西": [
+   "日兰高速线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "新乡",
+   "code": "XXF",
+   "km": 0.0
+  },
+  {
+   "name": "长垣",
+   "code": "CYF",
+   "km": 91.0
+  },
+  {
+   "name": "东明县",
+   "code": "DNF",
+   "km": 135.0
+  },
+  {
+   "name": "菏泽",
+   "code": "HIK",
+   "km": 175.0
+  },
+  {
+   "name": "巨野",
+   "code": "JYK",
+   "km": 233.0
+  },
+  {
+   "name": "嘉祥",
+   "code": "JUK",
+   "km": 258.0
+  },
+  {
+   "name": "济宁",
+   "code": "JIK",
+   "km": 282.0
+  },
+  {
+   "name": "兖州",
+   "code": "YZK",
+   "km": 314.0
+  },
+  {
+   "name": "曲阜",
+   "code": "QFK",
+   "km": 345.0
+  },
+  {
+   "name": "泗水",
+   "code": "OSK",
+   "km": 368.0
+  },
+  {
+   "name": "平邑",
+   "code": "PIK",
+   "km": 409.0
+  },
+  {
+   "name": "费县",
+   "code": "FXK",
+   "km": 452.0
+  },
+  {
+   "name": "临沂",
+   "code": "LVK",
+   "km": 496.0
+  },
+  {
+   "name": "莒南",
+   "code": "JOK",
+   "km": 550.0
+  },
+  {
+   "name": "坪上",
+   "code": "PSK",
+   "km": 575.0
+  },
+  {
+   "name": "日照西",
+   "code": "KZK",
+   "km": 618.0
+  },
+  {
+   "name": "日照",
+   "code": "RZK",
+   "km": 630.0
+  }
+ ]
+}

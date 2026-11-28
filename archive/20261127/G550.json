@@ -1,0 +1,176 @@
+{
+ "date": "2026-11-27",
+ "train": "G550",
+ "corridor": "jinghu",
+ "target_stops": [
+  {
+   "station_name": "上海虹桥",
+   "arrive_time": "07:22",
+   "start_time": "07:22"
+  },
+  {
+   "station_name": "苏州北",
+   "arrive_time": "07:45",
+   "start_time": "07:47"
+  },
+  {
+   "station_name": "常州北",
+   "arrive_time": "08:09",
+   "start_time": "08:11"
+  },
+  {
+   "station_name": "镇江南",
+   "arrive_time": "08:29",
+   "start_time": "08:31"
+  },
+  {
+   "station_name": "南京南",
+   "arrive_time": "08:50",
+   "start_time": "08:52"
+  },
+  {
+   "station_name": "蚌埠南",
+   "arrive_time": "09:31",
+   "start_time": "09:40"
+  },
+  {
+   "station_name": "宿州东",
+   "arrive_time": "10:02",
+   "start_time": "10:06"
+  },
+  {
+   "station_name": "枣庄",
+   "arrive_time": "10:38",
+   "start_time": "10:40"
+  },
+  {
+   "station_name": "泰安",
+   "arrive_time": "11:18",
+   "start_time": "11:20"
+  },
+  {
+   "station_name": "济南西",
+   "arrive_time": "11:38",
+   "start_time": "11:40"
+  },
+  {
+   "station_name": "天津南",
+   "arrive_time": "12:44",
+   "start_time": "12:46"
+  },
+  {
+   "station_name": "北京南",
+   "arrive_time": "13:21",
+   "start_time": "13:21"
+  }
+ ],
+ "pool_size": 823,
+ "hits": [],
+ "weak": [
+  {
+   "idx": 12,
+   "station": "徐州东",
+   "code": "G1974",
+   "route": "上海虹桥→重庆西",
+   "arr": 618,
+   "dep": 621,
+   "dwell": 3,
+   "pass": 622.5869808481173,
+   "other_arr": 622.5869808481173,
+   "other_dep": 622.5869808481173,
+   "other_dwell": 0.0,
+   "margin": -1.586980848117264,
+   "margin_before": 4.586980848117264,
+   "margin_after": -1.586980848117264,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "tags": [
+    "wait_unknown",
+    "edge_outside",
+    "cross_line_long_stop"
+   ],
+   "reason": "通过时刻在窗口外 1.6 分，容差内候补",
+   "bucket": "weak",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
+ "taken": [
+  {
+   "idx": 10,
+   "station": "蚌埠南",
+   "code": "G38",
+   "route": "杭州东→北京南",
+   "arr": 571,
+   "dep": 580,
+   "dwell": 9,
+   "pass": 574.2869808481173,
+   "other_arr": 574.2869808481173,
+   "other_dep": 574.2869808481173,
+   "other_dwell": 0.0,
+   "margin": 3.2869808481173095,
+   "margin_before": 3.2869808481173095,
+   "margin_after": 5.7130191518826905,
+   "delta_flip": [
+    7,
+    17
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 10,
+   "station": "蚌埠南",
+   "code": "G8",
+   "route": "上海虹桥→北京南",
+   "arr": 571,
+   "dep": 580,
+   "dwell": 9,
+   "pass": 578.2869808481173,
+   "other_arr": 578.2869808481173,
+   "other_dep": 578.2869808481173,
+   "other_dwell": 0.0,
+   "margin": 1.7130191518826905,
+   "margin_before": 7.2869808481173095,
+   "margin_after": 1.7130191518826905,
+   "delta_flip": [
+    7,
+    17
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  }
+ ],
+ "taken_weak": [],
+ "coverage": {
+  "total": 12,
+  "covered": 12,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jinghu",
+   "from": "上海虹桥",
+   "to": "北京南",
+   "count": 12
+  }
+ ],
+ "profile_resid": 3.2751160320399215
+}

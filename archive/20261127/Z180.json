@@ -1,0 +1,215 @@
+{
+ "date": "2026-11-27",
+ "train": "Z180",
+ "corridor": "jingguang_hs",
+ "target_stops": [
+  {
+   "station_name": "乌鲁木齐",
+   "arrive_time": "21:14",
+   "start_time": "21:14"
+  },
+  {
+   "station_name": "吐鲁番北",
+   "arrive_time": "23:00",
+   "start_time": "23:02"
+  },
+  {
+   "station_name": "鄯善北",
+   "arrive_time": "23:49",
+   "start_time": "23:51"
+  },
+  {
+   "station_name": "哈密",
+   "arrive_time": "02:27",
+   "start_time": "02:34"
+  },
+  {
+   "station_name": "柳园南",
+   "arrive_time": "04:50",
+   "start_time": "04:52"
+  },
+  {
+   "station_name": "嘉峪关南",
+   "arrive_time": "07:15",
+   "start_time": "07:23"
+  },
+  {
+   "station_name": "酒泉南",
+   "arrive_time": "07:37",
+   "start_time": "07:40"
+  },
+  {
+   "station_name": "高台南",
+   "arrive_time": "08:34",
+   "start_time": "08:37"
+  },
+  {
+   "station_name": "张掖西",
+   "arrive_time": "09:12",
+   "start_time": "09:17"
+  },
+  {
+   "station_name": "西宁",
+   "arrive_time": "11:32",
+   "start_time": "11:42"
+  },
+  {
+   "station_name": "兰州西",
+   "arrive_time": "14:09",
+   "start_time": "14:18"
+  },
+  {
+   "station_name": "兰州",
+   "arrive_time": "14:30",
+   "start_time": "14:53"
+  },
+  {
+   "station_name": "定西",
+   "arrive_time": "16:06",
+   "start_time": "16:10"
+  },
+  {
+   "station_name": "陇西",
+   "arrive_time": "17:01",
+   "start_time": "17:06"
+  },
+  {
+   "station_name": "甘谷",
+   "arrive_time": "17:53",
+   "start_time": "17:56"
+  },
+  {
+   "station_name": "天水",
+   "arrive_time": "19:15",
+   "start_time": "19:23"
+  },
+  {
+   "station_name": "宝鸡",
+   "arrive_time": "21:52",
+   "start_time": "22:12"
+  },
+  {
+   "station_name": "杨陵",
+   "arrive_time": "22:57",
+   "start_time": "23:01"
+  },
+  {
+   "station_name": "咸阳",
+   "arrive_time": "23:31",
+   "start_time": "23:35"
+  },
+  {
+   "station_name": "西安",
+   "arrive_time": "23:55",
+   "start_time": "00:27"
+  },
+  {
+   "station_name": "洛阳",
+   "arrive_time": "04:58",
+   "start_time": "05:28"
+  },
+  {
+   "station_name": "新乡",
+   "arrive_time": "07:32",
+   "start_time": "07:37"
+  },
+  {
+   "station_name": "安阳",
+   "arrive_time": "08:33",
+   "start_time": "08:36"
+  },
+  {
+   "station_name": "邯郸",
+   "arrive_time": "09:09",
+   "start_time": "09:16"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "10:36",
+   "start_time": "10:43"
+  },
+  {
+   "station_name": "保定",
+   "arrive_time": "12:03",
+   "start_time": "12:09"
+  },
+  {
+   "station_name": "北京西",
+   "arrive_time": "13:33",
+   "start_time": "13:33"
+  }
+ ],
+ "pool_size": 909,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 27,
+  "covered": 2,
+  "ratio": 0.07407407407407407,
+  "gaps": [
+   {
+    "from": "乌鲁木齐",
+    "to": "邯郸",
+    "count": 24,
+    "guess": null,
+    "guess_hit": 11,
+    "guess_n": 24
+   },
+   {
+    "from": "保定",
+    "to": "保定",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "lanxin",
+   "from": "乌鲁木齐",
+   "to": "兰州西",
+   "count": 11
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "兰州西",
+   "to": "兰州",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "longhai_pu",
+   "from": "兰州",
+   "to": "洛阳",
+   "count": 10
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "洛阳",
+   "to": "新乡",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "新乡",
+   "to": "保定",
+   "count": 5
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "保定",
+   "to": "北京西",
+   "count": 2
+  }
+ ],
+ "profile_resid": 2.9265831540856055
+}

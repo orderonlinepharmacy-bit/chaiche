@@ -1,0 +1,195 @@
+{
+ "date": "2026-11-27",
+ "train": "G310",
+ "corridor": "hengliu",
+ "target_stops": [
+  {
+   "station_name": "南宁东",
+   "arrive_time": "10:42",
+   "start_time": "10:42"
+  },
+  {
+   "station_name": "柳州",
+   "arrive_time": "11:42",
+   "start_time": "11:45"
+  },
+  {
+   "station_name": "桂林",
+   "arrive_time": "12:42",
+   "start_time": "12:45"
+  },
+  {
+   "station_name": "衡阳东",
+   "arrive_time": "14:48",
+   "start_time": "14:48",
+   "virtual": true
+  },
+  {
+   "station_name": "长沙南",
+   "arrive_time": "15:23",
+   "start_time": "15:26"
+  },
+  {
+   "station_name": "武汉",
+   "arrive_time": "16:38",
+   "start_time": "16:41"
+  },
+  {
+   "station_name": "郑州东",
+   "arrive_time": "18:15",
+   "start_time": "18:22"
+  },
+  {
+   "station_name": "新乡东",
+   "arrive_time": "18:40",
+   "start_time": "18:43"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "19:46",
+   "start_time": "19:48"
+  },
+  {
+   "station_name": "北京西",
+   "arrive_time": "20:49",
+   "start_time": "20:49"
+  }
+ ],
+ "pool_size": 173,
+ "hits": [
+  {
+   "idx": 8,
+   "station": "永州",
+   "code": "G1504",
+   "route": "南宁东→南京南",
+   "arr": 835,
+   "dep": 842,
+   "dwell": 7,
+   "pass": 839.2368790927738,
+   "other_arr": 839.2368790927738,
+   "other_dep": 839.2368790927738,
+   "other_dwell": 0.0,
+   "margin": 2.7631209072261527,
+   "margin_before": 4.236879092773847,
+   "margin_after": 2.7631209072261527,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "virtual_anchor"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 4,
+   "station": "桂林北",
+   "code": "Z396",
+   "route": "南宁→长春",
+   "arr": 767,
+   "dep": 776,
+   "dwell": 9,
+   "pass": 773.5921977319348,
+   "other_arr": 773.5921977319348,
+   "other_dep": 773.5921977319348,
+   "other_dwell": 0.0,
+   "margin": 2.407802268065211,
+   "margin_before": 6.592197731934789,
+   "margin_after": 2.407802268065211,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "virtual_anchor"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
+ "weak": [
+  {
+   "idx": 11,
+   "station": "衡阳东",
+   "code": "G3592",
+   "route": "南宁东→南京南",
+   "arr": 884,
+   "dep": 888,
+   "dwell": 4,
+   "pass": 888,
+   "other_arr": 888,
+   "other_dep": 888,
+   "other_dwell": 0.0,
+   "margin": 0,
+   "margin_before": 4,
+   "margin_after": 0,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "C",
+   "tags": [
+    "wait_unknown",
+    "edge_touch",
+    "cross_line_long_stop",
+    "virtual_anchor"
+   ],
+   "reason": "通过时刻与窗口边界同刻，无法判定",
+   "bucket": "weak",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 9,
+  "covered": 2,
+  "ratio": 0.2222222222222222,
+  "gaps": [
+   {
+    "from": "南宁东",
+    "to": "南宁东",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   },
+   {
+    "from": "长沙南",
+    "to": "北京西",
+    "count": 6,
+    "guess": "京广高铁",
+    "guess_hit": 6,
+    "guess_n": 6
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "liunan",
+   "from": "南宁东",
+   "to": "柳州",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "hengliu",
+   "from": "柳州",
+   "to": "衡阳东",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "jingguang_hs",
+   "from": "衡阳东",
+   "to": "北京西",
+   "count": 7
+  }
+ ],
+ "profile_resid": 1.8427705460486177
+}

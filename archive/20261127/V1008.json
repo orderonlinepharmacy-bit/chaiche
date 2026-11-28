@@ -1,0 +1,122 @@
+{
+ "date": "2026-11-27",
+ "train": "V1008",
+ "corridor": "changzhu",
+ "target_stops": [
+  {
+   "station_name": "广州白云",
+   "arrive_time": "13:06",
+   "start_time": "13:06"
+  },
+  {
+   "station_name": "韶关东",
+   "arrive_time": "15:27",
+   "start_time": "15:33"
+  },
+  {
+   "station_name": "乐昌",
+   "arrive_time": "16:07",
+   "start_time": "16:25"
+  },
+  {
+   "station_name": "郴州",
+   "arrive_time": "17:39",
+   "start_time": "17:44"
+  },
+  {
+   "station_name": "衡阳",
+   "arrive_time": "19:26",
+   "start_time": "19:40"
+  },
+  {
+   "station_name": "株洲",
+   "arrive_time": "21:05",
+   "start_time": "21:15"
+  },
+  {
+   "station_name": "长沙",
+   "arrive_time": "21:54",
+   "start_time": "22:00"
+  },
+  {
+   "station_name": "岳阳",
+   "arrive_time": "23:23",
+   "start_time": "23:29"
+  },
+  {
+   "station_name": "武昌",
+   "arrive_time": "02:12",
+   "start_time": "02:37"
+  },
+  {
+   "station_name": "信阳",
+   "arrive_time": "05:30",
+   "start_time": "05:33"
+  },
+  {
+   "station_name": "驻马店",
+   "arrive_time": "06:30",
+   "start_time": "06:33"
+  },
+  {
+   "station_name": "西平",
+   "arrive_time": "07:00",
+   "start_time": "07:03"
+  },
+  {
+   "station_name": "漯河",
+   "arrive_time": "07:23",
+   "start_time": "07:59"
+  },
+  {
+   "station_name": "周口",
+   "arrive_time": "08:50",
+   "start_time": "08:50"
+  }
+ ],
+ "pool_size": 245,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 14,
+  "covered": 2,
+  "ratio": 0.14285714285714285,
+  "gaps": [
+   {
+    "from": "广州白云",
+    "to": "衡阳",
+    "count": 5,
+    "guess": "京广线（普速）",
+    "guess_hit": 5,
+    "guess_n": 5
+   },
+   {
+    "from": "岳阳",
+    "to": "周口",
+    "count": 7,
+    "guess": "京广线（普速）",
+    "guess_hit": 6,
+    "guess_n": 7
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "广州白云",
+   "to": "漯河",
+   "count": 13
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "漯河",
+   "to": "周口",
+   "count": 2
+  }
+ ],
+ "profile_resid": 0.4654213940008862
+}

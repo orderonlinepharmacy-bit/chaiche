@@ -1,0 +1,345 @@
+{
+ "date": "2026-11-27",
+ "train": "G1421",
+ "corridor": "hukun_hs",
+ "target_stops": [
+  {
+   "station_name": "杭州东",
+   "arrive_time": "07:12",
+   "start_time": "07:16"
+  },
+  {
+   "station_name": "诸暨",
+   "arrive_time": "07:38",
+   "start_time": "07:40"
+  },
+  {
+   "station_name": "义乌",
+   "arrive_time": "07:56",
+   "start_time": "07:58"
+  },
+  {
+   "station_name": "金华",
+   "arrive_time": "08:15",
+   "start_time": "08:17"
+  },
+  {
+   "station_name": "龙游",
+   "arrive_time": "08:33",
+   "start_time": "08:39"
+  },
+  {
+   "station_name": "衢州",
+   "arrive_time": "08:50",
+   "start_time": "08:56"
+  },
+  {
+   "station_name": "上饶",
+   "arrive_time": "09:23",
+   "start_time": "09:25"
+  },
+  {
+   "station_name": "抚州东",
+   "arrive_time": "10:00",
+   "start_time": "10:06"
+  },
+  {
+   "station_name": "进贤南",
+   "arrive_time": "10:19",
+   "start_time": "10:30"
+  },
+  {
+   "station_name": "南昌西",
+   "arrive_time": "10:49",
+   "start_time": "10:53"
+  },
+  {
+   "station_name": "宜春",
+   "arrive_time": "11:35",
+   "start_time": "11:45"
+  },
+  {
+   "station_name": "萍乡北",
+   "arrive_time": "12:03",
+   "start_time": "12:05"
+  },
+  {
+   "station_name": "长沙南",
+   "arrive_time": "12:35",
+   "start_time": "12:40"
+  },
+  {
+   "station_name": "韶山南",
+   "arrive_time": "13:03",
+   "start_time": "13:05"
+  },
+  {
+   "station_name": "娄底南",
+   "arrive_time": "13:22",
+   "start_time": "13:24"
+  },
+  {
+   "station_name": "怀化南",
+   "arrive_time": "14:16",
+   "start_time": "14:27"
+  },
+  {
+   "station_name": "凯里南",
+   "arrive_time": "15:28",
+   "start_time": "15:30"
+  },
+  {
+   "station_name": "贵阳北",
+   "arrive_time": "16:05",
+   "start_time": "16:12"
+  },
+  {
+   "station_name": "安顺西",
+   "arrive_time": "16:43",
+   "start_time": "16:45"
+  },
+  {
+   "station_name": "盘州",
+   "arrive_time": "17:41",
+   "start_time": "17:47"
+  },
+  {
+   "station_name": "曲靖北",
+   "arrive_time": "18:23",
+   "start_time": "18:29"
+  },
+  {
+   "station_name": "昆明南",
+   "arrive_time": "19:08",
+   "start_time": "19:08"
+  }
+ ],
+ "pool_size": 1105,
+ "hits": [],
+ "weak": [],
+ "taken": [
+  {
+   "idx": 20,
+   "station": "抚州东",
+   "code": "G1403",
+   "route": "杭州东→广州南",
+   "arr": 600,
+   "dep": 606,
+   "dwell": 6,
+   "pass": 604.1499936023578,
+   "other_arr": 604.1499936023578,
+   "other_dep": 604.1499936023578,
+   "other_dwell": 0.0,
+   "margin": 1.8500063976422325,
+   "margin_before": 4.1499936023577675,
+   "margin_after": 1.8500063976422325,
+   "delta_flip": [
+    12,
+    22
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 25,
+   "station": "宜春",
+   "code": "G203",
+   "route": "南京南→贵阳北",
+   "arr": 695,
+   "dep": 705,
+   "dwell": 10,
+   "pass": 698.2400025590568,
+   "other_arr": 698.2400025590568,
+   "other_dep": 698.2400025590568,
+   "other_dwell": 0.0,
+   "margin": 3.2400025590568475,
+   "margin_before": 3.2400025590568475,
+   "margin_after": 6.7599974409431525,
+   "delta_flip": [
+    22,
+    28
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 21,
+   "station": "进贤南",
+   "code": "G223",
+   "route": "南京南→长沙南",
+   "arr": 619,
+   "dep": 630,
+   "dwell": 11,
+   "pass": 622.1499936023578,
+   "other_arr": 622.1499936023578,
+   "other_dep": 622.1499936023578,
+   "other_dwell": 0.0,
+   "margin": 3.1499936023577675,
+   "margin_before": 3.1499936023577675,
+   "margin_after": 7.8500063976422325,
+   "delta_flip": [
+    8,
+    22
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 13,
+   "station": "龙游",
+   "code": "G205",
+   "route": "上海虹桥→贵阳北",
+   "arr": 513,
+   "dep": 519,
+   "dwell": 6,
+   "pass": 515.4400025590569,
+   "other_arr": 515.4400025590569,
+   "other_dep": 515.4400025590569,
+   "other_dwell": 0.0,
+   "margin": 2.440002559056893,
+   "margin_before": 2.440002559056893,
+   "margin_after": 3.559997440943107,
+   "delta_flip": [
+    8,
+    22
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 25,
+   "station": "宜春",
+   "code": "G245",
+   "route": "上海虹桥→广州南",
+   "arr": 695,
+   "dep": 705,
+   "dwell": 10,
+   "pass": 702.9400025590569,
+   "other_arr": 702.9400025590569,
+   "other_dep": 702.9400025590569,
+   "other_dwell": 0.0,
+   "margin": 2.059997440943107,
+   "margin_before": 7.940002559056893,
+   "margin_after": 2.059997440943107,
+   "delta_flip": [
+    22,
+    28
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 51,
+   "station": "曲靖北",
+   "code": "G1371",
+   "route": "上海虹桥→昆明南",
+   "arr": 1103,
+   "dep": 1109,
+   "dwell": 6,
+   "pass": 1110.440002559057,
+   "other_arr": 1110.440002559057,
+   "other_dep": 1110.440002559057,
+   "other_dwell": 0.0,
+   "margin": -1.440002559056893,
+   "margin_before": 7.440002559056893,
+   "margin_after": -1.440002559056893,
+   "delta_flip": [
+    43,
+    53
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_outside"
+   ],
+   "reason": "通过式越行，余量 1.4 分在 3 分估算误差内",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 49,
+   "station": "盘州",
+   "code": "G908",
+   "route": "香港西九龙→昆明南",
+   "arr": 1061,
+   "dep": 1067,
+   "dwell": 6,
+   "pass": 1063.0,
+   "other_arr": 1063.0,
+   "other_dep": 1063.0,
+   "other_dwell": 0.0,
+   "margin": 2.0,
+   "margin_before": 2.0,
+   "margin_after": 4.0,
+   "delta_flip": [
+    43,
+    53
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": [
+    "曲靖北"
+   ]
+  }
+ ],
+ "taken_weak": [],
+ "coverage": {
+  "total": 22,
+  "covered": 22,
+  "ratio": 1.0,
+  "gaps": []
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "hukun_hs",
+   "from": "杭州东",
+   "to": "昆明南",
+   "count": 22
+  }
+ ],
+ "profile_resid": 2.9330718761796746
+}

@@ -2329,3 +2329,34 @@ main.wrap { padding-top: var(--space-5); }
   border-color: var(--pend);
   background: var(--pend-bg);
 }
+
+/* 活跃图定并集：非基准日开行 / 近期并集补充的温和标签 */
+.chip.chip-sched {
+  color: #355c7d;
+  border-color: rgba(53, 92, 125, .35);
+  background: rgba(53, 92, 125, .07);
+}
+.sched-tag {
+  font-size: 10.5px;
+  padding: 0 5px;
+  border-radius: 3px;
+  color: #355c7d;
+  background: rgba(53, 92, 125, .09);
+  border: 1px solid rgba(53, 92, 125, .25);
+  white-space: nowrap;
+}
+
+/* 同城枢纽联络段（如 西安北↔西安东、重庆北↔重庆西）：中性提示，不当作缺线告警 */
+.seg.xfer-seg {
+  background: var(--surface-subtle, #f6f5f1);
+  border-left: 3px solid var(--mute);
+  color: var(--ink-2);
+}
+
+/* 新旧车次改号自动跳转提示条 */
+.warn-banner.warn-alias {
+  background: rgba(59, 130, 246, .06);
+  border-left: 3px solid #3b82f6;
+  color: var(--ink-2);
+}
+.warn-banner.warn-alias b { color: var(--ink); }

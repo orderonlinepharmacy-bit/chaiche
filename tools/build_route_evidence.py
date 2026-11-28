@@ -163,19 +163,24 @@ def build_geometry(day, cor_stations, train_cors, stop_ll, log=print):
                     "headsign": (r.get("trip_headsign") or "").strip(),
                 })
     with z.open("calendar_dates.txt") as f:
-        d8 = day.replace("-", "")
+        from datetime import date as _date, timedelta
+        import chaiche as C
+        d0 = _date.fromisoformat(day)
+        w0 = (d0 - timedelta(days=C.ACTIVE_WINDOW_BEFORE)).strftime("%Y%m%d")
+        w1 = (d0 + timedelta(days=C.ACTIVE_WINDOW_AFTER)).strftime("%Y%m%d")
         for r in csv.DictReader(io.TextIOWrapper(f, encoding="utf-8-sig")):
-            if r["date"] == d8 and r["exception_type"] == "1":
+            if w0 <= r["date"] <= w1 and r["exception_type"] == "1":
                 svc_active.add(r["service_id"])
 
-    # 每车次需要测距的站：它所属走廊的站点并集 + 它自己的经停站
+    # 每车次需要测距的站：它所属走廊的站点并集 + 它自己的真实经停站（跳过虚拟衔接点）
     own_stops = {}
     for fn in sorted(os.listdir(os.path.join(DIR_CACHE, day))):
         if not fn.endswith(".json"):
             continue
         d = json.load(open(os.path.join(DIR_CACHE, day, fn), encoding="utf-8"))
         for code, sl in (d.get("stops") or {}).items():
-            names = [s.get("station_name") for s in sl if s.get("station_name")]
+            names = [s.get("station_name") for s in sl
+                     if s.get("station_name") and not s.get("virtual")]
             if code not in own_stops or len(names) > len(own_stops[code]):
                 own_stops[code] = names
 

@@ -1,0 +1,433 @@
+{
+ "date": "2026-11-27",
+ "injected_edges": 1042,
+ "shape_verified_edges": 860,
+ "inherited_edges": 182,
+ "injected_trains": 924,
+ "unique_patterns": 340,
+ "touched_corridors": 112,
+ "top_patterns": [
+  {
+   "pattern": "合肥南→[合肥北城]→淮南南 (hefu_hs+jinggang_sh)",
+   "count": 27
+  },
+  {
+   "pattern": "合肥南→[巢湖东]→芜湖 (hefu_hs+hehang_hs)",
+   "count": 27
+  },
+  {
+   "pattern": "芜湖→[巢湖东]→合肥南 (hehang_hs+hefu_hs)",
+   "count": 24
+  },
+  {
+   "pattern": "淮南南→[合肥北城]→合肥南 (jinggang_sh+hefu_hs)",
+   "count": 23
+  },
+  {
+   "pattern": "合肥→[水家湖]→淮南南 (hefu_beng+jinggang_sh)",
+   "count": 20
+  },
+  {
+   "pattern": "广州东→[广州]→广州白云 (guangjiu+jingguang_pu)",
+   "count": 18
+  },
+  {
+   "pattern": "张家口→[怀安]→大同南 (jingbao_zb+zhangda)",
+   "count": 17
+  },
+  {
+   "pattern": "丹阳→[丹徒]→扬州东 (huning_hs+lianzhen)",
+   "count": 15
+  },
+  {
+   "pattern": "广州白云→[广州]→广州东 (jingguang_pu+guangjiu)",
+   "count": 15
+  },
+  {
+   "pattern": "沈阳→[沈阳南]→本溪 (shenda_hs+shendan_kezhuan)",
+   "count": 14
+  },
+  {
+   "pattern": "莆田→[福州南]→福州 (yongguang_fuzhang+fuping)",
+   "count": 14
+  },
+  {
+   "pattern": "合肥西→[合肥北城]→淮南南 (hefu_hs+jinggang_sh)",
+   "count": 12
+  },
+  {
+   "pattern": "大同南→[怀安]→张家口 (zhangda+jingbao_zb)",
+   "count": 12
+  },
+  {
+   "pattern": "福州→[福州南]→莆田 (fuping+yongguang_fuzhang)",
+   "count": 12
+  },
+  {
+   "pattern": "周口东→[郑州航空港]→郑州东 (zhengfu_hs+zhengyu_hs)",
+   "count": 11
+  },
+  {
+   "pattern": "常州→[丹徒]→扬州东 (huning_hs+lianzhen)",
+   "count": 11
+  },
+  {
+   "pattern": "本溪→[沈阳南]→沈阳 (shendan_kezhuan+shenda_hs)",
+   "count": 11
+  },
+  {
+   "pattern": "孝感东→[云梦东]→随州南 (wuxiao_cj+wuxi_hs)",
+   "count": 10
+  },
+  {
+   "pattern": "扬州东→[丹徒]→丹阳 (lianzhen+huning_hs)",
+   "count": 10
+  },
+  {
+   "pattern": "扬州东→[丹徒]→常州 (lianzhen+huning_hs)",
+   "count": 10
+  },
+  {
+   "pattern": "富阳→[杭州南]→杭州东 (hangchang_hs+hukun_pu)",
+   "count": 9
+  },
+  {
+   "pattern": "江门→[小榄]→广州南 (jiangmen+guangzhu_cj)",
+   "count": 9
+  },
+  {
+   "pattern": "淮南南→[合肥北城]→合肥西 (jinggang_sh+hefu_hs)",
+   "count": 9
+  },
+  {
+   "pattern": "阜阳西→[合肥北城]→合肥南 (jinggang_sh+hefu_hs)",
+   "count": 9
+  },
+  {
+   "pattern": "随州南→[云梦东]→孝感东 (wuxi_hs+wuxiao_cj)",
+   "count": 9
+  },
+  {
+   "pattern": "天镇→[怀安]→张家口 (zhangda+jingbao_zb)",
+   "count": 8
+  },
+  {
+   "pattern": "孝感东→[云梦东]→安陆西 (wuxiao_cj+wuxi_hs)",
+   "count": 8
+  },
+  {
+   "pattern": "宜宾→[宜宾东]→自贡 (yukun_yuyi+chengyi_hs)",
+   "count": 8
+  },
+  {
+   "pattern": "杭州东→[湖州]→宣城 (ninghang_hs+hehang_hs)",
+   "count": 8
+  },
+  {
+   "pattern": "福清西→[福州南]→福州 (yongguang_fuzhang+fuping)",
+   "count": 8
+  }
+ ],
+ "samples": [
+  {
+   "code": "C1146",
+   "from": "本溪",
+   "junction": "沈阳南",
+   "to": "沈阳",
+   "time": "10:02",
+   "k1": "shendan_kezhuan",
+   "k2": "shenda_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C1148",
+   "from": "沈阳",
+   "junction": "沈阳南",
+   "to": "本溪",
+   "time": "14:16",
+   "k1": "shenda_hs",
+   "k2": "shendan_kezhuan",
+   "mode": "shape"
+  },
+  {
+   "code": "C2392",
+   "from": "芜湖",
+   "junction": "巢湖东",
+   "to": "合肥南",
+   "time": "08:54",
+   "k1": "hehang_hs",
+   "k2": "hefu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3005",
+   "from": "宜兴",
+   "junction": "湖州",
+   "to": "湖州东",
+   "time": "17:19",
+   "k1": "ninghang_hs",
+   "k2": "husuhu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3007",
+   "from": "苏州南",
+   "junction": "湖州",
+   "to": "宜兴",
+   "time": "12:40",
+   "k1": "husuhu_hs",
+   "k2": "ninghang_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3013",
+   "from": "宜兴",
+   "junction": "湖州",
+   "to": "湖州东",
+   "time": "13:34",
+   "k1": "ninghang_hs",
+   "k2": "husuhu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3020",
+   "from": "长兴",
+   "junction": "湖州",
+   "to": "湖州东",
+   "time": "11:52",
+   "k1": "ninghang_hs",
+   "k2": "husuhu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3021",
+   "from": "合肥南",
+   "junction": "巢湖东",
+   "to": "芜湖",
+   "time": "19:58",
+   "k1": "hefu_hs",
+   "k2": "hehang_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3023",
+   "from": "芜湖",
+   "junction": "巢湖东",
+   "to": "合肥南",
+   "time": "18:53",
+   "k1": "hehang_hs",
+   "k2": "hefu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3025",
+   "from": "合肥南",
+   "junction": "巢湖东",
+   "to": "芜湖",
+   "time": "09:18",
+   "k1": "hefu_hs",
+   "k2": "hehang_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3025",
+   "from": "宣城",
+   "junction": "湖州",
+   "to": "盛泽",
+   "time": "10:41",
+   "k1": "hehang_hs",
+   "k2": "husuhu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3027",
+   "from": "湖州东",
+   "junction": "湖州",
+   "to": "郎溪南",
+   "time": "13:23",
+   "k1": "husuhu_hs",
+   "k2": "hehang_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3027",
+   "from": "芜湖北",
+   "junction": "巢湖东",
+   "to": "合肥南",
+   "time": "14:58",
+   "k1": "hehang_hs",
+   "k2": "hefu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3029",
+   "from": "凤台南",
+   "junction": "合肥北城",
+   "to": "合肥南",
+   "time": "19:23",
+   "k1": "jinggang_sh",
+   "k2": "hefu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3029",
+   "from": "合肥南",
+   "junction": "巢湖东",
+   "to": "芜湖",
+   "time": "20:06",
+   "k1": "hefu_hs",
+   "k2": "hehang_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3031",
+   "from": "湖州东",
+   "junction": "湖州",
+   "to": "湾沚南",
+   "time": "13:14",
+   "k1": "husuhu_hs",
+   "k2": "hehang_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3031",
+   "from": "合肥南",
+   "junction": "合肥北城",
+   "to": "淮南南",
+   "time": "15:50",
+   "k1": "hefu_hs",
+   "k2": "jinggang_sh",
+   "mode": "shape"
+  },
+  {
+   "code": "C3033",
+   "from": "淮南南",
+   "junction": "合肥北城",
+   "to": "合肥南",
+   "time": "14:47",
+   "k1": "jinggang_sh",
+   "k2": "hefu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3033",
+   "from": "合肥南",
+   "junction": "巢湖东",
+   "to": "芜湖",
+   "time": "15:31",
+   "k1": "hefu_hs",
+   "k2": "hehang_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3035",
+   "from": "苏州南",
+   "junction": "湖州",
+   "to": "安吉",
+   "time": "08:38",
+   "k1": "husuhu_hs",
+   "k2": "hehang_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3035",
+   "from": "芜湖",
+   "junction": "巢湖东",
+   "to": "合肥南",
+   "time": "10:10",
+   "k1": "hehang_hs",
+   "k2": "hefu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3035",
+   "from": "合肥南",
+   "junction": "合肥北城",
+   "to": "淮南南",
+   "time": "11:02",
+   "k1": "hefu_hs",
+   "k2": "jinggang_sh",
+   "mode": "shape"
+  },
+  {
+   "code": "C3082",
+   "from": "合肥西",
+   "junction": "合肥北城",
+   "to": "淮南南",
+   "time": "21:10",
+   "k1": "hefu_hs",
+   "k2": "jinggang_sh",
+   "mode": "inherit"
+  },
+  {
+   "code": "C3085",
+   "from": "淮南南",
+   "junction": "合肥北城",
+   "to": "合肥西",
+   "time": "10:23",
+   "k1": "jinggang_sh",
+   "k2": "hefu_hs",
+   "mode": "inherit"
+  },
+  {
+   "code": "C3087",
+   "from": "合肥西",
+   "junction": "合肥北城",
+   "to": "淮南南",
+   "time": "14:24",
+   "k1": "hefu_hs",
+   "k2": "jinggang_sh",
+   "mode": "inherit"
+  },
+  {
+   "code": "C3091",
+   "from": "安吉",
+   "junction": "湖州",
+   "to": "湖州东",
+   "time": "08:34",
+   "k1": "hehang_hs",
+   "k2": "husuhu_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3093",
+   "from": "湖州东",
+   "junction": "湖州",
+   "to": "安吉",
+   "time": "21:43",
+   "k1": "husuhu_hs",
+   "k2": "hehang_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3603",
+   "from": "湖州东",
+   "junction": "湖州",
+   "to": "宜兴",
+   "time": "09:18",
+   "k1": "husuhu_hs",
+   "k2": "ninghang_hs",
+   "mode": "shape"
+  },
+  {
+   "code": "C3690",
+   "from": "当涂东",
+   "junction": "芜湖",
+   "to": "宣城",
+   "time": "14:34",
+   "k1": "ningan_chengji",
+   "k2": "wangan",
+   "mode": "shape"
+  },
+  {
+   "code": "C3795",
+   "from": "如皋南",
+   "junction": "南通西",
+   "to": "张家港",
+   "time": "09:21",
+   "k1": "yantong_hs",
+   "k2": "husutong",
+   "mode": "shape"
+  }
+ ]
+}

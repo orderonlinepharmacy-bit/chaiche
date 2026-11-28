@@ -1,0 +1,147 @@
+{
+ "date": "2026-11-27",
+ "train": "Z134",
+ "corridor": "jingguang_hs",
+ "target_stops": [
+  {
+   "station_name": "广州白云",
+   "arrive_time": "17:08",
+   "start_time": "17:08"
+  },
+  {
+   "station_name": "长沙",
+   "arrive_time": "00:36",
+   "start_time": "00:42"
+  },
+  {
+   "station_name": "武昌",
+   "arrive_time": "04:04",
+   "start_time": "04:11"
+  },
+  {
+   "station_name": "信阳",
+   "arrive_time": "06:26",
+   "start_time": "06:30"
+  },
+  {
+   "station_name": "郑州",
+   "arrive_time": "09:02",
+   "start_time": "09:08"
+  },
+  {
+   "station_name": "邯郸",
+   "arrive_time": "11:19",
+   "start_time": "11:21"
+  },
+  {
+   "station_name": "石家庄",
+   "arrive_time": "12:41",
+   "start_time": "12:47"
+  },
+  {
+   "station_name": "保定",
+   "arrive_time": "13:58",
+   "start_time": "14:00"
+  },
+  {
+   "station_name": "北京丰台",
+   "arrive_time": "15:15",
+   "start_time": "15:47"
+  },
+  {
+   "station_name": "唐山北",
+   "arrive_time": "17:18",
+   "start_time": "17:23"
+  },
+  {
+   "station_name": "秦皇岛",
+   "arrive_time": "18:37",
+   "start_time": "18:49"
+  },
+  {
+   "station_name": "山海关",
+   "arrive_time": "19:14",
+   "start_time": "19:29"
+  },
+  {
+   "station_name": "葫芦岛北",
+   "arrive_time": "20:21",
+   "start_time": "20:24"
+  },
+  {
+   "station_name": "锦州南",
+   "arrive_time": "20:45",
+   "start_time": "20:47"
+  },
+  {
+   "station_name": "盘锦北",
+   "arrive_time": "21:17",
+   "start_time": "21:19"
+  },
+  {
+   "station_name": "沈阳北",
+   "arrive_time": "22:51",
+   "start_time": "22:51"
+  }
+ ],
+ "pool_size": 909,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 16,
+  "covered": 2,
+  "ratio": 0.125,
+  "gaps": [
+   {
+    "from": "广州白云",
+    "to": "邯郸",
+    "count": 6,
+    "guess": "京广线（普速）",
+    "guess_hit": 6,
+    "guess_n": 6
+   },
+   {
+    "from": "保定",
+    "to": "保定",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   },
+   {
+    "from": "唐山北",
+    "to": "沈阳北",
+    "count": 7,
+    "guess": "京哈线（普速）",
+    "guess_hit": 7,
+    "guess_n": 7
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "jingguang_pu",
+   "from": "广州白云",
+   "to": "北京丰台",
+   "count": 9
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "北京丰台",
+   "to": "唐山北",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jingha_pu",
+   "from": "唐山北",
+   "to": "沈阳北",
+   "count": 7
+  }
+ ],
+ "profile_resid": 2.9265831540856055
+}

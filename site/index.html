@@ -62,13 +62,13 @@
       <p data-page-node-id="40uXHoMEywidfiyiiSF7h0">停站时长只影响标签与等级：通过方在该站 <strong data-page-node-id="CSvAW2seql3hGbWAxVu0wH">0 分停站</strong>
         （到发同刻）视同通过，正常定级；通过方也停车记 <code data-page-node-id="txmC0DGPAZuNeF0XhkPl49">双停</code>，等级最高 B。
         但<strong>始发站不算</strong>——始发车没有「到达」，不存在「后到先走」。</p>
-      <p>两条不算越行的情形：<strong>双方都停 ≥5 分</strong>（各占一股道，谁也没从谁眼前过去）；
-        <strong>两车在该站的出站方向分属不同线路</strong>（如太原的石太客专 vs 大西高铁，很可能不同车场）。
+      <p>几条不算越行的情形：<strong>双方都停 ≥5 分</strong>（各占一股道，谁也没从谁眼前过去）；
+        <strong>两车在该站的进站段或出站段各自唯一所属线路不同</strong>（如太原的石太客专 vs 大西高铁，很可能不同车场；若进站同线且出站分岔则按同线强度恢复，多线共用段记待定）。
         另外，通过方只是在本线两端「借道」、中途走的是别的线时，它的通过时刻是插值臆造的，也不计入。</p>
-      <p data-page-node-id="w1s1mbKPFrgq6d23jVvLOj">通过时刻不是猜的：用「同时停靠锚点站与该站的其它车」反推实测走行时分，
-        再钉在目标车自己的到发时刻上。12306 不提供通过时刻，这是能拿到的最好近似。</p>
+      <p data-page-node-id="w1s1mbKPFrgq6d23jVvLOj">通过时刻不是猜的：用「同时停靠锚点站与该站的同档标杆车」反推实测走行时分，
+        再钉在目标车自己的到发时刻上；跨线车在两条走廊衔接站通过不停时，若 GTFS 实际轨线实证经过该衔接站及沿途中间站，会生成虚拟衔接点把整条径路无缝接起来。</p>
       <p data-page-node-id="4732yDKtF8vP1XrKvXLDwz"><strong data-page-node-id="4MrAuuF6oOfSFtES6gw1p6">证据等级</strong>：A / B = 时刻表确认（计划时刻与径路足以支持，不代表当日实绩）；
-        C = 待定。通过式越行（对方不停、本车停 ≥5 分）在 ±3 分估算误差内按 B 确认；
+        C = 待定。通过式越行（对方不停、本车停 ≥5 分）在 ±3 分估算误差内按 B 确认，但若该站两腿推算分歧 ≥10 分或缺失且余量为负，按站级低置信降为 C；
         位置交换成立但推算落点超出 3 分时，标「站点存疑」降为 C。
         本工具没有实际运行数据，因此不提供「实绩确认」。</p>
       <p data-page-node-id="VuHVadDgM0sHwAHcVVLn6A"><strong data-page-node-id="HOce5EiQuqB0vsDszWo6fx">车站视角</strong>用的是同一套判定，只是把方向对调：逐趟取出这个站里

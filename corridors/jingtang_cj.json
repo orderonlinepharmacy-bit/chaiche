@@ -1,0 +1,62 @@
+{
+ "name": "京唐城际",
+ "chain": [
+  [
+   "京唐城际线",
+   0
+  ]
+ ],
+ "vmax": 245.0,
+ "vmax_seg": 400.0,
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（京唐城际线），全线 147 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "唐山": [
+   "津山线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "北京通州",
+   "code": "BUI",
+   "km": 0.0
+  },
+  {
+   "name": "燕郊",
+   "code": "AJP",
+   "km": 11.0
+  },
+  {
+   "name": "大厂",
+   "code": "DCI",
+   "km": 22.0
+  },
+  {
+   "name": "香河",
+   "code": "XHI",
+   "km": 46.0
+  },
+  {
+   "name": "宝坻",
+   "code": "BZI",
+   "km": 69.0
+  },
+  {
+   "name": "玉田南",
+   "code": "YTI",
+   "km": 115.0
+  },
+  {
+   "name": "唐山西",
+   "code": "TSI",
+   "km": 133.0
+  },
+  {
+   "name": "唐山",
+   "code": "TSP",
+   "km": 147.0
+  }
+ ]
+}

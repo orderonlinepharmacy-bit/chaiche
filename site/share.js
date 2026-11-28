@@ -303,7 +303,9 @@
     ctx.fillText(ell(ctx, spec.footLeft || '数据为离线快照，调图后需重新抓取',
       CW - 190), PAD, y);
     ctx.textAlign = 'right';
-    ctx.fillText('chaiche.app.workbuddy.host', PAD + CW, y);
+    var hostLabel = (typeof location !== 'undefined' && location.host)
+      ? location.host : '踩车表';
+    ctx.fillText(hostLabel, PAD + CW, y);
     ctx.textAlign = 'left';
 
     return cv;

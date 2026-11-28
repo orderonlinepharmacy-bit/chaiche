@@ -1,0 +1,41 @@
+{
+ "name": "沟海线",
+ "chain": [
+  [
+   "沟海线",
+   0
+  ]
+ ],
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（沟海线），全线 108 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "海城": [
+   "沈大线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "沟帮子",
+   "code": "GBD",
+   "km": 0.0
+  },
+  {
+   "name": "盘锦",
+   "code": "PVD",
+   "km": 31.0
+  },
+  {
+   "name": "西柳",
+   "code": "GCT",
+   "km": 94.0
+  },
+  {
+   "name": "海城",
+   "code": "HCT",
+   "km": 108.0
+  }
+ ],
+ "hub_link": true
+}

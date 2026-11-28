@@ -50,6 +50,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--date', default=None, help='池日期（默认缓存里最新的）')
     ap.add_argument('--zip', default=ZIP)
+    ap.add_argument('--extra-gtfs', default=None, help='可选副包（并入其中有线形的车次）')
     args = ap.parse_args()
 
     cache_dir = os.path.join(BASE, 'cache')
@@ -63,6 +64,10 @@ def main():
         return 2
 
     have = shapes_by_code(args.zip)
+    if args.extra_gtfs and os.path.exists(args.extra_gtfs):
+        for c, ok in shapes_by_code(args.extra_gtfs).items():
+            if ok and not have.get(c):
+                have[c] = True
     per_cor = {}
     all_codes = set()
     for fn in sorted(os.listdir(os.path.join(cache_dir, day))):

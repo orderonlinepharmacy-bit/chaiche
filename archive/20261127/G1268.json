@@ -1,0 +1,251 @@
+{
+ "date": "2026-11-27",
+ "train": "G1268",
+ "corridor": "changhui_chengji",
+ "target_stops": [
+  {
+   "station_name": "青岛北",
+   "arrive_time": "06:24",
+   "start_time": "06:24"
+  },
+  {
+   "station_name": "红岛",
+   "arrive_time": "06:35",
+   "start_time": "06:35",
+   "virtual": true
+  },
+  {
+   "station_name": "潍坊北",
+   "arrive_time": "07:06",
+   "start_time": "07:12"
+  },
+  {
+   "station_name": "临淄北",
+   "arrive_time": "07:33",
+   "start_time": "07:35"
+  },
+  {
+   "station_name": "淄博北",
+   "arrive_time": "07:46",
+   "start_time": "07:48"
+  },
+  {
+   "station_name": "邹平",
+   "arrive_time": "07:59",
+   "start_time": "08:01"
+  },
+  {
+   "station_name": "章丘北",
+   "arrive_time": "08:11",
+   "start_time": "08:14"
+  },
+  {
+   "station_name": "济南东",
+   "arrive_time": "08:26",
+   "start_time": "08:30"
+  },
+  {
+   "station_name": "齐河",
+   "arrive_time": "08:42",
+   "start_time": "08:44"
+  },
+  {
+   "station_name": "禹城东",
+   "arrive_time": "08:56",
+   "start_time": "08:58"
+  },
+  {
+   "station_name": "德州东",
+   "arrive_time": "09:16",
+   "start_time": "09:18"
+  },
+  {
+   "station_name": "天津南",
+   "arrive_time": "10:02",
+   "start_time": "10:04"
+  },
+  {
+   "station_name": "天津西",
+   "arrive_time": "10:17",
+   "start_time": "10:24"
+  },
+  {
+   "station_name": "唐山",
+   "arrive_time": "11:02",
+   "start_time": "11:04"
+  },
+  {
+   "station_name": "秦皇岛",
+   "arrive_time": "11:41",
+   "start_time": "11:43"
+  },
+  {
+   "station_name": "山海关",
+   "arrive_time": "11:57",
+   "start_time": "12:00"
+  },
+  {
+   "station_name": "葫芦岛北",
+   "arrive_time": "12:43",
+   "start_time": "12:51"
+  },
+  {
+   "station_name": "锦州南",
+   "arrive_time": "13:08",
+   "start_time": "13:11"
+  },
+  {
+   "station_name": "沈阳北",
+   "arrive_time": "14:27",
+   "start_time": "14:30"
+  },
+  {
+   "station_name": "开原西",
+   "arrive_time": "14:56",
+   "start_time": "14:58"
+  },
+  {
+   "station_name": "长春",
+   "arrive_time": "15:48",
+   "start_time": "15:51"
+  },
+  {
+   "station_name": "吉林",
+   "arrive_time": "16:31",
+   "start_time": "16:35"
+  },
+  {
+   "station_name": "敦化",
+   "arrive_time": "17:29",
+   "start_time": "17:31"
+  },
+  {
+   "station_name": "延吉西",
+   "arrive_time": "18:10",
+   "start_time": "18:10"
+  }
+ ],
+ "pool_size": 150,
+ "hits": [
+  {
+   "idx": 1,
+   "station": "龙嘉",
+   "code": "C1223",
+   "route": "长春→吉林",
+   "arr": 957,
+   "dep": 967,
+   "dwell": 10,
+   "pass": 962.5180463089363,
+   "other_arr": 962.5180463089363,
+   "other_dep": 962.5180463089363,
+   "other_dwell": 0.0,
+   "margin": 4.4819536910637225,
+   "margin_before": 5.5180463089362775,
+   "margin_after": 4.4819536910637225,
+   "delta_flip": [
+    0,
+    4
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 23,
+  "covered": 4,
+  "ratio": 0.17391304347826086,
+  "gaps": [
+   {
+    "from": "青岛北",
+    "to": "开原西",
+    "count": 19,
+    "guess": null,
+    "guess_hit": 6,
+    "guess_n": 19
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "qingyan",
+   "from": "青岛北",
+   "to": "红岛",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jiqing_hs",
+   "from": "红岛",
+   "to": "济南东",
+   "count": 7
+  },
+  {
+   "type": "cor",
+   "key": "shiji_kezhuan",
+   "from": "济南东",
+   "to": "德州东",
+   "count": 4
+  },
+  {
+   "type": "cor",
+   "key": "jinghu",
+   "from": "德州东",
+   "to": "天津南",
+   "count": 2
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "天津南",
+   "to": "天津西",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jinqin_hs",
+   "from": "天津西",
+   "to": "秦皇岛",
+   "count": 3
+  },
+  {
+   "type": "cor",
+   "key": "jingha_pu",
+   "from": "秦皇岛",
+   "to": "沈阳北",
+   "count": 5
+  },
+  {
+   "type": "cor",
+   "key": "jingha",
+   "from": "沈阳北",
+   "to": "开原西",
+   "count": 2
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "开原西",
+   "to": "长春",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "changhui_chengji",
+   "from": "长春",
+   "to": "延吉西",
+   "count": 4
+  }
+ ],
+ "profile_resid": 1.8933960684821542
+}

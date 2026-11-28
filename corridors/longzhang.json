@@ -1,0 +1,45 @@
+{
+ "name": "龙漳线",
+ "chain": [
+  [
+   "龙漳线",
+   0
+  ]
+ ],
+ "vmax": 180.0,
+ "vmax_seg": 400.0,
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（龙漳线），全线 114 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "龙岩": [
+   "赣瑞龙线",
+   "南龙线",
+   "漳龙线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "龙岩",
+   "code": "LYS",
+   "km": 0.0
+  },
+  {
+   "name": "龙山镇",
+   "code": "LAS",
+   "km": 65.0
+  },
+  {
+   "name": "南靖",
+   "code": "NJS",
+   "km": 80.0
+  },
+  {
+   "name": "漳州",
+   "code": "ZUS",
+   "km": 114.0
+  }
+ ],
+ "hub_link": true
+}

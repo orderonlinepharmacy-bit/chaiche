@@ -1,0 +1,69 @@
+{
+ "date": "2026-11-27",
+ "train": "G8559",
+ "corridor": "chengyi_hs",
+ "target_stops": [
+  {
+   "station_name": "成都东",
+   "arrive_time": "18:53",
+   "start_time": "18:53"
+  },
+  {
+   "station_name": "天府机场",
+   "arrive_time": "19:19",
+   "start_time": "19:21"
+  },
+  {
+   "station_name": "威远",
+   "arrive_time": "19:45",
+   "start_time": "19:48"
+  },
+  {
+   "station_name": "自贡",
+   "arrive_time": "19:59",
+   "start_time": "20:01"
+  },
+  {
+   "station_name": "泸州",
+   "arrive_time": "20:29",
+   "start_time": "20:29"
+  }
+ ],
+ "pool_size": 113,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 5,
+  "covered": 4,
+  "ratio": 0.8,
+  "gaps": [
+   {
+    "from": "泸州",
+    "to": "泸州",
+    "count": 1,
+    "guess": null,
+    "guess_hit": 1,
+    "guess_n": 1
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "chengyi_hs",
+   "from": "成都东",
+   "to": "自贡",
+   "count": 4
+  },
+  {
+   "type": "gap",
+   "key": null,
+   "from": "自贡",
+   "to": "泸州",
+   "count": 2
+  }
+ ],
+ "profile_resid": 0.5548589651931728
+}

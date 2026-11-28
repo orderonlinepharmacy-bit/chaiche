@@ -1,0 +1,54 @@
+{
+ "name": "京港高铁安九段",
+ "chain": [
+  [
+   "京港高速线安九段",
+   0
+  ]
+ ],
+ "vmax": 255.0,
+ "vmax_seg": 400.0,
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（京港高速线安九段），全线 176 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {
+  "庐山": [
+   "京九线",
+   "武九客专线阳庐段",
+   "武九线"
+  ]
+ },
+ "stations": [
+  {
+   "name": "安庆西",
+   "code": "AIU",
+   "km": 8.0
+  },
+  {
+   "name": "潜山",
+   "code": "QSU",
+   "km": 33.0
+  },
+  {
+   "name": "太湖南",
+   "code": "TAU",
+   "km": 64.0
+  },
+  {
+   "name": "宿松东",
+   "code": "SSU",
+   "km": 98.0
+  },
+  {
+   "name": "黄梅东",
+   "code": "HDU",
+   "km": 122.0
+  },
+  {
+   "name": "庐山",
+   "code": "LSG",
+   "km": 176.0
+  }
+ ]
+}

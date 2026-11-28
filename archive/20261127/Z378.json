@@ -1,0 +1,205 @@
+{
+ "date": "2026-11-27",
+ "train": "Z378",
+ "corridor": "huning_hs",
+ "target_stops": [
+  {
+   "station_name": "西宁",
+   "arrive_time": "08:50",
+   "start_time": "08:50"
+  },
+  {
+   "station_name": "兰州",
+   "arrive_time": "11:26",
+   "start_time": "11:49"
+  },
+  {
+   "station_name": "定西",
+   "arrive_time": "13:01",
+   "start_time": "13:04"
+  },
+  {
+   "station_name": "陇西",
+   "arrive_time": "13:55",
+   "start_time": "13:58"
+  },
+  {
+   "station_name": "甘谷",
+   "arrive_time": "14:45",
+   "start_time": "14:49"
+  },
+  {
+   "station_name": "天水",
+   "arrive_time": "16:07",
+   "start_time": "16:24"
+  },
+  {
+   "station_name": "宝鸡",
+   "arrive_time": "18:55",
+   "start_time": "19:04"
+  },
+  {
+   "station_name": "西安",
+   "arrive_time": "20:30",
+   "start_time": "20:41"
+  },
+  {
+   "station_name": "洛阳",
+   "arrive_time": "01:14",
+   "start_time": "01:19"
+  },
+  {
+   "station_name": "郑州",
+   "arrive_time": "02:43",
+   "start_time": "02:52"
+  },
+  {
+   "station_name": "开封",
+   "arrive_time": "03:29",
+   "start_time": "03:40"
+  },
+  {
+   "station_name": "商丘",
+   "arrive_time": "05:20",
+   "start_time": "05:23"
+  },
+  {
+   "station_name": "徐州",
+   "arrive_time": "06:51",
+   "start_time": "06:57"
+  },
+  {
+   "station_name": "蚌埠",
+   "arrive_time": "08:16",
+   "start_time": "08:24"
+  },
+  {
+   "station_name": "南京",
+   "arrive_time": "10:23",
+   "start_time": "10:30"
+  },
+  {
+   "station_name": "无锡",
+   "arrive_time": "12:04",
+   "start_time": "12:08"
+  },
+  {
+   "station_name": "苏州",
+   "arrive_time": "12:30",
+   "start_time": "12:33"
+  },
+  {
+   "station_name": "上海",
+   "arrive_time": "13:29",
+   "start_time": "13:26"
+  }
+ ],
+ "pool_size": 479,
+ "hits": [
+  {
+   "idx": 6,
+   "station": "常州",
+   "code": "N186",
+   "route": "深圳→昆山",
+   "arr": 691,
+   "dep": 695,
+   "dwell": 4,
+   "pass": 696.5999999999999,
+   "other_arr": 696.5999999999999,
+   "other_dep": 696.5999999999999,
+   "other_dwell": 0.0,
+   "margin": -1.599999999999909,
+   "margin_before": 5.599999999999909,
+   "margin_after": -1.599999999999909,
+   "delta_flip": [
+    0,
+    9
+   ],
+   "forced": true,
+   "grade": "B",
+   "tags": [
+    "wait_unknown",
+    "forced",
+    "edge_outside",
+    "anchor_uncertain"
+   ],
+   "reason": "区间内位置交换成立（±15 分估算误差），具体站可能不在此处",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [
+  {
+   "idx": 9,
+   "station": "无锡",
+   "code": "G2368",
+   "route": "汉口→上海虹桥",
+   "arr": 724,
+   "dep": 728,
+   "dwell": 4,
+   "pass": 725,
+   "other_arr": 725,
+   "other_dep": 727,
+   "other_dwell": 2,
+   "margin": 1,
+   "margin_before": 1,
+   "margin_after": 1,
+   "delta_flip": [
+    9,
+    12
+   ],
+   "forced": false,
+   "grade": "C",
+   "tags": [
+    "dual_stop",
+    "wait_unknown"
+   ],
+   "reason": "双停越行：通过方也停 2 分",
+   "bucket": "weak",
+   "role": "O",
+   "extra_stations": []
+  }
+ ],
+ "coverage": {
+  "total": 18,
+  "covered": 4,
+  "ratio": 0.2222222222222222,
+  "gaps": [
+   {
+    "from": "西宁",
+    "to": "蚌埠",
+    "count": 14,
+    "guess": "陇海线（普速）",
+    "guess_hit": 12,
+    "guess_n": 14
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "gap",
+   "key": null,
+   "from": "西宁",
+   "to": "兰州",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "longhai_pu",
+   "from": "兰州",
+   "to": "徐州",
+   "count": 12
+  },
+  {
+   "type": "cor",
+   "key": "jinghu_pu",
+   "from": "徐州",
+   "to": "上海",
+   "count": 6
+  }
+ ],
+ "profile_resid": 9.156069182473523
+}

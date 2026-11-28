@@ -1,0 +1,87 @@
+{
+ "date": "2026-11-27",
+ "train": "G28",
+ "corridor": "huning_hs",
+ "target_stops": [
+  {
+   "station_name": "上海",
+   "arrive_time": "17:55",
+   "start_time": "17:55"
+  },
+  {
+   "station_name": "昆山南",
+   "arrive_time": "18:09",
+   "start_time": "18:09",
+   "virtual": true
+  },
+  {
+   "station_name": "无锡东",
+   "arrive_time": "18:25",
+   "start_time": "18:27"
+  },
+  {
+   "station_name": "南京南",
+   "arrive_time": "19:06",
+   "start_time": "19:08"
+  },
+  {
+   "station_name": "济南西",
+   "arrive_time": "21:08",
+   "start_time": "21:10"
+  },
+  {
+   "station_name": "北京南",
+   "arrive_time": "22:37",
+   "start_time": "22:49"
+  },
+  {
+   "station_name": "北京",
+   "arrive_time": "23:01",
+   "start_time": "23:01"
+  }
+ ],
+ "pool_size": 479,
+ "hits": [],
+ "weak": [],
+ "taken": [],
+ "taken_weak": [],
+ "coverage": {
+  "total": 6,
+  "covered": 1,
+  "ratio": 0.16666666666666666,
+  "gaps": [
+   {
+    "from": "无锡东",
+    "to": "北京",
+    "count": 5,
+    "guess": "京沪高铁",
+    "guess_hit": 4,
+    "guess_n": 5
+   }
+  ]
+ },
+ "route": [
+  {
+   "type": "cor",
+   "key": "huning_hs",
+   "from": "上海",
+   "to": "昆山南",
+   "count": 2
+  },
+  {
+   "type": "cor",
+   "key": "jinghu",
+   "from": "昆山南",
+   "to": "北京南",
+   "count": 5
+  },
+  {
+   "type": "cor",
+   "key": "jinghu_pu",
+   "from": "北京南",
+   "to": "北京",
+   "count": 2
+  }
+ ],
+ "profile_resid": 1.0098628664751743
+}

@@ -1,0 +1,78 @@
+{
+ "name": "京港高铁昌赣段",
+ "chain": [
+  [
+   "京港高速线昌赣段",
+   0
+  ]
+ ],
+ "vmax": 295.0,
+ "vmax_seg": 400.0,
+ "source": "chinese-railway-gtfs lines.json @20261025（官方线路里程）",
+ "km_note": "里程取自官方线路站表（京港高速线昌赣段），全线 408 km；线路所/无 12306 码的站已剔除，不影响越行判定（越行必有一方在办客站停站）",
+ "extra_probes": [],
+ "supplement": false,
+ "junctions": {},
+ "stations": [
+  {
+   "name": "南昌东",
+   "code": "NUG",
+   "km": 0.0
+  },
+  {
+   "name": "丰城东",
+   "code": "FIG",
+   "km": 57.0
+  },
+  {
+   "name": "樟树东",
+   "code": "ZOG",
+   "km": 88.0
+  },
+  {
+   "name": "新干东",
+   "code": "XGG",
+   "km": 119.0
+  },
+  {
+   "name": "峡江",
+   "code": "EJG",
+   "km": 137.0
+  },
+  {
+   "name": "吉水西",
+   "code": "JSG",
+   "km": 181.0
+  },
+  {
+   "name": "吉安西",
+   "code": "JIG",
+   "km": 204.0
+  },
+  {
+   "name": "泰和",
+   "code": "THG",
+   "km": 240.0
+  },
+  {
+   "name": "万安县",
+   "code": "WAG",
+   "km": 277.0
+  },
+  {
+   "name": "兴国西",
+   "code": "XIG",
+   "km": 329.0
+  },
+  {
+   "name": "赣县北",
+   "code": "GIG",
+   "km": 365.0
+  },
+  {
+   "name": "赣州西",
+   "code": "GOG",
+   "km": 408.0
+  }
+ ]
+}
