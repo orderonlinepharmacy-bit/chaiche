@@ -125,7 +125,9 @@
         // 否则同一段正走时不出结论、倒走时又出，等于没改。
         hubLink: cor.hubLink,
         // 补充走廊标记同理：reverse 后仍要能被识别，别在反向侧变成「主线」。
-        supplement: cor.supplement
+        supplement: cor.supplement,
+        // 物理绕行规则（Y 型分岔端头/支线站）：reverse 后必须保留
+        bypassRules: cor.bypassRules
       },
       reversed: true
     };
@@ -173,6 +175,30 @@
       if (a === null && d === null) continue;
       if (rows[i][3]) out[idx] = 1;
       last = idx;
+    }
+    return out;
+  }
+
+  // 返回该车在本走廊上「物理绕行、实际不经过」的站索引集合（与 chaiche._bypassed_indices 同源）
+  function bypassedIndices(cor, rows, reversed) {
+    var rules = cor && cor.bypassRules;
+    var out = {};
+    if (!rules || !rules.length || !rows || !rows.length) return out;
+    var names = fullStopNames(cor, rows, reversed, true);
+    var realSet = {}, i;
+    for (i = 0; i < names.length; i++) if (names[i]) realSet[names[i]] = 1;
+    var idxByName = {};
+    for (i = 0; i < cor.stations.length; i++) idxByName[cor.stations[i].name] = i;
+    for (i = 0; i < rules.length; i++) {
+      var rule = rules[i], st = rule && rule.station;
+      if (!st || realSet[st] || !(st in idxByName)) continue;
+      var ws = rule.when_stop;
+      if (ws && ws.length) {
+        var hit = false;
+        for (var j = 0; j < ws.length; j++) if (realSet[ws[j]]) { hit = true; break; }
+        if (!hit) continue;
+      }
+      out[idxByName[st]] = 1;
     }
     return out;
   }
@@ -229,8 +255,9 @@
   // 若各自取不同的最快车，两腿相加会比任何一趟真实跑完 i0→i1 的车都短，
   // 估计系统性偏早（实测 75.8% 的中间站原本如此）。优先取「同时停 i0/i/i1
   // 且区间总时分最短」的车，没有这种车时才退回逐腿取最小（与改前逐位相同）。
-  function anchorPoints(cor, trains, targetSer, reversed) {
+  function anchorPoints(cor, trains, targetSer, reversed, bypassIdx) {
     var out = {}, k, code;
+    var bset = bypassIdx || null;
     var vmax = segSpeedLimit(cor);
     var km = [];
     for (k = 0; k < cor.stations.length; k++) km.push(cor.stations[k].km);
@@ -264,6 +291,7 @@
       var limit = spanT * (1 + CFG.C37_MAX_OVER) + CFG.C37_OVER_MIN;
       var pts = {}, any = false;
       for (var i = i0 + 1; i < i1; i++) {
+        if (bset && bset[i]) continue;
         var best = null, fmin = null, bmin = null;
         for (var p = 0; p < poss.length; p++) {
           pos = poss[p];
@@ -306,9 +334,10 @@
   }
 
   // ── 目标车逐站时刻：优先实测锚点，缺的按剖面形状插值 ──────────
-  function passTimes(cor, targetSer, prof, points, virtualIdx) {
+  function passTimes(cor, targetSer, prof, points, virtualIdx, bypassIdx) {
     var res = {}, k, i;
     var vset = virtualIdx || {};
+    var bset = bypassIdx || {};
     for (k = 0; k < targetSer.length; k++) {
       var s = targetSer[k];
       if (vset[s[0]]) {
@@ -330,6 +359,7 @@
       for (i in pts) {
         if (!pts.hasOwnProperty(i)) continue;
         i = +i;
+        if (bset[i]) continue;
         var f = pts[i][0], b = pts[i][1], est = [], sw = 0;
         if (f !== null && b !== null) {
           // 双向都有时按 CFG.PASS_W_FWD 加权（C-35a，Python 侧 chaiche.py 同名同义）。
@@ -365,6 +395,7 @@
         var ia = anchors[j][0], ta = anchors[j][1];
         var ib = anchors[j + 1][0], tb = anchors[j + 1][1];
         for (i = ia + 1; i < ib; i++) {
+          if (bset[i]) continue;
           var frac;
           if (cum && (cum[ib] - cum[ia]) > 0) {
             frac = (cum[i] - cum[ia]) / (cum[ib] - cum[ia]);
@@ -377,6 +408,7 @@
 
       var prev = d0;
       for (i = i0 + 1; i < i1; i++) {
+        if (bset[i]) continue;
         var tt = known[i];
         if (tt === undefined) continue;
         tt = Math.max(tt, prev + 0.1);
@@ -1108,8 +1140,9 @@
     var pset = (corMeta.profByKind && (corMeta.profByKind[gk] || corMeta.profByKind['*'])) || {};
     var p2 = reversed ? pset.rev : pset.fwd;
     if (!p2) { S4PT_CACHE[ck] = null; return null; }
-    var pts = anchorPoints(corGeo, kindTrains(corMeta, gk), ser, reversed);
-    var v = passTimes(corGeo, ser, p2, pts, virtualIndices(corGeo, trains[code], reversed));
+    var bidx = bypassedIndices(corGeo, trains[code], reversed);
+    var pts = anchorPoints(corGeo, kindTrains(corMeta, gk), ser, reversed, bidx);
+    var v = passTimes(corGeo, ser, p2, pts, virtualIndices(corGeo, trains[code], reversed), bidx);
     S4PT_CACHE[ck] = v;
     return v;
   }
@@ -1475,9 +1508,10 @@
     var gk = pickGroup(cor, c, targetSer);
     var pset = (cor.profByKind && (cor.profByKind[gk] || cor.profByKind['*'])) || {};
     var prof = nm.reversed ? pset.rev : pset.fwd;
-    var points = anchorPoints(c, kindTrains(cor, gk), targetSer, nm.reversed);
+    var bidx = bypassedIndices(c, raw, nm.reversed);
+    var points = anchorPoints(c, kindTrains(cor, gk), targetSer, nm.reversed, bidx);
     var vidx = virtualIndices(c, raw, nm.reversed);
-    var pt = passTimes(c, targetSer, prof, points, vidx);
+    var pt = passTimes(c, targetSer, prof, points, vidx, bidx);
     var resid = (prof && prof.residMed) || 0;
     // C-6：容差是**走廊级**常量（全池 P90，clamp 1–9），由 build_site 写入数据包。
     // 不能按目标车的速度档现算——同一对车从两侧看档位不同，tol 就不同，
@@ -1515,6 +1549,7 @@
 
     var rows = [];
     for (var i = lo; i <= hi; i++) {
+      if (bidx[i]) continue;               // 物理绕行站（不经过）：不出表、不计踩空
       var s = tgtMap[i];
       var isVirt = !!vidx[i];
       var st = c.stations[i];
@@ -1535,9 +1570,10 @@
       });
     }
 
-    var nMid = hi - lo - 1;
+    var nMid = Math.max(0, rows.length - 2);
     var nEmpty = 0, nPend = 0;
     for (i = lo + 1; i < hi; i++) {
+      if (bidx[i]) continue;
       if ((tgtMap[i] && !vidx[i]) || hitIdx[i]) continue;
       if (weakIdx[i]) nPend++; else nEmpty++;
     }

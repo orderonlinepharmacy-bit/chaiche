@@ -1124,6 +1124,34 @@ def _virtual_indices(cor, stops):
     return out
 
 
+def _bypassed_indices(cor, stops):
+    """返回该车在本走廊上「物理绕行、实际不经过」的站索引集合。
+
+    来源：cor['bypass_rules']（如京广高铁杜家坎所 Y 型分岔：停北京西且不停北京丰台
+    的车次走京西联络线，不经北京丰台；京哈高铁不停沈阳站的车次经皇姑屯所直通沈阳北；
+    京九正线不停商丘站的车次经商丘南直通；沪昆高铁经贵阳枢纽直通不进贵阳北）。
+    返回的是当前（可能已反转的）cor['stations'] 下的索引集合。
+    """
+    rules = cor.get('bypass_rules')
+    if not rules or not stops:
+        return set()
+    real_names = {s.get('station_name') for s in stops
+                  if s.get('station_name') and not s.get('virtual')}
+    if not real_names:
+        return set()
+    cmap = {s['name']: i for i, s in enumerate(cor.get('stations') or [])}
+    out = set()
+    for rule in rules:
+        st = rule.get('station')
+        if not st or st in real_names or st not in cmap:
+            continue
+        when_stop = rule.get('when_stop')
+        if when_stop and not any(w in real_names for w in when_stop):
+            continue
+        out.add(cmap[st])
+    return out
+
+
 # ────────────────────────────── 剖面拟合 ──────────────────────────────
 
 def solve_ls(A, b):
@@ -1563,7 +1591,7 @@ def fit_profile(cor, stops_by_train, verbose=True):
             'resid_med': med, 'resid_p90': p90, 'degenerate': degen}
 
 
-def anchor_points(cor, stops_by_train, target_ser):
+def anchor_points(cor, stops_by_train, target_ser, bypass_idx=None):
     """对目标车每对相邻锚点之间的每个中间站，找「实测绝对时分」。
 
     做法：任何一趟同时停靠锚点 i0 和中间站 i 的车，它的
@@ -1618,8 +1646,11 @@ def anchor_points(cor, stops_by_train, target_ser):
             continue
         span_t = target_ser[k + 1][1] - target_ser[k][2]     # 目标车本段时长
         limit = span_t * (1.0 + C37_MAX_OVER) + C37_OVER_MIN
+        bset = set(bypass_idx) if bypass_idx else set()
         pts = {}
         for i in range(i0 + 1, i1):
+            if i in bset:
+                continue
             best = None            # (区间总时分, 前向腿, 后向腿) 同一趟标杆车
             fmin = bmin = None     # 逐腿最小，仅作同车缺失时的回退
             for pos in poss:
@@ -1659,7 +1690,8 @@ def anchor_points(cor, stops_by_train, target_ser):
     return out
 
 
-def pass_times(cor, target_ser, prof, points=None, virtual_idx=None):
+def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
+               bypass_idx=None):
     """目标车在各站时刻。
 
     优先用「同锚点实测时分」定位中间站：前向、后向各一个估计。
@@ -1670,6 +1702,7 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None):
     virtual=True（按通过处理，不触发 zero_dwell/办客），并给该段插值站标 virtual_leg=True。
     """
     vset = set(virtual_idx) if virtual_idx else set()
+    bset = set(bypass_idx) if bypass_idx else set()
     res = {}
     for i, a, d, dw, nm in target_ser:
         if i in vset:
@@ -1692,6 +1725,8 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None):
         dlegs = {}                                   # C-32b：该站两腿估计的分歧
         half = ((prof or {}).get('c') or 0) / 2.0    # 单方向的加减速修正量
         for i, (f, b) in pts.items():
+            if i in bset:
+                continue
             if f is not None and b is not None:
                 # 双向都有时按 PASS_W_FWD 加权（C-35a）。等权只能抵消随机噪声，
                 # 「通过 vs 停车」是系统偏差，两侧都要各自修正；后向腿还会被
@@ -1730,6 +1765,8 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None):
             ia, ta = anchors[j]
             ib, tb = anchors[j + 1]
             for i in range(ia + 1, ib):
+                if i in bset:
+                    continue
                 if cum and cum_span > 0 and (cum[ib] - cum[ia]) > 0:
                     frac = (cum[i] - cum[ia]) / (cum[ib] - cum[ia])
                 else:
@@ -1738,6 +1775,8 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None):
 
         prev = d0
         for i in range(i0 + 1, i1):
+            if i in bset:
+                continue
             t = known.get(i)
             if t is None:
                 continue
@@ -2066,8 +2105,9 @@ def same_source_pt(cor, pool_stops, code, prof=None):
     if prof2 is None:
         _PT_CACHE[k] = (sig, None)
         return None
-    v = pass_times(cor, ser, prof2, anchor_points(cor, sub, ser),
-                   _virtual_indices(cor, st))
+    bidx = _bypassed_indices(cor, st)
+    v = pass_times(cor, ser, prof2, anchor_points(cor, sub, ser, bidx),
+                   _virtual_indices(cor, st), bidx)
     _PT_CACHE[k] = (sig, v)
     return v
 
@@ -2959,14 +2999,18 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
 
 
 def rows_table(sts, tgt, by_idx, weak_idx, pt, lo, hi, code, start_no=None,
-               head=True, tail=True):
+               head=True, tail=True, bypass_idx=None):
     """逐站表格的行（markdown）。单走廊报告与拼接报告共用，避免两处逻辑分叉。
 
     start_no 给定时行号从 start_no 起连续编号——拼接后每段单独成表，
     用走廊内的绝对索引会出现「1,2,3 然后 27,28,29」这种跳号。
     """
+    bset = set(bypass_idx) if bypass_idx else set()
     out = []
-    for k, i in enumerate(range(lo, hi + 1)):
+    row_k = 0
+    for i in range(lo, hi + 1):
+        if i in bset or (i not in tgt and i not in pt):
+            continue
         nm = sts[i]['name']
         km = sts[i].get('km')
         km_s = '%s' % km if km is not None else '—'
@@ -3001,7 +3045,8 @@ def rows_table(sts, tgt, by_idx, weak_idx, pt, lo, hi, code, start_no=None,
                 g = 'C'
             else:
                 res, det, plate, dws, g = '踩空', '—', '—', '—', '—'
-        no = (start_no + k) if start_no is not None else i
+        no = (start_no + row_k) if start_no is not None else i
+        row_k += 1
         out.append('| %d | %s | %s | %s | %s | %s | %s | %s | %s |'
                    % (no, nm, km_s, cell, res, det, plate, dws, g))
     return out
@@ -3080,10 +3125,11 @@ def taken_table(all_take):
 
 def build_report(cor, target_code, target_ser, pt, hits, weak, notes, prof, day, calls,
                  snap_day=None, stale=False, taken=None, taken_weak=None, cov=None,
-                 vidx=None, sched=None):
+                 vidx=None, sched=None, bidx=None):
     taken = taken or []
     taken_weak = taken_weak or []
     vset = set(vidx) if vidx else set()
+    bset = set(bidx) if bidx else set()
     sts = cor['stations']
     tgt = {i: (a, d, dw) for i, a, d, dw, nm in target_ser if i not in vset}
     lo, hi = target_ser[0][0], target_ser[-1][0]
@@ -3092,12 +3138,12 @@ def build_report(cor, target_code, target_ser, pt, hits, weak, notes, prof, day,
         by_idx.setdefault(h['idx'], []).append(h)
     for h in weak:
         weak_idx.setdefault(h['idx'], []).append(h)
-    n_mid = hi - lo - 1
+    n_mid = sum(1 for i in range(lo + 1, hi) if i not in bset)
     n_cars = len({h['code'] for h in hits})
     n_empty = sum(1 for i in range(lo + 1, hi)
-                  if i not in tgt and i not in by_idx and i not in weak_idx)
+                  if i not in bset and i not in tgt and i not in by_idx and i not in weak_idx)
     n_pend = sum(1 for i in range(lo + 1, hi)
-                 if i not in tgt and i not in by_idx and i in weak_idx)
+                 if i not in bset and i not in tgt and i not in by_idx and i in weak_idx)
 
     L = []
     A = L.append
@@ -3143,14 +3189,15 @@ def build_report(cor, target_code, target_ser, pt, hits, weak, notes, prof, day,
     A('')
     A('| # | 车站 | 里程 | %s | 结算 | 车次 | 水牌 | 对方停站 | 置信 |' % target_code)
     A('|---|---|---|---|---|---|---|---|---|')
-    L.extend(rows_table(sts, tgt, by_idx, weak_idx, pt, lo, hi, target_code))
+    L.extend(rows_table(sts, tgt, by_idx, weak_idx, pt, lo, hi, target_code,
+                        bypass_idx=bset))
     A('')
 
     L.extend(hits_detail(sorted(hits, key=lambda x: x['idx']), target_code))
     L.extend(weak_detail(sorted(weak, key=lambda x: x['idx']), target_code))
 
     empty = [sts[i]['name'] for i in range(lo + 1, hi)
-             if i not in tgt and i not in by_idx and i not in weak_idx]
+             if i not in bset and i not in tgt and i not in by_idx and i not in weak_idx]
 
     # 反方向：谁在本车待避期间越过它。
     # 慢车（普速、被待避的车）走的是这个方向，只报「我踩了谁」的话永远是 0 条。
@@ -3503,7 +3550,9 @@ def build_route_report(code, plan, corridors, day, verbose=True,
                 prev_cor = pb
                 break
         dup = bool(prev_cor and prev_cor['to'] == res['cor']['stations'][lo]['name'])
-        nrows = hi - lo + 1 - (1 if join else 0) - (1 if dup else 0)
+        _bset_b = res.get('bidx') or set()
+        _nbyp = sum(1 for i in range(lo + (1 if dup else 0), hi + 1) if i in _bset_b)
+        nrows = hi - lo + 1 - (1 if join else 0) - (1 if dup else 0) - _nbyp
         blocks.append({'type': 'cor', 'key': key, 'name': res['cor']['name'],
                        'res': res, 'lo': lo, 'hi': hi, 'join': join, 'dup': dup,
                        'nrows': max(nrows, 0),
@@ -3557,12 +3606,13 @@ def build_route_report(code, plan, corridors, day, verbose=True,
             take_tr.add(h['code'])
             _push(all_take, seen_take, h)
         vset = res.get('vidx') or set()
+        bset_b = res.get('bidx') or set()
         tgt_i = {x[0] for x in res['ser'] if x[0] not in vset}
         n_rows += b['nrows']
         hit_i = {h['idx'] for h in res['hits']}
         weak_i = {h['idx'] for h in res['weak']}
         n_empty += sum(1 for i in range(b['lo'], b['hi'] + 1)
-                       if i not in tgt_i and i not in hit_i and i not in weak_i)
+                       if i not in bset_b and i not in tgt_i and i not in hit_i and i not in weak_i)
 
     L = []
     A = L.append
@@ -3682,7 +3732,8 @@ def build_route_report(code, plan, corridors, day, verbose=True,
         L.extend(rows_table(res['cor']['stations'], tgt, by_idx, weak_idx, res['pt'],
                             b['lo'] + (1 if b.get('dup') else 0), b['hi'], code,
                             start_no=no + 1,
-                            head=(k == 0), tail=(k == len(blocks) - 1)))
+                            head=(k == 0), tail=(k == len(blocks) - 1),
+                            bypass_idx=res.get('bidx')))
         no += b['nrows']
         A('')
 
@@ -3697,11 +3748,12 @@ def build_route_report(code, plan, corridors, day, verbose=True,
         for b in cor_blocks:
             res = b['res']
             vset = res.get('vidx') or set()
+            bset_b = res.get('bidx') or set()
             tgt_i = {x[0] for x in res['ser'] if x[0] not in vset}
             hit_i = {h['idx'] for h in res['hits']}
             weak_i = {h['idx'] for h in res['weak']}
             for i in range(b['lo'] + 1, b['hi']):
-                if i not in tgt_i and i not in hit_i and i not in weak_i:
+                if i not in bset_b and i not in tgt_i and i not in hit_i and i not in weak_i:
                     nm.append(res['cor']['stations'][i]['name'])
         A('、'.join(nm))
         A('')
@@ -3753,9 +3805,10 @@ def _analyze_on(code, cor, payload, tstops, verbose=True):
     if len(ser) < 2:
         return None
     gkey, gsub, prof = pick_profile(cor, payload['stops'], code, verbose)
-    points = anchor_points(cor, gsub, ser)
+    bidx = _bypassed_indices(cor, tstops)
+    points = anchor_points(cor, gsub, ser, bidx)
     vidx = _virtual_indices(cor, tstops)
-    pt = pass_times(cor, ser, prof, points, vidx)
+    pt = pass_times(cor, ser, prof, points, vidx, bidx)
     if verbose and points:
         warn('[锚点] %d 段有实测，覆盖 %d 个中间站'
              % (len(points), sum(len(v) for v in points.values())))
@@ -3795,7 +3848,7 @@ def _analyze_on(code, cor, payload, tstops, verbose=True):
             'tol_src': tol_src,
             'group': gkey, 'points': points, 'terminal': term,
             'no_terminal_data': term is None,
-            'vidx': vidx, 'sched': (payload.get('sched') or {}).get(code),
+            'vidx': vidx, 'bidx': bidx, 'sched': (payload.get('sched') or {}).get(code),
             'hits': hits, 'weak': weak, 'notes': notes,
             'taken': taken, 'taken_weak': taken_weak}
 
@@ -3955,7 +4008,8 @@ def analyze(code, day=None, corridor=None, verbose=True, reuse=SNAPSHOT_REUSE,
     md = build_report(cor, code, target_ser, pt, hits, weak, notes, prof, day, calls,
                       snap_day=snap_day, stale=stale,
                       taken=taken, taken_weak=taken_weak, cov=cov,
-                      vidx=res.get('vidx'), sched=res.get('sched'))
+                      vidx=res.get('vidx'), sched=res.get('sched'),
+                      bidx=res.get('bidx'))
     return md
 
 

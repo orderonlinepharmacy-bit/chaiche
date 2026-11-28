@@ -590,6 +590,8 @@ def main():
             'profByKind': prof_by_kind,
             'codeGroup': code_group,
         }
+        if cor.get('bypass_rules'):
+            out['corridors'][key]['bypassRules'] = cor['bypass_rules']
         pools[key] = {'trains': trains, 'ext': ext}
         out['codes'][key] = ','.join(sorted(trains))
         stat = ' '.join('%s:%s/%s' % (g, (v['fwd'] or {}).get('residMed'),
