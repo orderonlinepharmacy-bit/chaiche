@@ -54,7 +54,12 @@
     // Python 侧叫 chaiche.C20_RUN_RATIO / C20_CRUISE_RATIO / C20_STOP_LOSS，必须同值。
     C20_RUN_RATIO: 0.60,
     C20_CRUISE_RATIO: 0.65,
-    C20_STOP_LOSS: 3.5
+    C20_STOP_LOSS: 3.5,
+    // C-40（2026-11-28）：区段最快车物理速度天花板护栏（整锚点拒绝，不拆双腿）。
+    // Python 侧叫 chaiche.CEIL_ALPHA / CEIL_TOL / CEIL_STOP_LOSS，必须同值。
+    CEIL_ALPHA: 0.90,
+    CEIL_TOL: 2.0,
+    CEIL_STOP_LOSS: 3.5
   };
 
   // 2026-11-06 用户裁决：把「区间均速物理上限」与 C-19 的旅行速度 vmax 解耦。
@@ -361,7 +366,7 @@
   }
 
   // ── 目标车逐站时刻：优先实测锚点，缺的按剖面形状插值 ──────────
-  function passTimes(cor, targetSer, prof, points, virtualIdx, bypassIdx) {
+  function passTimes(cor, targetSer, prof, points, virtualIdx, bypassIdx, ceilEnv) {
     var res = {}, k, i;
     var vset = virtualIdx || {};
     var bset = bypassIdx || {};
@@ -374,6 +379,7 @@
       }
     }
     var cum = prof ? prof.cum : null;
+    var ceilDist = (ceilEnv && cum && cum.length) ? ceilEnv.dist : null;
     var half = ((prof && prof.c) || 0) / 2;
 
     for (k = 0; k < targetSer.length - 1; k++) {
@@ -394,6 +400,7 @@
         i = +i;
         if (bset[i]) continue;
         var f = pts[i][0], b = pts[i][1], est = [], sw = 0;
+        var val = null, dl = null;
         if (f !== null && b !== null) {
           // 双向都有时按 CFG.PASS_W_FWD 加权（C-35a，Python 侧 chaiche.py 同名同义）。
           // 等权只能抵消随机噪声，「通过 vs 停车」是系统偏差，两侧必须各自修正；
@@ -407,12 +414,12 @@
                 (est[0][0] - est[1][0]) >= Math.max(CFG.PASS_OVER_MIN, CFG.PASS_OVER_PCT * spanT)) {
               continue;
             }
-            known[i] = sw > 0
+            val = sw > 0
               ? est.reduce(function (acc, e) { return acc + e[0] * e[1]; }, 0) / sw
               : est[0][0];
             // 两条腿都在时才谈「分歧」。|d| = |(d0+f-half)-(a1-b+half)|
             // = |span_donor - span_t - c|，纯时刻表量，零额外成本。
-            if (est.length === 2) dlegs[i] = Math.abs(est[0][0] - est[1][0]);
+            if (est.length === 2) dl = Math.abs(est[0][0] - est[1][0]);
           }
         } else if (f !== null) {
           // 测量车是「进站停车」，目标车是「通过」，那一下减速不用付
@@ -421,7 +428,7 @@
             if (cum && cum.length && (t - profEst(i)) >= Math.max(CFG.PASS_SINGLE_MIN, CFG.PASS_SINGLE_PCT * spanT)) {
               continue;
             }
-            known[i] = t;
+            val = t;
           }
         } else if (b !== null) {
           t = a1 - b + half;
@@ -429,8 +436,22 @@
             if (cum && cum.length && (profEst(i) - t) >= Math.max(CFG.PASS_SINGLE_MIN, CFG.PASS_SINGLE_PCT * spanT)) {
               continue;
             }
-            known[i] = t;
+            val = t;
           }
+        }
+
+        if (val !== null) {
+          // C-40（2026-11-28）：区段最快车物理速度天花板护栏（与 chaiche.py 逐位同构）
+          if (ceilDist) {
+            var tEarly = d0 + CFG.CEIL_ALPHA * (ceilDist[i0][i] + CFG.CEIL_STOP_LOSS / 2);
+            var tLate = a1 - CFG.CEIL_ALPHA * (ceilDist[i][i1] + CFG.CEIL_STOP_LOSS / 2);
+            if (tEarly <= tLate + 2 * CFG.CEIL_TOL &&
+                (val < tEarly - CFG.CEIL_TOL || val > tLate + CFG.CEIL_TOL)) {
+              continue;
+            }
+          }
+          known[i] = val;
+          if (dl !== null) dlegs[i] = dl;
         }
       }
 
@@ -1306,6 +1327,131 @@
   // A 端原有通过时刻（analyze 里按目标车算的那份 pt）不受本函数影响。
   // 缓存键隔离 走廊 / 方向 / 数据日期 / 车次：S4PT_DAY 由 analyze() 按
   // data.builtAt 设定，页面单次会话数据版本不变，数据包更新后键自然失效。
+  // C-40：走廊各站对物理最快纯运行下界矩阵 dist[a][b]（与 chaiche.py corridor_ceiling 逐位同构）
+  var CEIL_CACHE = {};
+  function corridorCeiling(corMeta, corGeo, trains, reversed) {
+    var st = (corGeo && corGeo.stations) || [];
+    var n = st.length;
+    if (n < 2 || !trains) return null;
+    var ck = ((corMeta && corMeta.key) || corGeo.key || '') + '|' +
+      (reversed ? 'R' : 'F') + '|' + S4PT_DAY;
+    if (CEIL_CACHE.hasOwnProperty(ck)) return CEIL_CACHE[ck];
+    if (!corGeo._ext && corMeta && corMeta.ext) corGeo._ext = corMeta.ext;
+
+    var vmax = segSpeedLimit(corGeo);
+    var kms = [], corNames = [], i, k, a, b;
+    for (i = 0; i < n; i++) {
+      kms.push(st[i].km);
+      corNames.push(st[i].name);
+    }
+    var lineExtra = corGeo.lineExtra || (corMeta && corMeta.lineExtra) || [];
+    var rawPairs = {};
+    for (var code in trains) {
+      if (!trains.hasOwnProperty(code)) continue;
+      var rows = trains[code];
+      if (!corDirOk(corGeo, rows, reversed)) continue;
+      var ser = stopSeries(corGeo, rows, reversed, false);
+      if (ser.length < 2) continue;
+      var realNames = fullStopNames(corGeo, rows, reversed, true);
+      if (!linePaceOk(corGeo, ser, realNames, corNames, lineExtra)) continue;
+      var m = ser.length;
+      for (var qi = 0; qi < m - 1; qi++) {
+        a = ser[qi][0];
+        var da = ser[qi][2];
+        var ka = kms[a];
+        var dwMid = 0;
+        for (var qj = qi + 1; qj < m; qj++) {
+          if (qj > qi + 1) dwMid += ser[qj - 1][3];
+          b = ser[qj][0];
+          if (b <= a) continue;
+          var dt = ser[qj][1] - da;
+          if (dt <= 0) continue;
+          var kb = kms[b];
+          if (ka !== null && ka !== undefined && kb !== null && kb !== undefined && kb > ka) {
+            if ((kb - ka) / (dt / 60) > vmax) continue;
+          }
+          var nMid = qj - qi - 1;
+          var tPure = dt - dwMid - (1 + nMid) * CFG.CEIL_STOP_LOSS;
+          if (tPure <= 0) continue;
+          if (ka !== null && ka !== undefined && kb !== null && kb !== undefined && kb > ka) {
+            if ((kb - ka) / (tPure / 60) > vmax) continue;
+          }
+          var pk = a + ',' + b;
+          (rawPairs[pk] = rawPairs[pk] || []).push(tPure);
+        }
+      }
+    }
+
+    var pairMin = {}, pairList = [];
+    for (var key in rawPairs) {
+      if (!rawPairs.hasOwnProperty(key)) continue;
+      var vals = rawPairs[key];
+      vals.sort(function (x, y) { return x - y; });
+      var idx = vals.length >= 5 ? Math.min(vals.length - 1, Math.floor(vals.length * 0.05)) : 0;
+      var sp = key.split(',');
+      pairMin[key] = vals[idx];
+      pairList.push([+sp[0], +sp[1], vals[idx]]);
+    }
+
+    var segMin = new Array(n - 1);
+    for (k = 0; k < n - 1; k++) {
+      var adjKey = k + ',' + (k + 1);
+      if (adjKey in pairMin) {
+        segMin[k] = pairMin[adjKey];
+        continue;
+      }
+      var bestSpan = null, bestEst = null;
+      for (var pi = 0; pi < pairList.length; pi++) {
+        var p = pairList[pi];
+        a = p[0]; b = p[1];
+        if (a <= k && b >= k + 1) {
+          var span = b - a;
+          if (bestSpan !== null && span > bestSpan) continue;
+          var ka2 = kms[a], kb2 = kms[b], kk = kms[k], kk1 = kms[k + 1], est;
+          if (ka2 !== null && ka2 !== undefined && kb2 !== null && kb2 !== undefined &&
+              kk !== null && kk !== undefined && kk1 !== null && kk1 !== undefined &&
+              kb2 > ka2 && kk1 > kk) {
+            est = p[2] * ((kk1 - kk) / (kb2 - ka2));
+          } else {
+            est = p[2] / span;
+          }
+          if (bestSpan === null || span < bestSpan || est < bestEst) {
+            bestSpan = span;
+            bestEst = est;
+          }
+        }
+      }
+      segMin[k] = bestEst !== null ? bestEst : 0;
+    }
+
+    var INF = 1e18;
+    var dist = new Array(n);
+    for (i = 0; i < n; i++) {
+      dist[i] = new Array(n);
+      for (var j = 0; j < n; j++) dist[i][j] = (i === j) ? 0 : INF;
+    }
+    for (k = 0; k < n - 1; k++) dist[k][k + 1] = segMin[k];
+    for (var pl = 0; pl < pairList.length; pl++) {
+      a = pairList[pl][0]; b = pairList[pl][1];
+      if (pairList[pl][2] < dist[a][b]) dist[a][b] = pairList[pl][2];
+    }
+    for (var length = 2; length < n; length++) {
+      for (a = 0; a < n - length; a++) {
+        b = a + length;
+        var best = dist[a][b];
+        for (var mid = a + 1; mid < b; mid++) {
+          var vv = dist[a][mid] + dist[mid][b];
+          if (vv < best) best = vv;
+        }
+        dist[a][b] = best;
+      }
+    }
+
+    var env = { dist: dist };
+    CEIL_CACHE[ck] = env;
+    return env;
+  }
+
   var S4PT_CACHE = {};
   var S4PT_DAY = '';
   function sameSourcePt(corMeta, corGeo, trains, code, reversed, ser) {
@@ -1320,7 +1466,8 @@
     if (!p2) { S4PT_CACHE[ck] = null; return null; }
     var bidx = bypassedIndices(corGeo, trains[code], reversed);
     var pts = anchorPoints(corGeo, kindTrains(corMeta, gk), ser, reversed, bidx);
-    var v = passTimes(corGeo, ser, p2, pts, virtualIndices(corGeo, trains[code], reversed), bidx);
+    var v = passTimes(corGeo, ser, p2, pts, virtualIndices(corGeo, trains[code], reversed), bidx,
+                      corridorCeiling(corMeta, corGeo, trains, reversed));
     S4PT_CACHE[ck] = v;
     return v;
   }
@@ -1689,7 +1836,8 @@
     var bidx = bypassedIndices(c, raw, nm.reversed);
     var points = anchorPoints(c, kindTrains(cor, gk), targetSer, nm.reversed, bidx);
     var vidx = virtualIndices(c, raw, nm.reversed);
-    var pt = passTimes(c, targetSer, prof, points, vidx, bidx);
+    var pt = passTimes(c, targetSer, prof, points, vidx, bidx,
+                       corridorCeiling(cor, c, cor.trains, nm.reversed));
     var resid = (prof && prof.residMed) || 0;
     // C-6：容差是**走廊级**常量（全池 P90，clamp 1–9），由 build_site 写入数据包。
     // 不能按目标车的速度档现算——同一对车从两侧看档位不同，tol 就不同，

@@ -213,13 +213,13 @@
    "arr": 513,
    "dep": 519,
    "dwell": 6,
-   "pass": 515.4400025590569,
-   "other_arr": 515.4400025590569,
-   "other_dep": 515.4400025590569,
+   "pass": 515.093207059299,
+   "other_arr": 515.093207059299,
+   "other_dep": 515.093207059299,
    "other_dwell": 0.0,
-   "margin": 2.440002559056893,
-   "margin_before": 2.440002559056893,
-   "margin_after": 3.559997440943107,
+   "margin": 2.0932070592989476,
+   "margin_before": 2.0932070592989476,
+   "margin_after": 3.9067929407010524,
    "delta_flip": [
     8,
     22
@@ -230,6 +230,36 @@
     "wait_evidence"
    ],
    "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 14,
+   "station": "衢州",
+   "code": "G219",
+   "route": "上海虹桥→张家界西",
+   "arr": 530,
+   "dep": 536,
+   "dwell": 6,
+   "pass": 535.3453946723283,
+   "other_arr": 535.3453946723283,
+   "other_dep": 535.3453946723283,
+   "other_dwell": 0.0,
+   "margin": 0.6546053276716748,
+   "margin_before": 5.345394672328325,
+   "margin_after": 0.6546053276716748,
+   "delta_flip": [
+    11,
+    22
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_inside"
+   ],
+   "reason": "通过式越行，余量不足 1 分但在估算误差内",
    "bucket": "hits",
    "role": "O",
    "extra_stations": []
@@ -301,13 +331,13 @@
    "arr": 1061,
    "dep": 1067,
    "dwell": 6,
-   "pass": 1063.0,
-   "other_arr": 1063.0,
-   "other_dep": 1063.0,
+   "pass": 1062.8731438257757,
+   "other_arr": 1062.8731438257757,
+   "other_dep": 1062.8731438257757,
    "other_dwell": 0.0,
-   "margin": 2.0,
-   "margin_before": 2.0,
-   "margin_after": 4.0,
+   "margin": 1.8731438257757418,
+   "margin_before": 1.8731438257757418,
+   "margin_after": 4.126856174224258,
    "delta_flip": [
     43,
     53
@@ -320,9 +350,7 @@
    "reason": "本车停站期间该车进站又出站（后到先走）",
    "bucket": "hits",
    "role": "O",
-   "extra_stations": [
-    "曲靖北"
-   ]
+   "extra_stations": []
   }
  ],
  "taken_weak": [],

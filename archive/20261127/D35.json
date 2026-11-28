@@ -117,6 +117,32 @@
    "extra_stations": []
   },
   {
+   "idx": 40,
+   "station": "孝感",
+   "code": "V1006",
+   "route": "周口→广州白云",
+   "arr": 1135,
+   "dep": 1145,
+   "dwell": 10,
+   "pass": 1140.3314823397607,
+   "other_arr": 1140.3314823397607,
+   "other_dep": 1140.3314823397607,
+   "other_dwell": 0.0,
+   "margin": 4.668517660239331,
+   "margin_before": 5.331482339760669,
+   "margin_after": 4.668517660239331,
+   "delta_flip": null,
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
    "idx": 61,
    "station": "广州北",
    "code": "V3205",

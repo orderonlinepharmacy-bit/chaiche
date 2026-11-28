@@ -115,6 +115,13 @@ PASS_SINGLE_PCT = 0.08      # C-38b 单腿慢车供体相对剖面偏差的区�
 C20_RUN_RATIO = 0.60        # C-20b 扣除中间停站后的纯运行均速恢复门槛（× ref）
 C20_CRUISE_RATIO = 0.65     # C-20c 扣除中间停站与起停加减速损耗后的纯巡航均速门槛（× ref）
 C20_STOP_LOSS = 3.5         # C-20c 单次中间停站加减速起停损耗常数（分）
+# C-40（2026-11-28）：区段最快车物理速度天花板护栏（整锚点拒绝，绝不拆双腿）。
+# 从本走廊同向本线车实测时刻表推算任意站对 (a, b) 的物理最快纯运行下界 T_min(a, b)
+# （缺失相邻段按最小跨度大区间里程比例保守继承 + DAG 最短路松弛），再校验每个锚点最终估计值
+# 是否落在 [t_early - CEIL_TOL, t_late + CEIL_TOL] 内；超界则整锚点放弃并退回剖面插值。
+CEIL_ALPHA = 0.90           # 物理天花板安全折算系数（预留 10% 冗余，不误杀多限速区段）
+CEIL_TOL = 2.0              # 天花板边界容差（分）
+CEIL_STOP_LOSS = 3.5        # 推算纯运行下界的单次起停损耗常数（分，独立于剖面 c）
 
 
 def segment_speed_limit(cor):
@@ -1725,12 +1732,14 @@ def anchor_points(cor, stops_by_train, target_ser, bypass_idx=None):
 
 
 def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
-               bypass_idx=None):
+               bypass_idx=None, ceil_env=None):
     """目标车在各站时刻。
 
     优先用「同锚点实测时分」定位中间站：前向、后向各一个估计。
       · 两边都有 → 按 `PASS_W_FWD`/`1-PASS_W_FWD` 加权（C-35a），不再等权；
       · 只有一边 → 只用那一个（权重自动归一，与改动前逐位相同）。
+    C-40：传入 `ceil_env` 时，对每个锚点最终估计值校验物理速度天花板包络
+    `[t_early - CEIL_TOL, t_late + CEIL_TOL]`；超界则整锚点放弃并退回剖面插值。
     没有实测的站，退到剖面比例插值。最后做单调性校正并夹在 (发点, 到点) 区间内。
     virtual_idx 标明哪些站索引是「GTFS 轨迹实证虚拟衔接点」：标记为 stop=False,
     virtual=True（按通过处理，不触发 zero_dwell/办客），并给该段插值站标 virtual_leg=True。
@@ -1746,6 +1755,7 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
             res[i] = {'arr': a, 'dep': d, 'dwell': dw, 'stop': True, 'name': nm,
                       'dleg': None}
     cum = prof['cum'] if prof else None
+    ceil_dist = ceil_env['dist'] if (ceil_env and cum) else None
     points = points or {}
 
     for k in range(len(target_ser) - 1):
@@ -1768,6 +1778,8 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
         for i, (f, b) in pts.items():
             if i in bset:
                 continue
+            val = None
+            dl = None
             if f is not None and b is not None:
                 # 双向都有时按 PASS_W_FWD 加权（C-35a）。等权只能抵消随机噪声，
                 # 「通过 vs 停车」是系统偏差，两侧都要各自修正；后向腿还会被
@@ -1789,11 +1801,11 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
                         continue
                     sw = sum(w for _, w in est)
                     # 越界守卫吃掉一条腿时 sw 只剩一项的权重，除法即还原该腿本身
-                    known[i] = (sum(v * w for v, w in est) / sw) if sw > 0 else est[0][0]
+                    val = (sum(v * w for v, w in est) / sw) if sw > 0 else est[0][0]
                     if len(est) == 2:
                         # 两条腿都在时才谈「分歧」。|d| = |(d0+f-half)-(a1-b+half)|
                         # = |span_donor - span_t - c|，纯时刻表量，零额外成本。
-                        dlegs[i] = abs(est[0][0] - est[1][0])
+                        dl = abs(est[0][0] - est[1][0])
             elif f is not None:
                 # 测量车是「进站停车」，目标车是「通过」。进站那一下减速
                 # 目标车不用付，所以前向估计要往前挪半个停站惩罚。
@@ -1802,14 +1814,27 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
                     # C-38b 单腿慢车供体守卫：前向单腿比剖面偏晚过多时退回剖面
                     if cum and (t - _prof_est(i)) >= max(PASS_SINGLE_MIN, PASS_SINGLE_PCT * span_t):
                         continue
-                    known[i] = t
+                    val = t
             elif b is not None:
                 t = a1 - b + half
                 if d0 < t < a1:
                     # C-38b 单腿慢车供体守卫：后向单腿比剖面偏早过多时退回剖面
                     if cum and (_prof_est(i) - t) >= max(PASS_SINGLE_MIN, PASS_SINGLE_PCT * span_t):
                         continue
-                    known[i] = t
+                    val = t
+
+            if val is not None:
+                # C-40（2026-11-28）：区段最快车物理速度天花板护栏（整锚点拒绝，不拆双腿）。
+                # 若锚点估计值迫使 i0→i 或 i→i1 跑出超越本走廊最快物理下界的时间，则整点退回剖面插值。
+                if ceil_dist is not None:
+                    t_early = d0 + CEIL_ALPHA * (ceil_dist[i0][i] + CEIL_STOP_LOSS / 2.0)
+                    t_late = a1 - CEIL_ALPHA * (ceil_dist[i][i1] + CEIL_STOP_LOSS / 2.0)
+                    if (t_early <= t_late + 2.0 * CEIL_TOL
+                            and (val < t_early - CEIL_TOL or val > t_late + CEIL_TOL)):
+                        continue
+                known[i] = val
+                if dl is not None:
+                    dlegs[i] = dl
 
         # C-38b 单调性清理：若相邻已知锚点违反时间单调（被慢供体拉偏反超下一站），
         # 剔除偏离剖面更远的坏锚点，防止多站被压成同一分钟。
@@ -2200,6 +2225,123 @@ def profile_cached(cor, pool, code):
     return '*', pool, cache.get('*') if '*' in cache else None
 
 
+_CEIL_CACHE = {}
+
+
+def corridor_ceiling(cor, pool_stops):
+    """C-40：推算走廊各站对 (a, b) 的物理最快纯运行下界矩阵 dist[a][b]（分）。
+
+    直接由本走廊同向本线车实测时刻表反算，自动适配全线多限速区段（如兰新客专 250/200）：
+      1. 取同向本线车的所有真实停站对 (a < b)，扣中间停时与 (1 + n_mid) * CEIL_STOP_LOSS；
+      2. 按每对 5% 分位点抗极端脏数据（样本 <5 取最小）；
+      3. 无直停样本的相邻段 (k, k+1) 按覆盖它的最小跨度大区间里程比例保守取最小值继承；
+      4. 全对 DAG 最短路松弛，保证任意站对满足三角不等式。
+    缓存键按 (走廊+方向, 池日期, 池规模) 隔离，与速度档次无关，确保 Py/JS 逐位同构。
+    """
+    st = cor.get('stations') or []
+    n = len(st)
+    if n < 2 or not pool_stops:
+        return None
+    ck = (_dir_key(cor), cor.get('_pool_day') or '', len(pool_stops))
+    if ck in _CEIL_CACHE:
+        return _CEIL_CACHE[ck]
+
+    vmax = segment_speed_limit(cor)
+    kms = [s.get('km') for s in st]
+    ref = corridor_ref_pace(cor, pool_stops)
+    cor_names = {s['name'] for s in st}
+    line_extra = corridor_line_extra(cor)
+
+    raw_pairs = {}
+    for code, stops in pool_stops.items():
+        if not _cor_dir_ok(cor, stops):
+            continue
+        ser = stop_series(cor, stops, include_virtual=False)
+        if len(ser) < 2:
+            continue
+        if not _line_pace_ok(cor, ser, ref, stops, cor_names, line_extra):
+            continue
+        m = len(ser)
+        for qi in range(m - 1):
+            a = ser[qi][0]
+            da = ser[qi][2]
+            ka = kms[a]
+            dw_mid = 0.0
+            for qj in range(qi + 1, m):
+                if qj > qi + 1:
+                    dw_mid += ser[qj - 1][3]
+                b = ser[qj][0]
+                if b <= a:
+                    continue
+                dt = ser[qj][1] - da
+                if dt <= 0:
+                    continue
+                kb = kms[b]
+                if ka is not None and kb is not None and kb > ka:
+                    if (kb - ka) / (dt / 60.0) > vmax:
+                        continue
+                n_mid = qj - qi - 1
+                t_pure = dt - dw_mid - (1 + n_mid) * CEIL_STOP_LOSS
+                if t_pure <= 0:
+                    continue
+                if ka is not None and kb is not None and kb > ka:
+                    if (kb - ka) / (t_pure / 60.0) > vmax:
+                        continue
+                raw_pairs.setdefault((a, b), []).append(t_pure)
+
+    pair_min = {}
+    for pk, vals in raw_pairs.items():
+        vals.sort()
+        idx = min(len(vals) - 1, int(len(vals) * 0.05)) if len(vals) >= 5 else 0
+        pair_min[pk] = vals[idx]
+
+    seg_min = [0.0] * (n - 1)
+    for k in range(n - 1):
+        if (k, k + 1) in pair_min:
+            seg_min[k] = pair_min[(k, k + 1)]
+            continue
+        best_span = None
+        best_est = None
+        for (a, b), val in pair_min.items():
+            if a <= k and b >= k + 1:
+                span = b - a
+                if best_span is not None and span > best_span:
+                    continue
+                ka, kb, kk, kk1 = kms[a], kms[b], kms[k], kms[k + 1]
+                if (ka is not None and kb is not None and kk is not None and kk1 is not None
+                        and kb > ka and kk1 > kk):
+                    est = val * ((kk1 - kk) / (kb - ka))
+                else:
+                    est = val / span
+                if best_span is None or span < best_span or est < best_est:
+                    best_span = span
+                    best_est = est
+        seg_min[k] = best_est if best_est is not None else 0.0
+
+    INF = 1e18
+    dist = [[INF] * n for _ in range(n)]
+    for i in range(n):
+        dist[i][i] = 0.0
+    for k in range(n - 1):
+        dist[k][k + 1] = seg_min[k]
+    for (a, b), val in pair_min.items():
+        if val < dist[a][b]:
+            dist[a][b] = val
+    for length in range(2, n):
+        for a in range(n - length):
+            b = a + length
+            best = dist[a][b]
+            for mid in range(a + 1, b):
+                v = dist[a][mid] + dist[mid][b]
+                if v < best:
+                    best = v
+            dist[a][b] = best
+
+    env = {'dist': dist}
+    _CEIL_CACHE[ck] = env
+    return env
+
+
 def same_source_pt(cor, pool_stops, code, prof=None):
     """该车在走廊各站的通过时刻：**A 端同款三步**——S4（B2′ 裁决口径）。
 
@@ -2240,7 +2382,8 @@ def same_source_pt(cor, pool_stops, code, prof=None):
         return None
     bidx = _bypassed_indices(cor, st)
     v = pass_times(cor, ser, prof2, anchor_points(cor, sub, ser, bidx),
-                   _virtual_indices(cor, st), bidx)
+                   _virtual_indices(cor, st), bidx,
+                   corridor_ceiling(cor, pool_stops))
     _PT_CACHE[k] = (sig, v)
     return v
 
@@ -3974,7 +4117,8 @@ def _analyze_on(code, cor, payload, tstops, verbose=True):
     bidx = _bypassed_indices(cor, tstops)
     points = anchor_points(cor, gsub, ser, bidx)
     vidx = _virtual_indices(cor, tstops)
-    pt = pass_times(cor, ser, prof, points, vidx, bidx)
+    pt = pass_times(cor, ser, prof, points, vidx, bidx,
+                    corridor_ceiling(cor, payload['stops']))
     if verbose and points:
         warn('[锚点] %d 段有实测，覆盖 %d 个中间站'
              % (len(points), sum(len(v) for v in points.values())))

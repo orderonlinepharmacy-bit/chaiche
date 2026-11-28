@@ -85,6 +85,36 @@
    "extra_stations": []
   },
   {
+   "idx": 6,
+   "station": "镇江南",
+   "code": "G586",
+   "route": "上海虹桥→湘潭北",
+   "arr": 572,
+   "dep": 585,
+   "dwell": 13,
+   "pass": 584.3195484650499,
+   "other_arr": 584.3195484650499,
+   "other_dep": 584.3195484650499,
+   "other_dwell": 0.0,
+   "margin": 0.6804515349500662,
+   "margin_before": 12.319548465049934,
+   "margin_after": 0.6804515349500662,
+   "delta_flip": [
+    0,
+    7
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_inside"
+   ],
+   "reason": "通过式越行，余量不足 1 分但在估算误差内",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
    "idx": 20,
    "station": "天津南",
    "code": "G598",
@@ -346,38 +376,6 @@
     "cross_line_long_stop"
    ],
    "reason": "通过时刻贴窗口内边界，余量不足 1 分",
-   "bucket": "weak",
-   "role": "T",
-   "extra_stations": []
-  },
-  {
-   "idx": 6,
-   "station": "镇江南",
-   "code": "G586",
-   "route": "上海虹桥→湘潭北",
-   "arr": 572,
-   "dep": 585,
-   "dwell": 13,
-   "pass": 589.1869808481173,
-   "other_arr": 589.1869808481173,
-   "other_dep": 589.1869808481173,
-   "other_dwell": 0.0,
-   "margin": -4.186980848117287,
-   "margin_before": 17.186980848117287,
-   "margin_after": -4.186980848117287,
-   "delta_flip": [
-    0,
-    7
-   ],
-   "forced": true,
-   "grade": "C",
-   "tags": [
-    "wait_evidence",
-    "forced",
-    "edge_outside",
-    "anchor_uncertain"
-   ],
-   "reason": "区间内位置交换成立，但推算通过时刻在停站窗口外 4.2 分，站点存疑",
    "bucket": "weak",
    "role": "T",
    "extra_stations": []

@@ -103,6 +103,7 @@ def eval_train(C, cor, pool, gsub, prof, code, ser, opts):
     """遮住该车每个合法中间站，返回 [(车次, 站名, 真值, avg, fwd, bwd, prof), ...]。"""
     out = []
     picked = 0
+    ceil_env = C.corridor_ceiling(cor, pool) if hasattr(C, 'corridor_ceiling') else None
     for j in range(1, len(ser) - 1):
         i0, _, d0, _, _ = ser[j - 1]
         i_j, a_j, d_j, _, nm = ser[j]
@@ -111,14 +112,14 @@ def eval_train(C, cor, pool, gsub, prof, code, ser, opts):
             continue
         ser2 = ser[:j] + ser[j + 1:]
         pts = C.anchor_points(cor, gsub, ser2)
-        pt_avg = C.pass_times(cor, ser2, prof, pts)
+        pt_avg = C.pass_times(cor, ser2, prof, pts, ceil_env=ceil_env)
         t_avg = (pt_avg.get(i_j) or {}).get('arr')
         if t_avg is None:
             continue
         p_f = {k: {i: (v[0], None) for i, v in d.items()} for k, d in pts.items()}
         p_b = {k: {i: (None, v[1]) for i, v in d.items()} for k, d in pts.items()}
-        pt_f = C.pass_times(cor, ser2, prof, p_f)
-        pt_b = C.pass_times(cor, ser2, prof, p_b)
+        pt_f = C.pass_times(cor, ser2, prof, p_f, ceil_env=ceil_env)
+        pt_b = C.pass_times(cor, ser2, prof, p_b, ceil_env=ceil_env)
         pt_p = C.pass_times(cor, ser2, prof, {})
         out.append((code, nm, a_j, t_avg,
                     (pt_f.get(i_j) or {}).get('arr'),
