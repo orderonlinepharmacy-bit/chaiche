@@ -193,13 +193,15 @@
     7,
     17
    ],
-   "forced": false,
+   "forced": true,
    "grade": "B",
    "tags": [
     "wait_evidence",
-    "edge_outside"
+    "forced",
+    "edge_outside",
+    "anchor_uncertain"
    ],
-   "reason": "通过式越行，余量 1.8 分在 3 分估算误差内",
+   "reason": "区间内位置交换成立（±15 分估算误差），具体站可能不在此处",
    "bucket": "hits",
    "role": "T",
    "extra_stations": []

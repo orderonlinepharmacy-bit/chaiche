@@ -45,10 +45,16 @@
     // Python 侧叫 chaiche.C37_MAX_OVER / C37_OVER_MIN，必须同值。
     C37_MAX_OVER: 0.10,
     C37_OVER_MIN: 5.0,
-    // C-38（2026-11-28）：双腿慢车供体守卫的绝对下限（分），与 C37_MAX_OVER 配合。
-    // 双腿都在窗内且前向比后向晚 >= max(PASS_OVER_MIN, C37_MAX_OVER * spanT) 时
-    // 放弃该慢车锚点回退剖面插值。Python 侧叫 chaiche.PASS_OVER_MIN，必须同值。
-    PASS_OVER_MIN: 12.0
+    // C-38b（2026-11-28）：慢车供体守卫（双腿 + 单腿 + 单调性清理），与 chaiche.py 同名同值。
+    PASS_OVER_MIN: 11.0,
+    PASS_OVER_PCT: 0.08,
+    PASS_SINGLE_MIN: 6.0,
+    PASS_SINGLE_PCT: 0.08,
+    // C-20b/C-20c（2026-11-28）：短途待避长停 / 密集停站巡航均速 / 离廊单线子段恢复通道。
+    // Python 侧叫 chaiche.C20_RUN_RATIO / C20_CRUISE_RATIO / C20_STOP_LOSS，必须同值。
+    C20_RUN_RATIO: 0.60,
+    C20_CRUISE_RATIO: 0.65,
+    C20_STOP_LOSS: 3.5
   };
 
   // 2026-11-06 用户裁决：把「区间均速物理上限」与 C-19 的旅行速度 vmax 解耦。
@@ -141,14 +147,22 @@
   // index 回退即视为径路分岔，就地跳过 —— 这正是「径路否决」的物理依据。
   // includeVirtual=false 用于实测锚点供体与 MEAS 表，避免虚拟衔接点污染基线。
   function stopSeries(cor, rows, reversed, includeVirtual) {
-    var n = cor.stations.length, out = [], last = -1, ref = null, i;
+    var n = cor.stations.length, out = [], last = -1, ref = null, lastIsV = false, i;
     var incV = (includeVirtual !== false);
     for (i = 0; i < rows.length; i++) {
-      if (!incV && rows[i][3]) continue;
+      var isV = !!rows[i][3];
+      if (!incV && isV) continue;
       var idx = rows[i][0], a = rows[i][1], d = rows[i][2];
       if (idx >= n) continue;              // 走廊外的站，不参与判定
       if (reversed) idx = n - 1 - idx;     // 走廊反向时换算索引
-      if (idx <= last) continue;           // 往回走 → 已分岔
+      // 若先经过同站虚拟衔接点、折返后又真实停靠该站（如青盐线 G3316 日照西(V)→日照→日照西），
+      // 用真实停站覆写虚拟衔接点（与 chaiche.py stop_series 同源）。
+      if (idx === last && lastIsV && !isV) {
+        out.pop();
+        ref = out.length ? out[out.length - 1][2] : null;
+      } else if (idx <= last) {
+        continue;                          // 往回走 → 已分岔
+      }
       if (a === null && d === null) continue;
       if (a === null) a = d;
       if (d === null) d = a;
@@ -163,22 +177,31 @@
       out.push([idx, a, d, d - a, cor.stations[idx].name]);
       last = idx;
       ref = d;
+      lastIsV = isV;
     }
     return out;
   }
 
   // 返回该车在 cor 站序中被 stopSeries 选中的虚拟衔接站索引集合（与 chaiche._virtual_indices 同源）
   function virtualIndices(cor, rows, reversed) {
-    var out = {}, n = cor.stations.length, last = -1, i;
+    var out = {}, n = cor.stations.length, last = -1, lastIsV = false, i;
     if (!rows) return out;
     for (i = 0; i < rows.length; i++) {
       var idx = rows[i][0], a = rows[i][1], d = rows[i][2];
       if (idx >= n) continue;
       if (reversed) idx = n - 1 - idx;
+      var isV = !!rows[i][3];
+      if (idx === last && lastIsV && !isV) {
+        if (a === null && d === null) continue;
+        delete out[idx];
+        lastIsV = false;
+        continue;
+      }
       if (idx <= last) continue;
       if (a === null && d === null) continue;
-      if (rows[i][3]) out[idx] = 1;
+      if (isV) out[idx] = 1;
       last = idx;
+      lastIsV = isV;
     }
     return out;
   }
@@ -360,6 +383,11 @@
       var vleg = !!(vset[i0] || vset[i1]);
       var pts = points[i0 + ',' + i1] || {};
       var known = {}, dlegs = {};   // dlegs：该站两条腿估计的分歧（C-32b）
+      var cumSpan = cum ? (cum[i1] - cum[i0]) : (i1 - i0);
+      function profEst(idx) {
+        if (cum && cumSpan > 0) return d0 + ((cum[idx] - cum[i0]) / cumSpan) * spanT;
+        return d0 + ((idx - i0) / Math.max(i1 - i0, 1)) * spanT;
+      }
 
       for (i in pts) {
         if (!pts.hasOwnProperty(i)) continue;
@@ -374,9 +402,9 @@
           if (d0 + f <= a1) { est.push([d0 + f - half, CFG.PASS_W_FWD]); sw += CFG.PASS_W_FWD; }
           if (a1 - b >= d0) { est.push([a1 - b + half, 1 - CFG.PASS_W_FWD]); sw += 1 - CFG.PASS_W_FWD; }
           if (est.length) {
-            // C-38（2026-11-28）：双腿慢车供体守卫（与 chaiche.py 逐位同构）
+            // C-38b（2026-11-28）：双腿慢车供体守卫（与 chaiche.py 逐位同构）
             if (est.length === 2 && cum && cum.length &&
-                (est[0][0] - est[1][0]) >= Math.max(CFG.PASS_OVER_MIN, CFG.C37_MAX_OVER * spanT)) {
+                (est[0][0] - est[1][0]) >= Math.max(CFG.PASS_OVER_MIN, CFG.PASS_OVER_PCT * spanT)) {
               continue;
             }
             known[i] = sw > 0
@@ -389,10 +417,37 @@
         } else if (f !== null) {
           // 测量车是「进站停车」，目标车是「通过」，那一下减速不用付
           var t = d0 + f - half;
-          if (d0 < t && t < a1) known[i] = t;
+          if (d0 < t && t < a1) {
+            if (cum && cum.length && (t - profEst(i)) >= Math.max(CFG.PASS_SINGLE_MIN, CFG.PASS_SINGLE_PCT * spanT)) {
+              continue;
+            }
+            known[i] = t;
+          }
         } else if (b !== null) {
           t = a1 - b + half;
-          if (d0 < t && t < a1) known[i] = t;
+          if (d0 < t && t < a1) {
+            if (cum && cum.length && (profEst(i) - t) >= Math.max(CFG.PASS_SINGLE_MIN, CFG.PASS_SINGLE_PCT * spanT)) {
+              continue;
+            }
+            known[i] = t;
+          }
+        }
+      }
+
+      // C-38b 单调性清理：若相邻已知锚点违反时间单调，剔除偏离剖面更远者（与 chaiche.py 同构）
+      var knownKeys = Object.keys(known).map(Number).sort(function (x, y) { return x - y; });
+      if (cum && cum.length && knownKeys.length >= 2) {
+        var bad = {};
+        for (var ai = 0; ai < knownKeys.length - 1; ai++) {
+          var kia = knownKeys[ai], kib = knownKeys[ai + 1];
+          if (known[kia] >= known[kib]) {
+            var da = Math.abs(known[kia] - profEst(kia));
+            var db = Math.abs(known[kib] - profEst(kib));
+            bad[da >= db ? kia : kib] = 1;
+          }
+        }
+        for (var bi in bad) {
+          if (bad.hasOwnProperty(bi)) { delete known[bi]; delete dlegs[bi]; }
         }
       }
 
@@ -669,7 +724,7 @@
     return !!code;
   }
 
-  function linePaceOk(cor, ser) {
+  function linePaceOk(cor, ser, fullRealNames, corNames, lineExtra) {
     var vmax = cor.vmax, ref = cor.refPace;
     if (!ser || ser.length < 2) return true;
     var st = cor.stations || [];
@@ -683,7 +738,81 @@
     if (dist < 50) return true;   // 短区间受整分钟取整影响太大，不判定
     var pace = dist / (dt / 60);
     if (vmax && pace > vmax) return false;             // C-19 上限
-    if (ref && pace < ref * 0.5) return false;          // C-20 下限
+    if (ref && pace < ref * 0.5) {                     // C-20 下限 + C-20b/C-20c 恢复通道
+      var midDw = 0, hasWait = false, j;
+      for (j = 1; j < ser.length - 1; j++) {
+        midDw += ser[j][3];
+        if (ser[j][3] >= CFG.MIN_DWELL_FOR_WAIT) hasWait = true;
+      }
+      var runDt = dt - midDw;
+      if (hasWait && runDt > 0 && (dist / (runDt / 60)) >= ref * CFG.C20_RUN_RATIO) {
+        return true;
+      }
+      // C-20c（2026-11-28，与 chaiche.py _line_pace_ok 逐位同构）
+      if (fullRealNames) {
+        var cNames = corNames || st.map(function (x) { return x.name; });
+        var lExtra = lineExtra || [];
+        var slices = [], cur = [ser[0]], hasDetour = false;
+        for (j = 0; j < ser.length - 1; j++) {
+          var nmA = ser[j][4], nmB = ser[j + 1][4], detour = false;
+          var ia = fullRealNames.indexOf(nmA);
+          if (ia >= 0) {
+            var ib = fullRealNames.indexOf(nmB, ia + 1);
+            if (ib > ia + 1) {
+              for (var q = ia + 1; q < ib; q++) {
+                var mn = fullRealNames[q];
+                if (mn && cNames.indexOf(mn) < 0 && lExtra.indexOf(mn) < 0) {
+                  detour = true; break;
+                }
+              }
+            }
+          }
+          if (detour) {
+            hasDetour = true;
+            if (cur.length >= 2) slices.push(cur);
+            cur = [ser[j + 1]];
+          } else {
+            cur.push(ser[j + 1]);
+          }
+        }
+        if (cur.length >= 2) slices.push(cur);
+        if (!hasDetour) {
+          if (hasWait && ser.length >= 3) {
+            var cruiseDt = runDt - (ser.length - 2) * CFG.C20_STOP_LOSS;
+            if (cruiseDt > 0 && (dist / (cruiseDt / 60)) >= ref * CFG.C20_CRUISE_RATIO) {
+              return true;
+            }
+          }
+        } else {
+          for (var si = 0; si < slices.length; si++) {
+            var sl = slices[si], hasUniq = false;
+            for (var sj = 0; sj < sl.length; sj++) {
+              var sline = _STA_LINE && _STA_LINE[sl[sj][4]];
+              if (sline && sline.length === 1) { hasUniq = true; break; }
+            }
+            if (!hasUniq) continue;
+            var sk0 = st[sl[0][0]].km, sk1 = st[sl[sl.length - 1][0]].km;
+            if (sk0 === null || sk0 === undefined || sk1 === null || sk1 === undefined) continue;
+            var sd = Math.abs(sk1 - sk0);
+            var sdt = sl[sl.length - 1][1] - sl[0][2];
+            if (sd < 50 || sdt <= 0) continue;
+            var sp = sd / (sdt / 60);
+            if (vmax && sp > vmax) continue;
+            if (sp >= ref * 0.5) return true;
+            var smdw = 0, swait = false;
+            for (var sk = 1; sk < sl.length - 1; sk++) {
+              smdw += sl[sk][3];
+              if (sl[sk][3] >= CFG.MIN_DWELL_FOR_WAIT) swait = true;
+            }
+            var srdt = sdt - smdw;
+            if (swait && srdt > 0 && (sd / (srdt / 60)) >= ref * CFG.C20_RUN_RATIO) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
     return true;
   }
 
@@ -714,9 +843,10 @@
       notes.push({ code: targetCode, reason: 'no_terminal_data（本车经停缺站名，未做终到站过滤）' });
     }
     var tkeys = Object.keys(pt);
-    var tOk = linePaceOk(cor, targetSer) && corDirOk(cor, trains[targetCode], reversed);
     var corNames = (cor.stations || []).map(function (s) { return s.name; });
     var lineExtra = cor.lineExtra || [];
+    var tRealNames = fullStopNames(cor, trains[targetCode], reversed, true);
+    var tOk = linePaceOk(cor, targetSer, tRealNames, corNames, lineExtra) && corDirOk(cor, trains[targetCode], reversed);
     // C-32b（2026-11-26）：低置信判据改为站级 |d|（读 pt[i].dleg），不再用走廊
     // profP90。profP90 仍写进 rail.js 供页面提示，但不再参与事件判定。
 
@@ -725,7 +855,8 @@
       if (!corDirOk(cor, trains[other], reversed)) continue;
       var serFull = stopSeries(cor, trains[other], reversed);
       if (serFull.length < 2) continue;
-      if (!tOk || !linePaceOk(cor, serFull)) continue;
+      var oRealNames = fullStopNames(cor, trains[other], reversed, true);
+      if (!tOk || !linePaceOk(cor, serFull, oRealNames, corNames, lineExtra)) continue;
       if (!kindOk(cor, other)) continue;
       var ptO = sameSourcePt(corMeta || cor, cor, trains, other, reversed, serFull);
       if (!ptO) continue;
@@ -738,16 +869,29 @@
       var route = fullEnds(corMeta || cor, trains[other]) ||
                   (serFull[0][4] + '→' + serFull[serFull.length - 1][4]);
 
-      // Δ 翻转（C-11：只作加分，不再当硬门禁）
-      var common = [];
+      // C-39（2026-11-28）：跨日物理日历周期对齐（±1440 分），与 chaiche.py 逐位同构。
+      var sharedIdx = [];
       for (var q = 0; q < tkeys.length; q++) {
         var qi = tkeys[q];
-        if (pt[qi].stop && ptO[qi] && ptO[qi].stop) common.push(parseInt(qi, 10));
+        if (qi in ptO) sharedIdx.push(parseInt(qi, 10));
       }
-      common.sort(function (a, b) { return a - b; });
+      if (!sharedIdx.length) continue;
+      sharedIdx.sort(function (a, b) { return a - b; });
+      var diff0 = pt[sharedIdx[0]].arr - ptO[sharedIdx[0]].arr;
+      var dayShift = 0;
+      if (Math.abs(diff0) > 720) {
+        dayShift = (diff0 > 0 ? 1 : -1) * Math.floor((Math.abs(diff0) + 720) / 1440) * 1440;
+      }
+
+      // Δ 翻转（C-11：只作加分，不再当硬门禁）
+      var common = [];
+      for (q = 0; q < sharedIdx.length; q++) {
+        var ci0 = sharedIdx[q];
+        if (pt[ci0].stop && ptO[ci0].stop) common.push(ci0);
+      }
       var deltaFlipT = null, deltaFlipO = null;
       if (common.length >= 2) {
-        var ds = common.map(function (ii) { return [ii, ptO[ii].arr - pt[ii].arr]; });
+        var ds = common.map(function (ii) { return [ii, (ptO[ii].arr + dayShift) - pt[ii].arr]; });
         for (var k = 0; k < ds.length - 1; k++) {
           if (deltaFlipT === null && ds[k][1] < 0 && ds[k + 1][1] >= 0) deltaFlipT = [ds[k][0], ds[k + 1][0]];
           if (deltaFlipO === null && ds[k][1] > 0 && ds[k + 1][1] <= 0) deltaFlipO = [ds[k][0], ds[k + 1][0]];
@@ -755,10 +899,14 @@
       }
 
       var cands = [];
-      for (var j = 0; j < tkeys.length; j++) {
-        var i = tkeys[j];
-        if (!(i in ptO)) continue;
-        var et = pt[i], eo = ptO[i];
+      for (var j = 0; j < sharedIdx.length; j++) {
+        var i = sharedIdx[j];
+        var et = pt[i], rawEo = ptO[i];
+        var eo = dayShift !== 0
+          ? { arr: rawEo.arr + dayShift, dep: rawEo.dep + dayShift, dwell: rawEo.dwell,
+              stop: rawEo.stop, virtual: rawEo.virtual, virtualLeg: rawEo.virtualLeg,
+              name: rawEo.name, dleg: rawEo.dleg }
+          : rawEo;
         var nm = (i < cor.stations.length) ? cor.stations[i].name : et.name;
         if (nm === termT || nm === termO) continue;
         var vd = pairVerdict(et, eo);
@@ -808,13 +956,24 @@
         // C-27：通过方在本站有真实到发时刻 → 余量为负就是没发生越行，不套容差（虚拟衔接点属推算，不计入真实停车）
         if (vd.margin < 0 && pRealNames && pRealNames.indexOf(nm) >= 0) continue;
         var deltaFlip = (vd.role === 'T') ? deltaFlipT : deltaFlipO;
+        // C-7/C-7b：区间内唯一「时间可达（±FORCED_TOL）」的长停站触发强制定位（与 chaiche.py 逐位同构）
         var forced = false;
         if (vd.margin < 0 && !vd.inside && deltaFlip &&
             deltaFlip[0] < i && i < deltaFlip[1] && -vd.margin <= CFG.FORCED_TOL) {
           var wser = (vd.role === 'T') ? serFull : targetSer, cnt = 0;
+          var pPt = (vd.role === 'T') ? pt : ptO;
+          var wShift = (vd.role === 'T') ? dayShift : 0;
+          var pShift = (vd.role === 'T') ? 0 : dayShift;
           for (var kk = 0; kk < wser.length; kk++) {
-            if (wser[kk][0] > deltaFlip[0] && wser[kk][0] < deltaFlip[1] &&
-                wser[kk][3] >= CFG.WEAK_DWELL) cnt++;
+            var ws = wser[kk];
+            if (ws[0] > deltaFlip[0] && ws[0] < deltaFlip[1] &&
+                ws[3] >= CFG.WEAK_DWELL) {
+              var pe = pPt[ws[0]];
+              if (!pe) continue;
+              var mCand = Math.min((pe.arr + pShift) - (ws[1] + wShift),
+                                   (ws[2] + wShift) - (pe.dep + pShift));
+              if (mCand >= -CFG.FORCED_TOL) cnt++;
+            }
           }
           forced = (cnt === 1);
         }
@@ -876,17 +1035,26 @@
         });
       }
       if (!cands.length) continue;
-      cands.sort(function (x, y) {
-        var px = x.bucket === 'hits' ? 0 : (x.tags.indexOf('forced') >= 0 ? 1 : 2);
-        var py = y.bucket === 'hits' ? 0 : (y.tags.indexOf('forced') >= 0 ? 1 : 2);
-        return (px - py) || (y.margin - x.margin) || (y.dwell - x.dwell) || (x.idx - y.idx);
-      });
-      var anchor = cands[0];
-      anchor.extraStations = cands.slice(1).map(function (z) { return z.station; });
-      var list;
-      if (anchor.role === 'O') list = (anchor.bucket === 'hits') ? taken : takenWeak;
-      else list = (anchor.bucket === 'hits') ? hits : weak;
-      list.push(anchor);
+      // C-10 锚点：去重单位为「有向」(走廊, P, W)，role='T' 与 role='O' 各自独立选锚点，
+      // 防止两车中途互踩/反超时一侧吞掉另一侧（与 chaiche.py 逐位同构）。
+      var byRole = { T: [], O: [] };
+      for (var ci = 0; ci < cands.length; ci++) byRole[cands[ci].role].push(cands[ci]);
+      var roles = ['T', 'O'];
+      for (var ri = 0; ri < 2; ri++) {
+        var rc = byRole[roles[ri]];
+        if (!rc.length) continue;
+        rc.sort(function (x, y) {
+          var px = x.bucket === 'hits' ? 0 : (x.tags.indexOf('forced') >= 0 ? 1 : 2);
+          var py = y.bucket === 'hits' ? 0 : (y.tags.indexOf('forced') >= 0 ? 1 : 2);
+          return (px - py) || (y.margin - x.margin) || (y.dwell - x.dwell) || (x.idx - y.idx);
+        });
+        var anchor = rc[0];
+        anchor.extraStations = rc.slice(1).map(function (z) { return z.station; });
+        var list;
+        if (anchor.role === 'O') list = (anchor.bucket === 'hits') ? taken : takenWeak;
+        else list = (anchor.bucket === 'hits') ? hits : weak;
+        list.push(anchor);
+      }
     }
     return { hits: hits, weak: weak, taken: taken, takenWeak: takenWeak, notes: notes };
   }

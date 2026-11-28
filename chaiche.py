@@ -97,13 +97,24 @@ PASS_W_FWD = 0.70           # 双向锚点都可用时，前向腿的权重（�
 # 阈值不敏感：eps 0.05 / 0.10 / 0.20 的 P90 都是 2.56，取中间值。
 C37_MAX_OVER = 0.10         # 标杆可比目标车慢 10%
 C37_OVER_MIN = 5.0          # 再留 5 分绝对余量（短区间不误伤）
-# C-38（2026-11-28）：双腿慢车供体守卫的绝对下限（分），与 C37_MAX_OVER 配合取 max。
-# 当直达标杆车在中小站上找不到同速参考车，只能拿到沿途多停慢车的两条实测腿且双腿都在窗内时，
-# 若前向估计比后向估计晚 >= max(PASS_OVER_MIN, C37_MAX_OVER * span_t)，说明供体显著慢于目标车，
-# 0.7/0.3 加权仍会把通过时刻整体推晚 8–18 分钟（如京广 G344/G342 @正定机场/定州东、G310/G338 @邢台东、
-# G376/G336/G348 @定州东）。仅限 len(est)==2 且单侧（供体偏慢）生效，放弃该锚点回退剖面插值，
-# 不伤单腿（G54@泰安）、负向慢车（D8@昆山南）与超长跨度普速（Z15@长春 622 分 × 10% = 62.2 分）。
-PASS_OVER_MIN = 12.0        # 双腿慢车供体回退剖面的绝对下限（分）
+# C-38/C-38b（2026-11-28）：慢车供体守卫 —— 双腿与单腿统一防护。
+# 当直达标杆车在中小站上拿到的实测供体显著慢于目标车（供体在区间内中途停站导致），
+# 0.7/0.3 加权会把通过时刻整体推晚 4–18 分钟（如京广 G344/G342/G334、京沪 G3/G35/G23、
+# 大西 D2528/D1909/D2536、贵广 G3704/G2240、南广 D578）。
+#   · 双腿（len(est)==2）：前向比后向晚 >= max(PASS_OVER_MIN, PASS_OVER_PCT * span_t) → 退回剖面；
+#   · 单腿：单前腿晚于剖面或单后腿早于剖面 >= max(PASS_SINGLE_MIN, PASS_SINGLE_PCT * span_t) → 退回剖面；
+#   · 单调性清理：若相邻已知锚点违反时间单调（前站 >= 后站），剔除偏离剖面更远者。
+# 留一法 5 干线实测：超 3 分率 17.7% → 17.2%，max 48.3 → 31.8，P50 1.02 / bias +0.16 零漂移。
+PASS_OVER_MIN = 11.0        # C-38b 双腿慢车供体回退剖面的绝对下限（分，守住 C-30 实拍 G54@曲阜东 9.65/枣庄 10.65）
+PASS_OVER_PCT = 0.08        # C-38b 双腿慢车供体回退剖面的区间时长比例（拦住长跨度 G3@曲阜东 14.7/172=8.5%）
+PASS_SINGLE_MIN = 6.0       # C-38b 单腿慢车供体相对剖面偏差的绝对下限（分）
+PASS_SINGLE_PCT = 0.08      # C-38b 单腿慢车供体相对剖面偏差的区间时长比例
+# C-20b/C-20c（2026-11-28）：短途待避长停 / 密集停站起停损耗 / 离廊绕行单线子段恢复通道。
+# 全网 124 走廊实测：0.60 纯运行均速救回 23 趟、0.65 巡航均速（扣 3.5 分/中停起停损耗）
+# 救回 27 趟、离廊单线子段切片救回 17 趟，全部为真实本线车，0 并行普速串线。
+C20_RUN_RATIO = 0.60        # C-20b 扣除中间停站后的纯运行均速恢复门槛（× ref）
+C20_CRUISE_RATIO = 0.65     # C-20c 扣除中间停站与起停加减速损耗后的纯巡航均速门槛（× ref）
+C20_STOP_LOSS = 3.5         # C-20c 单次中间停站加减速起停损耗常数（分）
 
 
 def segment_speed_limit(cor):
@@ -1071,15 +1082,21 @@ def stop_series(cor, stops, include_virtual=True):
     include_virtual=False 用于剖面拟合与实测锚点供体，避免虚拟衔接点污染既有基线。
     """
     cmap = {s['name']: i for i, s in enumerate(cor['stations'])}
-    out, last, ref = [], -1, None
+    out, last, ref, last_is_v = [], -1, None, False
     for s in stops:
-        if not include_virtual and s.get('virtual'):
+        is_v = bool(s.get('virtual'))
+        if not include_virtual and is_v:
             continue
         nm = s.get('station_name')
         if nm not in cmap:
             continue
         i = cmap[nm]
-        if i <= last:
+        # 若先经过同站虚拟衔接点、折返后又真实停靠该站（如青盐线 G3316 日照西(V)→日照→日照西），
+        # 用真实停站覆写虚拟衔接点，避免虚拟点吞掉真实到发并把折返耗时算进本走廊速度。
+        if i == last and last_is_v and not is_v:
+            out.pop()
+            ref = out[-1][2] if out else None
+        elif i <= last:
             continue
         a, d = m(s.get('arrive_time')), m(s.get('start_time'))
         if a is None and d is None:
@@ -1106,6 +1123,7 @@ def stop_series(cor, stops, include_virtual=True):
         out.append((i, a, d, d - a, nm))
         last = i
         ref = d
+        last_is_v = is_v
     return out
 
 
@@ -1114,20 +1132,29 @@ def _virtual_indices(cor, stops):
     if not stops:
         return set()
     cmap = {s['name']: i for i, s in enumerate(cor['stations'])}
-    out, last = set(), -1
+    out, last, last_is_v = set(), -1, False
     for s in stops:
         nm = s.get('station_name')
         if nm not in cmap:
             continue
         i = cmap[nm]
+        is_v = bool(s.get('virtual'))
+        if i == last and last_is_v and not is_v:
+            a, d = m(s.get('arrive_time')), m(s.get('start_time'))
+            if a is None and d is None:
+                continue
+            out.discard(i)
+            last_is_v = False
+            continue
         if i <= last:
             continue
         a, d = m(s.get('arrive_time')), m(s.get('start_time'))
         if a is None and d is None:
             continue
-        if s.get('virtual'):
+        if is_v:
             out.add(i)
         last = i
+        last_is_v = is_v
     return out
 
 
@@ -1731,6 +1758,13 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
         known = {}
         dlegs = {}                                   # C-32b：该站两腿估计的分歧
         half = ((prof or {}).get('c') or 0) / 2.0    # 单方向的加减速修正量
+        cum_span = (cum[i1] - cum[i0]) if cum else (i1 - i0)
+
+        def _prof_est(idx):
+            if cum and cum_span > 0:
+                return d0 + ((cum[idx] - cum[i0]) / cum_span) * span_t
+            return d0 + ((idx - i0) / max(i1 - i0, 1)) * span_t
+
         for i, (f, b) in pts.items():
             if i in bset:
                 continue
@@ -1747,11 +1781,11 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
                 if a1 - b >= d0:
                     est.append((a1 - b + half, 1.0 - PASS_W_FWD))
                 if est:
-                    # C-38（2026-11-28）：双腿慢车供体守卫 —— 双腿都在窗内且前向明显晚于后向
-                    # （供体总时长比目标车本段长 >= max(PASS_OVER_MIN, C37_MAX_OVER * span_t)）
+                    # C-38b（2026-11-28）：双腿慢车供体守卫 —— 双腿都在窗内且前向明显晚于后向
+                    # （供体总时长比目标车本段长 >= max(PASS_OVER_MIN, PASS_OVER_PCT * span_t)）
                     # 时放弃该慢车锚点，退回剖面插值（不伤单腿、负向慢车与长跨度普速）。
                     if (len(est) == 2 and cum
-                            and (est[0][0] - est[1][0]) >= max(PASS_OVER_MIN, C37_MAX_OVER * span_t)):
+                            and (est[0][0] - est[1][0]) >= max(PASS_OVER_MIN, PASS_OVER_PCT * span_t)):
                         continue
                     sw = sum(w for _, w in est)
                     # 越界守卫吃掉一条腿时 sw 只剩一项的权重，除法即还原该腿本身
@@ -1765,14 +1799,34 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
                 # 目标车不用付，所以前向估计要往前挪半个停站惩罚。
                 t = d0 + f - half
                 if d0 < t < a1:
+                    # C-38b 单腿慢车供体守卫：前向单腿比剖面偏晚过多时退回剖面
+                    if cum and (t - _prof_est(i)) >= max(PASS_SINGLE_MIN, PASS_SINGLE_PCT * span_t):
+                        continue
                     known[i] = t
             elif b is not None:
                 t = a1 - b + half
                 if d0 < t < a1:
+                    # C-38b 单腿慢车供体守卫：后向单腿比剖面偏早过多时退回剖面
+                    if cum and (_prof_est(i) - t) >= max(PASS_SINGLE_MIN, PASS_SINGLE_PCT * span_t):
+                        continue
                     known[i] = t
 
+        # C-38b 单调性清理：若相邻已知锚点违反时间单调（被慢供体拉偏反超下一站），
+        # 剔除偏离剖面更远的坏锚点，防止多站被压成同一分钟。
+        if cum and len(known) >= 2:
+            ks = sorted(known)
+            bad = set()
+            for ai in range(len(ks) - 1):
+                ia, ib = ks[ai], ks[ai + 1]
+                if known[ia] >= known[ib]:
+                    da = abs(known[ia] - _prof_est(ia))
+                    db = abs(known[ib] - _prof_est(ib))
+                    bad.add(ia if da >= db else ib)
+            for bi in bad:
+                known.pop(bi, None)
+                dlegs.pop(bi, None)
+
         # 其余站按剖面形状在「已知点」之间插值
-        cum_span = (cum[i1] - cum[i0]) if cum else (i1 - i0)
         anchors = [(i0, d0)] + sorted(known.items()) + [(i1, a1)]
         for j in range(len(anchors) - 1):
             ia, ta = anchors[j]
@@ -1909,7 +1963,7 @@ def corridor_ref_pace(cor, pool):
     return ref
 
 
-def _line_pace_ok(cor, ser, ref=None):
+def _line_pace_ok(cor, ser, ref=None, stops=None, cor_names=None, line_extra=None):
     """C-19/C-20 线路归属：这趟车到底跑不跑这条线。
 
     上限（C-19）：实测旅行速度 > 走廊声明的 `vmax` → 不是本线。
@@ -1944,6 +1998,72 @@ def _line_pace_ok(cor, ser, ref=None):
     if vmax and pace > float(vmax):
         return False
     if ref and pace < float(ref) * 0.5:
+        ref_f = float(ref)
+        # C-20b（2026-11-28）：短途本线车因待避长停拉低含停站旅速的恢复通道
+        mid_dw = sum(s[3] for s in ser[1:-1])
+        has_wait = any(s[3] >= MIN_DWELL_FOR_WAIT for s in ser[1:-1])
+        run_dt = dt - mid_dw
+        if has_wait and run_dt > 0 and (dist / (run_dt / 60.0)) >= ref_f * C20_RUN_RATIO:
+            return True
+        # C-20c（2026-11-28）：传了完整经停时区分「纯本线密集停站」与「离廊绕大弯」
+        if stops is not None:
+            c_names = cor_names if cor_names is not None else {x['name'] for x in st}
+            l_extra = line_extra if line_extra is not None else set()
+            full_real = [s.get('station_name') for s in stops
+                         if s.get('station_name') and not s.get('virtual')]
+            slices = []
+            cur = [ser[0]]
+            has_detour = False
+            for j in range(len(ser) - 1):
+                nm_a, nm_b = ser[j][4], ser[j + 1][4]
+                detour = False
+                if nm_a in full_real:
+                    ia = full_real.index(nm_a)
+                    if nm_b in full_real[ia + 1:]:
+                        ib = full_real.index(nm_b, ia + 1)
+                        for mn in full_real[ia + 1:ib]:
+                            if mn and mn not in c_names and mn not in l_extra:
+                                detour = True
+                                break
+                if detour:
+                    has_detour = True
+                    if len(cur) >= 2:
+                        slices.append(cur)
+                    cur = [ser[j + 1]]
+                else:
+                    cur.append(ser[j + 1])
+            if len(cur) >= 2:
+                slices.append(cur)
+            if not has_detour:
+                # B1：纯本线站站停短途高铁（无离廊绕路），扣除起停加减速损耗后巡航均速 >= 0.65×ref
+                if has_wait and len(ser) >= 3:
+                    cruise_dt = run_dt - (len(ser) - 2) * C20_STOP_LOSS
+                    if cruise_dt > 0 and (dist / (cruise_dt / 60.0)) >= ref_f * C20_CRUISE_RATIO:
+                        return True
+            else:
+                # B2：离廊绕大弯跨线车（如沪昆 D3145 先跑沪杭 6 站再绕杭深+昌福到南昌西），
+                # 只要存在含单线归属站的连续本线子段 >= 50km 且该子段速度合法即放行。
+                _line_index()
+                for sl in slices:
+                    if not any(len(_STA_LINES.get(s[4]) or ()) == 1 for s in sl):
+                        continue
+                    sk0, sk1 = st[sl[0][0]].get('km'), st[sl[-1][0]].get('km')
+                    if sk0 is None or sk1 is None:
+                        continue
+                    sd = abs(sk1 - sk0)
+                    sdt = sl[-1][1] - sl[0][2]
+                    if sd < 50 or sdt <= 0:
+                        continue
+                    sp = sd / (sdt / 60.0)
+                    if vmax and sp > float(vmax):
+                        continue
+                    if sp >= ref_f * 0.5:
+                        return True
+                    smdw = sum(s[3] for s in sl[1:-1])
+                    swait = any(s[3] >= MIN_DWELL_FOR_WAIT for s in sl[1:-1])
+                    srdt = sdt - smdw
+                    if swait and srdt > 0 and (sd / (srdt / 60.0)) >= ref_f * C20_RUN_RATIO:
+                        return True
         return False
     return True
 
@@ -2804,8 +2924,9 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
         pt = pass_times(cor, target_ser, prof, None)
     # C-19：本车是否属于本走廊（不通过时整趟不产出事件，两端同时不记，保持对称）
     _ref = corridor_ref_pace(cor, pool_stops)
-    _t_ok = _line_pace_ok(cor, target_ser, _ref) and _cor_dir_ok(cor, target_stops)
-    if not _line_pace_ok(cor, target_ser, _ref):
+    _t_pace_ok = _line_pace_ok(cor, target_ser, _ref, target_stops, _cor_names, _line_extra)
+    _t_ok = _t_pace_ok and _cor_dir_ok(cor, target_stops)
+    if not _t_pace_ok:
         notes.append((code, 'off_line（本车在本走廊的实测速度超过 vmax，判定为不跑本线）', None))
 
     for other, stops_o in pool_stops.items():
@@ -2819,7 +2940,7 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
         if (ser_o_full[-1][0] > ser_o_full[0][0]) != t_up:
             continue
         # C-19：任一方不属于本线，这一对根本不构成越行（两端同判，保持对称）
-        if not _t_ok or not _line_pace_ok(cor, ser_o_full, _ref):
+        if not _t_ok or not _line_pace_ok(cor, ser_o_full, _ref, stops_o, _cor_names, _line_extra):
             continue
         # C-20：线别隔离——高铁与普速不互相统计
         if not kind_ok(cor, other):
@@ -2834,15 +2955,27 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
             notes.append((other, 'no_terminal_data（对方经停缺站名，未做终到站过滤）', None))
         route_o = '%s→%s' % (stops_o[0]['station_name'], stops_o[-1]['station_name'])
 
+        shared_idx = sorted(set(pt) & set(pt_o))
+        if not shared_idx:
+            continue
+        # C-39（2026-11-28）：跨日物理日历周期对齐（±1440 分）。
+        # stop_series 以每趟车各自在走廊的首站为 day 0 基准；前夜始发跨零点车次与当日始发车次
+        # 在同一物理时刻相遇时会相差整 1440 分（如兰新 Z596/Z362 次日民乐待避当日 D2759/D2756）。
+        # 按首个共同站做严格对称的整数日平移，同日车（|diff| <= 720）恒为 0 零影响，且不修改缓存 pt_o。
+        _diff0 = pt[shared_idx[0]]['arr'] - pt_o[shared_idx[0]]['arr']
+        if abs(_diff0) > 720.0:
+            _day_shift = (1.0 if _diff0 > 0 else -1.0) * int((abs(_diff0) + 720.0) // 1440.0) * 1440.0
+        else:
+            _day_shift = 0.0
+
         # Δ 翻转（C-11：只作加分，不再当硬门禁）。样本 = 两车都办客的站。
         # 必须同时算两个方向：本车越过对方（flip_t）与对方越过本车（flip_o）。
         # 只算一个方向的话，同一对车从两侧看会得到符号相反的区间，
         # forced 就在一侧成立、另一侧不成立（jinghu 实测 113 条）。
-        common = sorted(i for i in pt if pt[i].get('stop')
-                        and i in pt_o and pt_o[i].get('stop'))
+        common = [i for i in shared_idx if pt[i].get('stop') and pt_o[i].get('stop')]
         flip_t = flip_o = None
         if len(common) >= 2:
-            ds = [(i, pt_o[i]['arr'] - pt[i]['arr']) for i in common]
+            ds = [(i, (pt_o[i]['arr'] + _day_shift) - pt[i]['arr']) for i in common]
             for k in range(len(ds) - 1):
                 if flip_t is None and ds[k][1] < 0 <= ds[k + 1][1]:
                     flip_t = (ds[k][0], ds[k + 1][0])
@@ -2850,8 +2983,13 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
                     flip_o = (ds[k][0], ds[k + 1][0])
 
         cands = []
-        for i in sorted(set(pt) & set(pt_o)):
-            et, eo = pt[i], pt_o[i]
+        for i in shared_idx:
+            et = pt[i]
+            if _day_shift != 0.0:
+                _raw_eo = pt_o[i]
+                eo = dict(_raw_eo, arr=_raw_eo['arr'] + _day_shift, dep=_raw_eo['dep'] + _day_shift)
+            else:
+                eo = pt_o[i]
             nm = cor['stations'][i]['name'] if i < len(cor['stations']) else et.get('name')
             if nm in (term_t, term_o):
                 continue                      # C-8：两侧真终到站都不算窗口
@@ -2907,16 +3045,25 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
                     nm in {s.get('station_name') for s in _p_stops if not s.get('virtual')}:
                 continue
             delta_flip = flip_t if role == 'T' else flip_o
-            # C-7：区间内唯一长停站时才允许强制定位（两端同一条规则）
+            # C-7/C-7b：区间内唯一「时间可达（±FORCED_TOL）」的长停站才允许强制定位（两端严格对称）。
+            # 若慢车在 20–30 分钟前曾为其他车停站待避（通过方当时远在窗口外），不应阻断唯一可达站触发 forced。
             forced = False
             if margin < 0 and not inside and delta_flip is not None \
                     and delta_flip[0] < i < delta_flip[1] and -margin <= FORCED_TOL:
-                # 计数只用「停站方的经停序列」——两端拿的是同一个数组，
-                # 不依赖 pt 字典的覆盖范围，也不受浮点 dwell 差异影响。
                 w_ser = ser_o_full if role == 'T' else target_ser
-                w_wait = [s for s in w_ser
-                          if delta_flip[0] < s[0] < delta_flip[1]
-                          and s[3] >= WEAK_DWELL]
+                p_pt = pt if role == 'T' else pt_o
+                w_shift = _day_shift if role == 'T' else 0.0
+                p_shift = 0.0 if role == 'T' else _day_shift
+                w_wait = []
+                for s in w_ser:
+                    if delta_flip[0] < s[0] < delta_flip[1] and s[3] >= WEAK_DWELL:
+                        pe = p_pt.get(s[0])
+                        if pe is None:
+                            continue
+                        m_cand = min((pe['arr'] + p_shift) - (s[1] + w_shift),
+                                     (s[2] + w_shift) - (pe['dep'] + p_shift))
+                        if m_cand >= -FORCED_TOL:
+                            w_wait.append(s)
                 forced = len(w_wait) == 1
             # C-28：通过式越行的容差固定 3 分（用户裁决），不受走廊 tol（1–3）限制
             _pure_pass = (not p.get('stop')) and dw_w >= MIN_DWELL_FOR_WAIT
@@ -2995,18 +3142,24 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
 
         if not cands:
             continue
-        # C-10 锚点：已确认 > forced > 待定，再按 margin、停站、站序
+        # C-10 锚点：去重单位是「有向」(走廊, P, W)，即 role='T'（本车踩对方）与
+        # role='O'（对方踩本车）各自独立选一个锚点站，避免两车中途互踩/反超时
+        # 较强一侧吞掉另一侧的真实越行（2026-11-28 修复：全网救回 101 对 A/B 确认反超）。
+        # 桶内排序：已确认 > forced > 待定，再按 margin、停站、站序。
         def _akey(c):
             pri = 0 if c['bucket'] == 'hits' else (1 if 'forced' in c['tags'] else 2)
             return (pri, -c['margin'], -c['dwell'], c['idx'])
-        cands.sort(key=_akey)
-        anchor = cands[0]
-        extra = [c['station'] for c in cands[1:]]
-        anchor['extra_stations'] = extra
-        target_list = hits if anchor['bucket'] == 'hits' else weak
-        if anchor['role'] == 'O':
-            target_list = taken if anchor['bucket'] == 'hits' else taken_weak
-        target_list.append(anchor)
+        for _role in ('T', 'O'):
+            rc = [c for c in cands if c['role'] == _role]
+            if not rc:
+                continue
+            rc.sort(key=_akey)
+            anchor = rc[0]
+            anchor['extra_stations'] = [c['station'] for c in rc[1:]]
+            target_list = hits if anchor['bucket'] == 'hits' else weak
+            if _role == 'O':
+                target_list = taken if anchor['bucket'] == 'hits' else taken_weak
+            target_list.append(anchor)
     return {'hits': hits, 'weak': weak, 'taken': taken,
             'taken_weak': taken_weak, 'notes': notes}
 
