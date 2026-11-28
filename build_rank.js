@@ -50,6 +50,19 @@ const stations = {};
 // 「全程踩人最多」：同一对车只记一次（跨走廊重复时按「站|对手车」去重）。
 const passers = {};
 
+// 动车组 / 市域动车字头（G/D/C/S）；其余（Z/T/K/N/V/Y/L/数字）为普速列车。
+function isEmuCode(code) {
+  var ch = (code || '').charAt(0);
+  return ch === 'G' || ch === 'D' || ch === 'C' || ch === 'S';
+}
+
+// 存在同名并行普速线的纯动车组高速客专：池内混入的普速车（如哈齐客专的滨洲线 V129、
+// 沪宁高速的京沪普速 N238/Z164）属并行串线，不纳入待避榜与踩人榜。
+const PURE_HSR_KEYS = {
+  huning_hs: 1, haqi_kezhuan: 1, jinqin_hs: 1, jiaoji_kezhuan: 1,
+  hukun_hs: 1, jinghu: 1, jingguang_hs: 1, jingha: 1, xulan_hs: 1
+};
+
 let runs = 0, okRuns = 0, rawRecs = 0;
 
 for (const key of keys) {
@@ -74,6 +87,7 @@ for (const key of keys) {
     // 「全程踩人最多」按（站|对手车）去重——长途车会被多条走廊各判一遍，
     // 枢纽共站处同一对车可能从两条走廊各返回一条，不去重会凭空翻倍。
     for (const h of (r.hits || [])) {
+      if (PURE_HSR_KEYS[key] && (!isEmuCode(code) || !isEmuCode(h.code))) continue;
       const p = passers[code] || (passers[code] = {
         code: code, count: 0, stas: {}, perKey: {}, seen: {},
         best: null
@@ -175,14 +189,14 @@ function isPuCorridor(c) {
   return seg < 400;
 }
 
-// 车种归类：不再依赖车次首字母（2026 第二批改号将使 T/K/数字等字头与动车/普速解耦）。
-// C-19/C-20 线路归属判据已保证本走廊分析结果内的车次速度与走廊一致，
-// 因此直接按所属走廊的区间均速上限 isPuCorridor(c) 划分高铁/普速。
+// 车种分榜归类（2026-11-28 完善）：
+//   · 所属走廊为普速线（vmaxSeg < 400）→ 普速榜（如跑京广普速线的动卧 D35）；
+//   · 普速列车跑在真实动普混跑客专（兰新/衡柳/京包张包/渝贵等）→ 归普速榜，不混入高铁榜；
+//   · 动车组跑在高铁/客专线 → 高铁榜。
 function trainClass(code, key) {
   const c = DATA.corridors && DATA.corridors[key];
-  if (c) return isPuCorridor(c) ? 'pu' : 'hs';
-  const ch = (code || '').charAt(0);
-  return (ch === 'G' || ch === 'C' || ch === 'D') ? 'hs' : 'pu';
+  if (c && isPuCorridor(c)) return 'pu';
+  return isEmuCode(code) ? 'hs' : 'pu';
 }
 
 const list = Object.keys(groups).map(function (k) {
@@ -198,7 +212,11 @@ const list = Object.keys(groups).map(function (k) {
     crossLine: !!g.crossLine,
     others: others
   };
-}).filter(function (x) { return !x.crossLine; });
+}).filter(function (x) {
+  if (x.crossLine) return false;
+  if (PURE_HSR_KEYS[x.key] && !isEmuCode(x.code)) return false;
+  return true;
+});
 
 // 禁止跨不同物理线路/车场相加（2026-11-28 用户裁决）：
 // 同一「站|车」落在多条交叉走廊时，绝不把两条不同线路的对手车合并求和
@@ -280,24 +298,25 @@ stList.sort(function (a, b) {
   return b.longStops - a.longStops;
 });
 
+const TOP_N = 20;
 const out = {
   builtAt: DATA.builtAt,
   corridors: keys.length,
   runs: okRuns,
   pairs: listU.length,
   raw: rawRecs,
-  worst: listU.slice(0, 20),
-  worstHs: listU.filter(function (x) { return x.cls === 'hs'; }).slice(0, 10),
-  worstPu: listU.filter(function (x) { return x.cls === 'pu'; }).slice(0, 10),
-  wait: waitList.slice(0, 20),
-  waitHs: waitList.filter(function (x) { return x.cls === 'hs'; }).slice(0, 10),
-  waitPu: waitList.filter(function (x) { return x.cls === 'pu'; }).slice(0, 10),
-  passer: passerList.slice(0, 20),
-  passerHs: passerList.filter(function (x) { return x.cls === 'hs'; }).slice(0, 10),
-  passerPu: passerList.filter(function (x) { return x.cls === 'pu'; }).slice(0, 10),
-  stations: stList.slice(0, 20),
-  stationsHs: stList.filter(function (x) { return x.cls === 'hs'; }).slice(0, 10),
-  stationsPu: stList.filter(function (x) { return x.cls === 'pu'; }).slice(0, 10)
+  worst: listU.slice(0, TOP_N * 2),
+  worstHs: listU.filter(function (x) { return x.cls === 'hs'; }).slice(0, TOP_N),
+  worstPu: listU.filter(function (x) { return x.cls === 'pu'; }).slice(0, TOP_N),
+  wait: waitList.slice(0, TOP_N * 2),
+  waitHs: waitList.filter(function (x) { return x.cls === 'hs'; }).slice(0, TOP_N),
+  waitPu: waitList.filter(function (x) { return x.cls === 'pu'; }).slice(0, TOP_N),
+  passer: passerList.slice(0, TOP_N * 2),
+  passerHs: passerList.filter(function (x) { return x.cls === 'hs'; }).slice(0, TOP_N),
+  passerPu: passerList.filter(function (x) { return x.cls === 'pu'; }).slice(0, TOP_N),
+  stations: stList.slice(0, TOP_N * 2),
+  stationsHs: stList.filter(function (x) { return x.cls === 'hs'; }).slice(0, TOP_N),
+  stationsPu: stList.filter(function (x) { return x.cls === 'pu'; }).slice(0, TOP_N)
 };
 
 const body = '// 自动生成，勿手改。node build_rank.js\n' +
