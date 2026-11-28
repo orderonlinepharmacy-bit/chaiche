@@ -85,9 +85,7 @@
    "reason": "本车停站期间该车进站又出站（后到先走）",
    "bucket": "hits",
    "role": "T",
-   "extra_stations": [
-    "广水"
-   ]
+   "extra_stations": []
   },
   {
    "idx": 31,
@@ -147,36 +145,7 @@
    "extra_stations": []
   }
  ],
- "weak": [
-  {
-   "idx": 40,
-   "station": "孝感",
-   "code": "V1006",
-   "route": "周口→广州白云",
-   "arr": 1135,
-   "dep": 1145,
-   "dwell": 10,
-   "pass": 1145.2152189040328,
-   "other_arr": 1145.2152189040328,
-   "other_dep": 1145.2152189040328,
-   "other_dwell": 0.0,
-   "margin": -0.2152189040327812,
-   "margin_before": 10.215218904032781,
-   "margin_after": -0.2152189040327812,
-   "delta_flip": null,
-   "forced": false,
-   "grade": "C",
-   "tags": [
-    "wait_evidence",
-    "edge_outside",
-    "lowconf_margin"
-   ],
-   "reason": "该站两条腿分歧缺失（推算不可用于确认），负余量通过式：通过式越行，余量 0.2 分在 3 分估算误差内",
-   "bucket": "weak",
-   "role": "T",
-   "extra_stations": []
-  }
- ],
+ "weak": [],
  "taken": [],
  "taken_weak": [],
  "coverage": {

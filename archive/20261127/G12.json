@@ -83,6 +83,35 @@
    "extra_stations": []
   },
   {
+   "idx": 14,
+   "station": "滕州东",
+   "code": "G756",
+   "route": "诸暨→北京南",
+   "arr": 736,
+   "dep": 748,
+   "dwell": 12,
+   "pass": 743.5788931630603,
+   "other_arr": 743.5788931630603,
+   "other_dep": 743.5788931630603,
+   "other_dwell": 0.0,
+   "margin": 4.421106836939657,
+   "margin_before": 7.578893163060343,
+   "margin_after": 4.421106836939657,
+   "delta_flip": [
+    7,
+    17
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
    "idx": 12,
    "station": "徐州东",
    "code": "G3006",
@@ -510,40 +539,7 @@
    "extra_stations": []
   }
  ],
- "weak": [
-  {
-   "idx": 14,
-   "station": "滕州东",
-   "code": "G756",
-   "route": "诸暨→北京南",
-   "arr": 736,
-   "dep": 748,
-   "dwell": 12,
-   "pass": 754.3869808481173,
-   "other_arr": 754.3869808481173,
-   "other_dep": 754.3869808481173,
-   "other_dwell": 0.0,
-   "margin": -6.386980848117332,
-   "margin_before": 18.386980848117332,
-   "margin_after": -6.386980848117332,
-   "delta_flip": [
-    7,
-    17
-   ],
-   "forced": true,
-   "grade": "C",
-   "tags": [
-    "wait_evidence",
-    "forced",
-    "edge_outside",
-    "anchor_uncertain"
-   ],
-   "reason": "区间内位置交换成立，但推算通过时刻在停站窗口外 6.4 分，站点存疑",
-   "bucket": "weak",
-   "role": "T",
-   "extra_stations": []
-  }
- ],
+ "weak": [],
  "taken": [],
  "taken_weak": [],
  "coverage": {

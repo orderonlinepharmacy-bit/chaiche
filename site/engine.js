@@ -44,7 +44,11 @@
     // 丢掉一条真踩车）。阈值不敏感：0.05/0.10/0.20 的留一法 P90 都是 2.56。
     // Python 侧叫 chaiche.C37_MAX_OVER / C37_OVER_MIN，必须同值。
     C37_MAX_OVER: 0.10,
-    C37_OVER_MIN: 5.0
+    C37_OVER_MIN: 5.0,
+    // C-38（2026-11-28）：双腿慢车供体守卫的绝对下限（分），与 C37_MAX_OVER 配合。
+    // 双腿都在窗内且前向比后向晚 >= max(PASS_OVER_MIN, C37_MAX_OVER * spanT) 时
+    // 放弃该慢车锚点回退剖面插值。Python 侧叫 chaiche.PASS_OVER_MIN，必须同值。
+    PASS_OVER_MIN: 12.0
   };
 
   // 2026-11-06 用户裁决：把「区间均速物理上限」与 C-19 的旅行速度 vmax 解耦。
@@ -352,6 +356,7 @@
     for (k = 0; k < targetSer.length - 1; k++) {
       var i0 = targetSer[k][0], d0 = targetSer[k][2];
       var i1 = targetSer[k + 1][0], a1 = targetSer[k + 1][1];
+      var spanT = a1 - d0;
       var vleg = !!(vset[i0] || vset[i1]);
       var pts = points[i0 + ',' + i1] || {};
       var known = {}, dlegs = {};   // dlegs：该站两条腿估计的分歧（C-32b）
@@ -369,6 +374,11 @@
           if (d0 + f <= a1) { est.push([d0 + f - half, CFG.PASS_W_FWD]); sw += CFG.PASS_W_FWD; }
           if (a1 - b >= d0) { est.push([a1 - b + half, 1 - CFG.PASS_W_FWD]); sw += 1 - CFG.PASS_W_FWD; }
           if (est.length) {
+            // C-38（2026-11-28）：双腿慢车供体守卫（与 chaiche.py 逐位同构）
+            if (est.length === 2 && cum && cum.length &&
+                (est[0][0] - est[1][0]) >= Math.max(CFG.PASS_OVER_MIN, CFG.C37_MAX_OVER * spanT)) {
+              continue;
+            }
             known[i] = sw > 0
               ? est.reduce(function (acc, e) { return acc + e[0] * e[1]; }, 0) / sw
               : est[0][0];

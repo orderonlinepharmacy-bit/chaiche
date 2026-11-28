@@ -97,6 +97,13 @@ PASS_W_FWD = 0.70           # 双向锚点都可用时，前向腿的权重（�
 # 阈值不敏感：eps 0.05 / 0.10 / 0.20 的 P90 都是 2.56，取中间值。
 C37_MAX_OVER = 0.10         # 标杆可比目标车慢 10%
 C37_OVER_MIN = 5.0          # 再留 5 分绝对余量（短区间不误伤）
+# C-38（2026-11-28）：双腿慢车供体守卫的绝对下限（分），与 C37_MAX_OVER 配合取 max。
+# 当直达标杆车在中小站上找不到同速参考车，只能拿到沿途多停慢车的两条实测腿且双腿都在窗内时，
+# 若前向估计比后向估计晚 >= max(PASS_OVER_MIN, C37_MAX_OVER * span_t)，说明供体显著慢于目标车，
+# 0.7/0.3 加权仍会把通过时刻整体推晚 8–18 分钟（如京广 G344/G342 @正定机场/定州东、G310/G338 @邢台东、
+# G376/G336/G348 @定州东）。仅限 len(est)==2 且单侧（供体偏慢）生效，放弃该锚点回退剖面插值，
+# 不伤单腿（G54@泰安）、负向慢车（D8@昆山南）与超长跨度普速（Z15@长春 622 分 × 10% = 62.2 分）。
+PASS_OVER_MIN = 12.0        # 双腿慢车供体回退剖面的绝对下限（分）
 
 
 def segment_speed_limit(cor):
@@ -1740,6 +1747,12 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
                 if a1 - b >= d0:
                     est.append((a1 - b + half, 1.0 - PASS_W_FWD))
                 if est:
+                    # C-38（2026-11-28）：双腿慢车供体守卫 —— 双腿都在窗内且前向明显晚于后向
+                    # （供体总时长比目标车本段长 >= max(PASS_OVER_MIN, C37_MAX_OVER * span_t)）
+                    # 时放弃该慢车锚点，退回剖面插值（不伤单腿、负向慢车与长跨度普速）。
+                    if (len(est) == 2 and cum
+                            and (est[0][0] - est[1][0]) >= max(PASS_OVER_MIN, C37_MAX_OVER * span_t)):
+                        continue
                     sw = sum(w for _, w in est)
                     # 越界守卫吃掉一条腿时 sw 只剩一项的权重，除法即还原该腿本身
                     known[i] = (sum(v * w for v, w in est) / sw) if sw > 0 else est[0][0]

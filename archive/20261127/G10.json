@@ -265,33 +265,6 @@
  ],
  "weak": [
   {
-   "idx": 15,
-   "station": "曲阜东",
-   "code": "G9323",
-   "route": "临沂北→济南东",
-   "arr": 697,
-   "dep": 701,
-   "dwell": 4,
-   "pass": 695.0869808481173,
-   "other_arr": 695.0869808481173,
-   "other_dep": 695.0869808481173,
-   "other_dwell": 0.0,
-   "margin": -1.913019151882736,
-   "margin_before": -1.913019151882736,
-   "margin_after": 5.913019151882736,
-   "delta_flip": null,
-   "forced": false,
-   "grade": "C",
-   "tags": [
-    "wait_unknown",
-    "edge_outside"
-   ],
-   "reason": "通过时刻在窗口外 1.9 分，容差内候补",
-   "bucket": "weak",
-   "role": "T",
-   "extra_stations": []
-  },
-  {
    "idx": 19,
    "station": "沧州西",
    "code": "G524",
@@ -326,13 +299,13 @@
    "arr": 691,
    "dep": 694,
    "dwell": 3,
-   "pass": 695.0869808481173,
-   "other_arr": 695.0869808481173,
-   "other_dep": 695.0869808481173,
+   "pass": 692.8869808481172,
+   "other_arr": 692.8869808481172,
+   "other_dep": 692.8869808481172,
    "other_dwell": 0.0,
-   "margin": -1.086980848117264,
-   "margin_before": 4.086980848117264,
-   "margin_after": -1.086980848117264,
+   "margin": 1.1130191518827814,
+   "margin_before": 1.8869808481172186,
+   "margin_after": 1.1130191518827814,
    "delta_flip": [
     7,
     17
@@ -340,10 +313,9 @@
    "forced": false,
    "grade": "C",
    "tags": [
-    "wait_unknown",
-    "edge_outside"
+    "wait_unknown"
    ],
-   "reason": "通过时刻在窗口外 1.1 分，容差内候补",
+   "reason": "本车停站期间该车进站又出站（后到先走）",
    "bucket": "weak",
    "role": "T",
    "extra_stations": []
@@ -416,26 +388,23 @@
    "arr": 675,
    "dep": 679,
    "dwell": 4,
-   "pass": 686.1869808481173,
-   "other_arr": 686.1869808481173,
-   "other_dep": 686.1869808481173,
+   "pass": 676.6157950372449,
+   "other_arr": 676.6157950372449,
+   "other_dep": 676.6157950372449,
    "other_dwell": 0.0,
-   "margin": -7.186980848117287,
-   "margin_before": 11.186980848117287,
-   "margin_after": -7.186980848117287,
+   "margin": 1.6157950372448795,
+   "margin_before": 1.6157950372448795,
+   "margin_after": 2.3842049627551205,
    "delta_flip": [
     7,
     17
    ],
-   "forced": true,
+   "forced": false,
    "grade": "C",
    "tags": [
-    "wait_unknown",
-    "forced",
-    "edge_outside",
-    "anchor_uncertain"
+    "wait_unknown"
    ],
-   "reason": "区间内位置交换成立，但推算通过时刻在停站窗口外 7.2 分，站点存疑",
+   "reason": "本车停站期间该车进站又出站（后到先走）",
    "bucket": "weak",
    "role": "T",
    "extra_stations": []
