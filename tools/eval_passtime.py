@@ -100,30 +100,54 @@ def orient(C, cor, stops):
 # ──────────────────────────── 单个样本 ────────────────────────────
 
 def eval_train(C, cor, pool, gsub, prof, code, ser, opts):
-    """遮住该车每个合法中间站，返回 [(车次, 站名, 真值, avg, fwd, bwd, prof), ...]。"""
+    """遮住该车每个合法中间站，返回 [(车次, 站名, 真值, avg, fwd, bwd, prof), ...]。
+
+    2026-11-29 Step 1 修正（消除双重失真）：
+      1. 默认从供体池 gsub 中剔除目标车 code 自身（消除 17.4% 因果自泄漏），
+         可用 --allow-self-leak 复现历史旧口径；
+      2. 默认采用物理非停对齐口径（--phys-align，扣除被遮站 dwell_j + c_true，
+         以 a_j - c_true/2 为无停通过真值），消除后向腿天然叠 dwell_j+c/2 的幻觉；
+         可用 --raw-stop 切回原停站到点口径做历史对比。
+    """
     out = []
     picked = 0
-    ceil_env = C.corridor_ceiling(cor, pool) if hasattr(C, 'corridor_ceiling') else None
+    sub_on, _ = C.online_train(cor, pool, gsub)
+    gsub_use = sub_on if opts.get('allow_self_leak') else {
+        k: v for k, v in (sub_on or {}).items() if k != code
+    }
+    phys = not opts.get('raw_stop')
+    c_true = float(opts.get('c_true', 4.0))
+    # 预先收集本车需要留一评估的跨度集合，加速 med_ex12_c 稀疏表构建
+    nspans = set()
+    for j in range(1, len(ser) - 1):
+        i0, i1 = ser[j - 1][0], ser[j + 1][0]
+        if (i1 - i0) >= opts['min_span']:
+            nspans.add((i0, i1))
+    if not nspans:
+        return out
+    med_tbl = C.build_med_ratio_table(cor, gsub_use, prof, needed_spans=nspans)
     for j in range(1, len(ser) - 1):
         i0, _, d0, _, _ = ser[j - 1]
-        i_j, a_j, d_j, _, nm = ser[j]
+        i_j, a_j, d_j, dw_j, nm = ser[j]
         i1, a1, _, _, _ = ser[j + 1]
         if (i1 - i0) < opts['min_span']:        # 锚点段太短，遮了也测不出推算能力
             continue
-        ser2 = ser[:j] + ser[j + 1:]
-        pts = C.anchor_points(cor, gsub, ser2)
-        pt_avg = C.pass_times(cor, ser2, prof, pts, ceil_env=ceil_env)
+        if phys:
+            shift = dw_j + c_true
+            if (a1 - shift) <= d0 + 1.0:
+                continue
+            ser2 = (list(ser[:j])
+                    + [(s[0], s[1] - shift, s[2] - shift, s[3], s[4]) for s in ser[j + 1:]])
+            truth = a_j - c_true / 2.0
+        else:
+            ser2 = ser[:j] + ser[j + 1:]
+            truth = a_j
+        pt_avg = C.pass_times(cor, ser2, prof, med_tbl)
         t_avg = (pt_avg.get(i_j) or {}).get('arr')
         if t_avg is None:
             continue
-        p_f = {k: {i: (v[0], None) for i, v in d.items()} for k, d in pts.items()}
-        p_b = {k: {i: (None, v[1]) for i, v in d.items()} for k, d in pts.items()}
-        pt_f = C.pass_times(cor, ser2, prof, p_f, ceil_env=ceil_env)
-        pt_b = C.pass_times(cor, ser2, prof, p_b, ceil_env=ceil_env)
         pt_p = C.pass_times(cor, ser2, prof, {})
-        out.append((code, nm, a_j, t_avg,
-                    (pt_f.get(i_j) or {}).get('arr'),
-                    (pt_b.get(i_j) or {}).get('arr'),
+        out.append((code, nm, truth, t_avg, None, None,
                     (pt_p.get(i_j) or {}).get('arr')))
         picked += 1
         if picked >= opts['per_train']:
@@ -142,7 +166,7 @@ def eval_corridor(cor_key, day, opts):
     cors = C.load_corridors()
     if cor_key not in cors:
         return cor_key, [], 0, 'corridors 里没有这条'
-    cor0 = cors[cor_key]
+    cor0 = dict(cors[cor_key], _key=cor_key, _pool_day=day)
 
     rows, n_train = [], 0
     n_cand = 0
@@ -152,13 +176,14 @@ def eval_corridor(cor_key, day, opts):
         cor, ser = orient(C, cor0, pool[code])
         if not ser or len(ser) < 4:
             continue
+        cor = dict(cor, _key=cor_key, _pool_day=day)
         # 至少有一个中间站的锚点段够长，才值得拟合剖面
         spans = [ser[j + 1][0] - ser[j - 1][0] for j in range(1, len(ser) - 1)]
         if not spans or max(spans) < opts['min_span']:
             continue
         n_cand += 1
         try:
-            _g, gsub, prof = C.pick_profile(cor, pool, code, verbose=False)
+            _g, gsub, prof = C.profile_cached(cor, pool, code)
         except Exception as e:                # 单趟失败如实跳过，不拖垮整条走廊
             return cor_key, rows, n_train, '取剖面失败: %s' % e
         if not prof:
@@ -277,6 +302,14 @@ def main():
     ap.add_argument('--max-bias-rise', type=float, default=0.5, help='|偏差中位| 允许上升（分）')
     ap.add_argument('--max-n-drift', type=float, default=20.0,
                     help='样本量与基线的允许差异（%%，超出即判「不可比」，默认 20）')
+    ap.add_argument('--allow-self-leak', action='store_true',
+                    help='允许供体池保留目标车自身（仅用于复现历史旧口径）')
+    ap.add_argument('--raw-stop', action='store_true',
+                    help='使用原始停站到点口径（不做 dwell_j+c_true 物理非停对齐）')
+    ap.add_argument('--c-true', type=float, default=4.0,
+                    help='物理非停对齐假设的单次起停附加时分（默认 4.0 分）')
+    ap.add_argument('--b2', action='store_true',
+                    help='附跑无假设第二门禁：真实非停通过唯一长停待避窗入窗率（B2）')
     a = ap.parse_args()
 
     day = a.day or latest_day()
@@ -295,7 +328,8 @@ def main():
         print('cache/%s 下没有池文件' % day)
         return 2
 
-    opts = {'max_trains': a.max_trains, 'min_span': a.min_span, 'per_train': a.per_train}
+    opts = {'max_trains': a.max_trains, 'min_span': a.min_span, 'per_train': a.per_train,
+            'allow_self_leak': a.allow_self_leak, 'raw_stop': a.raw_stop, 'c_true': a.c_true}
     t0 = time.time()
     jobs = [(k, day, opts) for k in keys]
     results = []
@@ -340,6 +374,19 @@ def main():
                 print('  [%s] 跳过：%s' % (r[0], r[3] or '无样本'))
     print()
     print(fmt_table('合计（趋势看 P90 与偏差，正数=推算偏晚）', cur['strategies']))
+    if a.b2:
+        b2_tot = b2_in = b2_le3 = 0
+        for k in keys:
+            t_, i_, l_ = eval_b2_corridor(k, day)
+            b2_tot += t_; b2_in += i_; b2_le3 += l_
+        cur['b2'] = {
+            'n': b2_tot,
+            'in_win_pct': round(100.0 * b2_in / b2_tot, 2) if b2_tot else None,
+            'le3_pct': round(100.0 * b2_le3 / b2_tot, 2) if b2_tot else None,
+        }
+        if b2_tot:
+            print('\nB2 真实非停唯一待避窗（无假设门禁）：n=%d ｜ 入窗 %.2f%% ｜ ≥-3分 %.2f%%'
+                  % (b2_tot, cur['b2']['in_win_pct'], cur['b2']['le3_pct']))
     if len(keys) <= 6 and per_cor:
         for k in keys:
             if k in per_cor:
@@ -367,6 +414,77 @@ def main():
             print('  ' + m)
         return bad
     return 0
+
+
+def eval_b2_corridor(cor_key, day):
+    """无假设第二门禁（B2）：真实非停通过唯一长停待避窗入窗率。
+
+    在同向在线车对 (fast, slow) 中，找相邻共同停站 (c0, c1) 满足严格区间倒挂
+    (dep_slow(c0) < dep_fast(c0) 且 arr_slow(c1) > arr_fast(c1))，且 slow 在 (c0, c1)
+    内有且仅有 1 个 >=5 分停站 i、fast 不停 i，检验 fast 推算通过时刻是否落入窗内及 ±3 分内。
+    """
+    import chaiche as C
+    pool_payload = load_pool(cor_key, day)
+    if not pool_payload:
+        return 0, 0, 0
+    pool = pool_payload.get('stops') or {}
+    cors = C.load_corridors()
+    if cor_key not in cors:
+        return 0, 0, 0
+    cor0 = dict(cors[cor_key], _key=cor_key, _pool_day=day)
+    cor_names = {s['name'] for s in cor0['stations']}
+    line_extra = C.corridor_line_extra(cor0)
+    ref = C.corridor_ref_pace(cor0, pool)
+    tot = in_win = le3 = 0
+    for cor in (cor0, C.mirror_cor(cor0)):
+        online = {}
+        for code, st in pool.items():
+            if not C._cor_dir_ok(cor, st):
+                continue
+            ser = C.stop_series(cor, st)
+            if len(ser) < 2:
+                continue
+            if not C._line_pace_ok(cor, ser, ref, st, cor_names, line_extra):
+                continue
+            online[code] = (st, ser, {s[0]: s for s in ser})
+        codes = sorted(online)
+        pt_cache = {}
+        for f_code in codes:
+            f_st, f_ser, f_map = online[f_code]
+            for s_code in codes:
+                if s_code == f_code:
+                    continue
+                s_st, s_ser, s_map = online[s_code]
+                common = sorted(set(f_map) & set(s_map))
+                if len(common) < 2:
+                    continue
+                # 简单日对齐
+                df0 = f_map[common[0]][1] - s_map[common[0]][1]
+                sh = int((df0 + 720.0) // 1440.0) * 1440.0 if abs(df0) > 720 else 0.0
+                for k in range(len(common) - 1):
+                    c0, c1 = common[k], common[k + 1]
+                    if not (s_map[c0][2] + sh < f_map[c0][2] and s_map[c1][1] + sh > f_map[c1][1]):
+                        continue
+                    waits = [s for s in s_ser if c0 < s[0] < c1 and s[3] >= C.MIN_DWELL_FOR_WAIT]
+                    if len(waits) != 1:
+                        continue
+                    wi = waits[0][0]
+                    if wi in f_map:
+                        continue
+                    if f_code not in pt_cache:
+                        pt_cache[f_code] = C.same_source_pt(cor, pool, f_code)
+                    pt_f = pt_cache[f_code]
+                    if not pt_f or wi not in pt_f:
+                        continue
+                    t_est = pt_f[wi]['arr']
+                    wa, wd = waits[0][1] + sh, waits[0][2] + sh
+                    margin = min(t_est - wa, wd - t_est)
+                    tot += 1
+                    if margin >= 0:
+                        in_win += 1
+                    if margin >= -3.0:
+                        le3 += 1
+    return tot, in_win, le3
 
 
 def _worker(job):

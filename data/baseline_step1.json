@@ -1,0 +1,44 @@
+{
+  "label": "Step1止血基线",
+  "generated_at": "2026-11-29T08:13:03.396Z",
+  "data_dir": "site/data",
+  "engine": "site/engine.js",
+  "builtAt": "2026-11-27",
+  "corridors": 124,
+  "pools_loaded": 124,
+  "pool_entries": 25853,
+  "unique_trains": 9703,
+  "station_rows": 1826,
+  "unique_station_names": 1522,
+  "official_lines": 759,
+  "runs_scanned": 25853,
+  "runs_judged": 25772,
+  "events": {
+    "hits_confirmed": 6910,
+    "weak_pending": 1303,
+    "hits_plus_weak": 8213,
+    "taken_confirmed": 6910,
+    "taken_weak": 1303,
+    "taken_plus_takenWeak": 8213
+  },
+  "overtake_pairs_all": 5649,
+  "overtake_pairs_with_confirmed": 4802,
+  "raw_overtaken_records": 8213,
+  "stations_with_overtake": 1065,
+  "low_conf_by_prof_residual": 30,
+  "low_conf_page_marked": 32,
+  "cutover_exception_corridors": 6,
+  "geo": {
+    "trains": 9703,
+    "noShape": 2192,
+    "pct": 22.6,
+    "note": "池内 9703 趟车里有 2192 趟（22.6%）在车次包里没有线形（shape_id 为空），这些车次的越行只经站序与速度判据，未做几何核验。",
+    "dataDate": "2026-11-27"
+  },
+  "data_size": {
+    "rail_js_bytes": 1223408,
+    "rank_js_bytes": 95220,
+    "total_bytes": 6687270
+  },
+  "elapsed_sec": 32.234
+}

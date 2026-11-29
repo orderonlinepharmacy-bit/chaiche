@@ -31,6 +31,13 @@ const label = arg('label', '未标注口径');
 
 global.window = {};
 require(path.join(dataDir, 'rail.js'));
+// 2026-11-29 Step 1 修复：补载 route_evidence.js，与浏览器/verify_site.js 保持 C2-B-GEO 同口径
+const evPath = path.join(dataDir, 'route_evidence.js');
+if (fs.existsSync(evPath)) {
+  require(evPath);
+} else {
+  console.warn('[警告] 缺 route_evidence.js：基线统计未启用 C2-B-GEO 径路排除');
+}
 const DATA = global.window.RAIL_DATA;
 const E = require(enginePath);
 
@@ -44,6 +51,8 @@ for (const k of Object.keys(DATA.corridors)) {
   if (pools[k]) {
     DATA.corridors[k].trains = pools[k].trains;
     DATA.corridors[k].ext = pools[k].ext;
+    DATA.corridors[k].medF = pools[k].medF || null;
+    DATA.corridors[k].medR = pools[k].medR || null;
     loaded++;
   }
 }

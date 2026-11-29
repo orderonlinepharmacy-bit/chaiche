@@ -43,6 +43,8 @@ for (const k of Object.keys(DATA.corridors)) {
   if (pools[k]) {
     DATA.corridors[k].trains = pools[k].trains;
     DATA.corridors[k].ext = pools[k].ext;
+    DATA.corridors[k].medF = pools[k].medF || null;
+    DATA.corridors[k].medR = pools[k].medR || null;
   }
 }
 

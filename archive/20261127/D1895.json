@@ -61,13 +61,13 @@
    "arr": 834,
    "dep": 849,
    "dwell": 15,
-   "pass": 850.5849892673301,
-   "other_arr": 850.5849892673301,
-   "other_dep": 850.5849892673301,
+   "pass": 849.5,
+   "other_arr": 849.5,
+   "other_dep": 849.5,
    "other_dwell": 0.0,
-   "margin": -1.5849892673301156,
-   "margin_before": 16.584989267330116,
-   "margin_after": -1.5849892673301156,
+   "margin": -0.5,
+   "margin_before": 15.5,
+   "margin_after": -0.5,
    "delta_flip": [
     17,
     19
@@ -93,13 +93,13 @@
    "arr": 834,
    "dep": 849,
    "dwell": 15,
-   "pass": 836.3091256143807,
-   "other_arr": 836.3091256143807,
-   "other_dep": 836.3091256143807,
+   "pass": 836.4829531821321,
+   "other_arr": 836.4829531821321,
+   "other_dep": 836.4829531821321,
    "other_dwell": 0.0,
-   "margin": 2.3091256143807186,
-   "margin_before": 2.3091256143807186,
-   "margin_after": 12.690874385619281,
+   "margin": 2.4829531821320643,
+   "margin_before": 2.4829531821320643,
+   "margin_after": 12.517046817867936,
    "delta_flip": [
     14,
     19
@@ -122,23 +122,24 @@
    "arr": 834,
    "dep": 849,
    "dwell": 15,
-   "pass": 845.0732403288948,
-   "other_arr": 845.0732403288948,
-   "other_dep": 845.0732403288948,
+   "pass": 848.3728217,
+   "other_arr": 848.3728217,
+   "other_dep": 848.3728217,
    "other_dwell": 0.0,
-   "margin": 3.9267596711051738,
-   "margin_before": 11.073240328894826,
-   "margin_after": 3.9267596711051738,
+   "margin": 0.6271782999999687,
+   "margin_before": 14.372821700000031,
+   "margin_after": 0.6271782999999687,
    "delta_flip": [
     14,
     20
    ],
    "forced": false,
-   "grade": "A",
+   "grade": "B",
    "tags": [
-    "wait_evidence"
+    "wait_evidence",
+    "edge_inside"
    ],
-   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "reason": "通过式越行，余量不足 1 分但在估算误差内",
    "bucket": "hits",
    "role": "O",
    "extra_stations": []
@@ -151,13 +152,13 @@
    "arr": 834,
    "dep": 849,
    "dwell": 15,
-   "pass": 839.4732403288949,
-   "other_arr": 839.4732403288949,
-   "other_dep": 839.4732403288949,
+   "pass": 841.9621817,
+   "other_arr": 841.9621817,
+   "other_dep": 841.9621817,
    "other_dwell": 0.0,
-   "margin": 5.473240328894917,
-   "margin_before": 5.473240328894917,
-   "margin_after": 9.526759671105083,
+   "margin": 7.037818300000026,
+   "margin_before": 7.962181699999974,
+   "margin_after": 7.037818300000026,
    "delta_flip": [
     14,
     20
@@ -205,5 +206,5 @@
    "count": 8
   }
  ],
- "profile_resid": 2.328698547747152
+ "profile_resid": 0.6326349880748978
 }

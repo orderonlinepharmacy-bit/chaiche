@@ -130,7 +130,67 @@
   }
  ],
  "pool_size": 638,
- "hits": [],
+ "hits": [
+  {
+   "idx": 32,
+   "station": "西平",
+   "code": "V107",
+   "route": "北京西→贵阳",
+   "arr": 1153,
+   "dep": 1162,
+   "dwell": 9,
+   "pass": 1153.5985402955744,
+   "other_arr": 1153.5985402955744,
+   "other_dep": 1153.5985402955744,
+   "other_dwell": 0.0,
+   "margin": 0.5985402955743666,
+   "margin_before": 0.5985402955743666,
+   "margin_after": 8.401459704425633,
+   "delta_flip": [
+    29,
+    37
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence",
+    "edge_inside"
+   ],
+   "reason": "通过式越行，余量不足 1 分但在估算误差内",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  },
+  {
+   "idx": 59,
+   "station": "英德",
+   "code": "V1006",
+   "route": "周口→广州白云",
+   "arr": 2002,
+   "dep": 2011,
+   "dwell": 9,
+   "pass": 2005.9870793286045,
+   "other_arr": 2005.9870793286045,
+   "other_dep": 2005.9870793286045,
+   "other_dwell": 0.0,
+   "margin": 3.9870793286045227,
+   "margin_before": 3.9870793286045227,
+   "margin_after": 5.012920671395477,
+   "delta_flip": [
+    55,
+    62
+   ],
+   "forced": false,
+   "grade": "A",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "T",
+   "extra_stations": []
+  }
+ ],
  "weak": [],
  "taken": [
   {
@@ -141,13 +201,13 @@
    "arr": 1094,
    "dep": 1110,
    "dwell": 16,
-   "pass": 1098.315218904033,
-   "other_arr": 1098.315218904033,
-   "other_dep": 1098.315218904033,
+   "pass": 1100.1623342560001,
+   "other_arr": 1100.1623342560001,
+   "other_dep": 1100.1623342560001,
    "other_dwell": 0.0,
-   "margin": 4.315218904032918,
-   "margin_before": 4.315218904032918,
-   "margin_after": 11.684781095967082,
+   "margin": 6.162334256000122,
+   "margin_before": 6.162334256000122,
+   "margin_after": 9.837665743999878,
    "delta_flip": [
     26,
     42
@@ -170,13 +230,13 @@
    "arr": 1094,
    "dep": 1110,
    "dwell": 16,
-   "pass": 1104.315218904033,
-   "other_arr": 1104.315218904033,
-   "other_dep": 1104.315218904033,
+   "pass": 1106.1623342560001,
+   "other_arr": 1106.1623342560001,
+   "other_dep": 1106.1623342560001,
    "other_dwell": 0.0,
-   "margin": 5.684781095967082,
-   "margin_before": 10.315218904032918,
-   "margin_after": 5.684781095967082,
+   "margin": 3.837665743999878,
+   "margin_before": 12.162334256000122,
+   "margin_after": 3.837665743999878,
    "delta_flip": [
     26,
     42
@@ -245,5 +305,5 @@
    "count": 16
   }
  ],
- "profile_resid": 11.664482446196516
+ "profile_resid": 1.5679930986539432
 }

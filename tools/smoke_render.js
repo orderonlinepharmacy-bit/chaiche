@@ -97,6 +97,8 @@ for (const k of Object.keys(ctx.window.RAIL_DATA.corridors)) {
   if (pools[k]) {
     ctx.window.RAIL_DATA.corridors[k].trains = pools[k].trains;
     ctx.window.RAIL_DATA.corridors[k].ext = pools[k].ext;
+    ctx.window.RAIL_DATA.corridors[k].medF = pools[k].medF || null;
+    ctx.window.RAIL_DATA.corridors[k].medR = pools[k].medR || null;
     attached++;
   }
 }

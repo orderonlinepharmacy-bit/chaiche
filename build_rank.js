@@ -16,6 +16,13 @@ const ROOT = __dirname;
 
 global.window = {};
 require(path.join(ROOT, 'site', 'data', 'rail.js'));
+// 2026-11-29 Step 1 修复：补载 route_evidence.js，避免 18 个 C2-B-GEO 径路排除键在榜单中静默失效
+const evPath = path.join(ROOT, 'site', 'data', 'route_evidence.js');
+if (fs.existsSync(evPath)) {
+  require(evPath);
+} else {
+  console.warn('[警告] 缺 site/data/route_evidence.js：榜单计算未启用 C2-B-GEO 径路排除');
+}
 const DATA = global.window.RAIL_DATA;
 const E = require(path.join(ROOT, 'site', 'engine.js'));
 
@@ -29,6 +36,8 @@ for (const k of Object.keys(DATA.corridors)) {
   if (pools[k]) {
     DATA.corridors[k].trains = pools[k].trains;
     DATA.corridors[k].ext = pools[k].ext;
+    DATA.corridors[k].medF = pools[k].medF || null;
+    DATA.corridors[k].medR = pools[k].medR || null;
     loaded++;
   }
 }
@@ -114,9 +123,9 @@ for (const key of keys) {
         key: key, name: row.name, codes: {}, pend: {}, longStops: 0, total: 0
       });
       st.total++;
-      // 只排除终到站，和 engine 的 judgeOvertaken 口径一致（始发站若没有
-      // 到达时刻 dwell 恒为 0，自然进不来；有到达时刻的是跨线转入，算数）
-      if (!row.isEnd && row.dwell != null && row.dwell >= E.CFG.MIN_DWELL_FOR_WAIT) {
+      // 只排除**全程真终到站**（r.terminal），与 engine 的 judgePair / analyzeStation 同口径，
+      // 不再用 row.isEnd（走廊末站），避免跨线车走廊末站长停被漏计（2026-11-29 Step 1 修复）。
+      if ((!r.terminal || row.name !== r.terminal) && row.dwell != null && row.dwell >= E.CFG.MIN_DWELL_FOR_WAIT) {
         st.longStops++;
       }
     }

@@ -66,36 +66,7 @@
  ],
  "pool_size": 823,
  "hits": [],
- "weak": [
-  {
-   "idx": 12,
-   "station": "徐州东",
-   "code": "G1974",
-   "route": "上海虹桥→重庆西",
-   "arr": 618,
-   "dep": 621,
-   "dwell": 3,
-   "pass": 622.5869808481173,
-   "other_arr": 622.5869808481173,
-   "other_dep": 622.5869808481173,
-   "other_dwell": 0.0,
-   "margin": -1.586980848117264,
-   "margin_before": 4.586980848117264,
-   "margin_after": -1.586980848117264,
-   "delta_flip": null,
-   "forced": false,
-   "grade": "C",
-   "tags": [
-    "wait_unknown",
-    "edge_outside",
-    "cross_line_long_stop"
-   ],
-   "reason": "通过时刻在窗口外 1.6 分，容差内候补",
-   "bucket": "weak",
-   "role": "T",
-   "extra_stations": []
-  }
- ],
+ "weak": [],
  "taken": [
   {
    "idx": 10,
@@ -105,19 +76,19 @@
    "arr": 571,
    "dep": 580,
    "dwell": 9,
-   "pass": 574.2869808481173,
-   "other_arr": 574.2869808481173,
-   "other_dep": 574.2869808481173,
+   "pass": 572.73558128,
+   "other_arr": 572.73558128,
+   "other_dep": 572.73558128,
    "other_dwell": 0.0,
-   "margin": 3.2869808481173095,
-   "margin_before": 3.2869808481173095,
-   "margin_after": 5.7130191518826905,
+   "margin": 1.7355812800000194,
+   "margin_before": 1.7355812800000194,
+   "margin_after": 7.264418719999981,
    "delta_flip": [
     7,
     17
    ],
    "forced": false,
-   "grade": "A",
+   "grade": "B",
    "tags": [
     "wait_evidence"
    ],
@@ -134,19 +105,19 @@
    "arr": 571,
    "dep": 580,
    "dwell": 9,
-   "pass": 578.2869808481173,
-   "other_arr": 578.2869808481173,
-   "other_dep": 578.2869808481173,
+   "pass": 576.73558128,
+   "other_arr": 576.73558128,
+   "other_dep": 576.73558128,
    "other_dwell": 0.0,
-   "margin": 1.7130191518826905,
-   "margin_before": 7.2869808481173095,
-   "margin_after": 1.7130191518826905,
+   "margin": 3.2644187199999806,
+   "margin_before": 5.735581280000019,
+   "margin_after": 3.2644187199999806,
    "delta_flip": [
     7,
     17
    ],
    "forced": false,
-   "grade": "B",
+   "grade": "A",
    "tags": [
     "wait_evidence"
    ],
@@ -172,5 +143,5 @@
    "count": 12
   }
  ],
- "profile_resid": 3.2751160320399215
+ "profile_resid": 0.4121979116104342
 }

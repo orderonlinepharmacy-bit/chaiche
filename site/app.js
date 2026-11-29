@@ -510,6 +510,8 @@
       if (pool && DATA.corridors[key]) {
         DATA.corridors[key].trains = pool.trains;
         DATA.corridors[key].ext = pool.ext;
+        DATA.corridors[key].medF = pool.medF || null;
+        DATA.corridors[key].medR = pool.medR || null;
         st.state = 2;
       } else {
         st.state = 3;

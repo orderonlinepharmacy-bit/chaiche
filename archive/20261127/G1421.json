@@ -126,13 +126,13 @@
    "arr": 600,
    "dep": 606,
    "dwell": 6,
-   "pass": 604.1499936023578,
-   "other_arr": 604.1499936023578,
-   "other_dep": 604.1499936023578,
+   "pass": 603.1273486991295,
+   "other_arr": 603.1273486991295,
+   "other_dep": 603.1273486991295,
    "other_dwell": 0.0,
-   "margin": 1.8500063976422325,
-   "margin_before": 4.1499936023577675,
-   "margin_after": 1.8500063976422325,
+   "margin": 2.8726513008705297,
+   "margin_before": 3.1273486991294703,
+   "margin_after": 2.8726513008705297,
    "delta_flip": [
     12,
     22
@@ -155,19 +155,19 @@
    "arr": 695,
    "dep": 705,
    "dwell": 10,
-   "pass": 698.2400025590568,
-   "other_arr": 698.2400025590568,
-   "other_dep": 698.2400025590568,
+   "pass": 697.788634622,
+   "other_arr": 697.788634622,
+   "other_dep": 697.788634622,
    "other_dwell": 0.0,
-   "margin": 3.2400025590568475,
-   "margin_before": 3.2400025590568475,
-   "margin_after": 6.7599974409431525,
+   "margin": 2.7886346220000178,
+   "margin_before": 2.7886346220000178,
+   "margin_after": 7.211365377999982,
    "delta_flip": [
     22,
     28
    ],
    "forced": false,
-   "grade": "A",
+   "grade": "B",
    "tags": [
     "wait_evidence"
    ],
@@ -184,13 +184,13 @@
    "arr": 619,
    "dep": 630,
    "dwell": 11,
-   "pass": 622.1499936023578,
-   "other_arr": 622.1499936023578,
-   "other_dep": 622.1499936023578,
+   "pass": 623.350830739,
+   "other_arr": 623.350830739,
+   "other_dep": 623.350830739,
    "other_dwell": 0.0,
-   "margin": 3.1499936023577675,
-   "margin_before": 3.1499936023577675,
-   "margin_after": 7.8500063976422325,
+   "margin": 4.350830739000003,
+   "margin_before": 4.350830739000003,
+   "margin_after": 6.649169260999997,
    "delta_flip": [
     8,
     22
@@ -213,44 +213,15 @@
    "arr": 513,
    "dep": 519,
    "dwell": 6,
-   "pass": 515.093207059299,
-   "other_arr": 515.093207059299,
-   "other_dep": 515.093207059299,
+   "pass": 513.880189138,
+   "other_arr": 513.880189138,
+   "other_dep": 513.880189138,
    "other_dwell": 0.0,
-   "margin": 2.0932070592989476,
-   "margin_before": 2.0932070592989476,
-   "margin_after": 3.9067929407010524,
+   "margin": 0.8801891379999915,
+   "margin_before": 0.8801891379999915,
+   "margin_after": 5.1198108620000085,
    "delta_flip": [
     8,
-    22
-   ],
-   "forced": false,
-   "grade": "B",
-   "tags": [
-    "wait_evidence"
-   ],
-   "reason": "本车停站期间该车进站又出站（后到先走）",
-   "bucket": "hits",
-   "role": "O",
-   "extra_stations": []
-  },
-  {
-   "idx": 14,
-   "station": "衢州",
-   "code": "G219",
-   "route": "上海虹桥→张家界西",
-   "arr": 530,
-   "dep": 536,
-   "dwell": 6,
-   "pass": 535.3453946723283,
-   "other_arr": 535.3453946723283,
-   "other_dep": 535.3453946723283,
-   "other_dwell": 0.0,
-   "margin": 0.6546053276716748,
-   "margin_before": 5.345394672328325,
-   "margin_after": 0.6546053276716748,
-   "delta_flip": [
-    11,
     22
    ],
    "forced": false,
@@ -265,6 +236,35 @@
    "extra_stations": []
   },
   {
+   "idx": 14,
+   "station": "衢州",
+   "code": "G219",
+   "route": "上海虹桥→张家界西",
+   "arr": 530,
+   "dep": 536,
+   "dwell": 6,
+   "pass": 532.754304165,
+   "other_arr": 532.754304165,
+   "other_dep": 532.754304165,
+   "other_dwell": 0.0,
+   "margin": 2.7543041650000077,
+   "margin_before": 2.7543041650000077,
+   "margin_after": 3.2456958349999923,
+   "delta_flip": [
+    11,
+    22
+   ],
+   "forced": false,
+   "grade": "B",
+   "tags": [
+    "wait_evidence"
+   ],
+   "reason": "本车停站期间该车进站又出站（后到先走）",
+   "bucket": "hits",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
    "idx": 25,
    "station": "宜春",
    "code": "G245",
@@ -272,13 +272,13 @@
    "arr": 695,
    "dep": 705,
    "dwell": 10,
-   "pass": 702.9400025590569,
-   "other_arr": 702.9400025590569,
-   "other_dep": 702.9400025590569,
+   "pass": 702.291814622,
+   "other_arr": 702.291814622,
+   "other_dep": 702.291814622,
    "other_dwell": 0.0,
-   "margin": 2.059997440943107,
-   "margin_before": 7.940002559056893,
-   "margin_after": 2.059997440943107,
+   "margin": 2.708185378000053,
+   "margin_before": 7.291814621999947,
+   "margin_after": 2.708185378000053,
    "delta_flip": [
     22,
     28
@@ -301,13 +301,13 @@
    "arr": 1103,
    "dep": 1109,
    "dwell": 6,
-   "pass": 1110.440002559057,
-   "other_arr": 1110.440002559057,
-   "other_dep": 1110.440002559057,
+   "pass": 1106.1440223119998,
+   "other_arr": 1106.1440223119998,
+   "other_dep": 1106.1440223119998,
    "other_dwell": 0.0,
-   "margin": -1.440002559056893,
-   "margin_before": 7.440002559056893,
-   "margin_after": -1.440002559056893,
+   "margin": 2.8559776880001664,
+   "margin_before": 3.1440223119998336,
+   "margin_after": 2.8559776880001664,
    "delta_flip": [
     43,
     53
@@ -315,10 +315,9 @@
    "forced": false,
    "grade": "B",
    "tags": [
-    "wait_evidence",
-    "edge_outside"
+    "wait_evidence"
    ],
-   "reason": "通过式越行，余量 1.4 分在 3 分估算误差内",
+   "reason": "本车停站期间该车进站又出站（后到先走）",
    "bucket": "hits",
    "role": "O",
    "extra_stations": []
@@ -331,13 +330,13 @@
    "arr": 1061,
    "dep": 1067,
    "dwell": 6,
-   "pass": 1062.8731438257757,
-   "other_arr": 1062.8731438257757,
-   "other_dep": 1062.8731438257757,
+   "pass": 1064.253466957,
+   "other_arr": 1064.253466957,
+   "other_dep": 1064.253466957,
    "other_dwell": 0.0,
-   "margin": 1.8731438257757418,
-   "margin_before": 1.8731438257757418,
-   "margin_after": 4.126856174224258,
+   "margin": 2.7465330429999995,
+   "margin_before": 3.2534669570000005,
+   "margin_after": 2.7465330429999995,
    "delta_flip": [
     43,
     53
@@ -369,5 +368,5 @@
    "count": 22
   }
  ],
- "profile_resid": 2.9330718761796746
+ "profile_resid": 0.4399372966029418
 }

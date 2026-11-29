@@ -187,7 +187,7 @@ def _edge_dt(s_a, s_b):
         ab = C.m(s_b.get('start_time'))
     if da is None or ab is None:
         return None, None, None
-    while ab < da - C.T_CLOCK_TOL:
+    while ab < da - C.T_LEG_TOL:
         ab += 1440
     dt = ab - da
     if dt <= 0:
@@ -284,27 +284,17 @@ def inject_virtual_junctions(day, cors, gtfs_zip=None, extra_zip=None,
         real_pool = {c: [s for s in sl if not s.get('virtual')]
                      for c, sl in (payloads[k].get('stops') or {}).items()}
         real_pool = {c: sl for c, sl in real_pool.items() if len(sl) >= 2}
-        cor_tmp = dict(cor, _pool_day=day)
+        cor_tmp = dict(cor, _key=k, _pool_day=day)
+        cor_r_tmp = dict(cor_r, _key=k, _pool_day=day)
         ref_pace[k] = C.corridor_ref_pace(cor_tmp, real_pool)
-        fine, _wide = C.kind_buckets(real_pool, cor_tmp)
-        b_list = []
-        for g in C.KIND_ORDER:
-            sub = fine.get(g) or {}
-            if len(sub) < 5:
-                continue
-            sub_on, _ = C.online_train(cor_tmp, real_pool, sub)
-            pf = C.fit_profile(cor, sub_on, verbose=False)
-            pr = C.fit_profile(cor_r, sub_on, verbose=False)
-            kp = C.kind_pace(cor_tmp, sub) or ref_pace[k] or 150.0
-            if pf or pr:
-                b_list.append((kp, pf, pr))
-        if not b_list:
-            sub_on, _ = C.online_train(cor_tmp, real_pool)
-            pf = C.fit_profile(cor, sub_on, verbose=False)
-            pr = C.fit_profile(cor_r, sub_on, verbose=False)
-            kp = C.kind_pace(cor_tmp, real_pool) or ref_pace[k] or 150.0
-            if pf or pr:
-                b_list.append((kp, pf, pr))
+        # Step 2：fit_profile 已升级为双线性车速因子 ALS 剖面（prof_als_c），
+        # 全在线池单剖面即可精确刻画不同车速等级，直接按正反向各拟合一份即可。
+        sub_on_f, _ = C.online_train(cor_tmp, real_pool)
+        sub_on_r, _ = C.online_train(cor_r_tmp, real_pool)
+        pf = C.fit_profile(cor, sub_on_f, verbose=False)
+        pr = C.fit_profile(cor_r, sub_on_r, verbose=False)
+        kp = ref_pace[k] or C.kind_pace(cor_tmp, real_pool) or 150.0
+        b_list = [(kp, pf, pr)] if (pf or pr) else []
         prof_buckets[k] = b_list
 
     def _seg_prof_time(k, sta_from, sta_to, target_v=None):

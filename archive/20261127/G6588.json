@@ -43,7 +43,68 @@
  "hits": [],
  "weak": [],
  "taken": [],
- "taken_weak": [],
+ "taken_weak": [
+  {
+   "idx": 5,
+   "station": "南沙北",
+   "code": "G6100",
+   "route": "深圳北→衡阳东",
+   "arr": 1249,
+   "dep": 1253,
+   "dwell": 4,
+   "pass": 1249.3961079199998,
+   "other_arr": 1249.3961079199998,
+   "other_dep": 1249.3961079199998,
+   "other_dwell": 0.0,
+   "margin": 0.3961079199998494,
+   "margin_before": 0.3961079199998494,
+   "margin_after": 3.6038920800001506,
+   "delta_flip": [
+    2,
+    6
+   ],
+   "forced": false,
+   "grade": "C",
+   "tags": [
+    "wait_unknown",
+    "edge_inside"
+   ],
+   "reason": "通过时刻贴窗口内边界，余量不足 1 分",
+   "bucket": "weak",
+   "role": "O",
+   "extra_stations": []
+  },
+  {
+   "idx": 3,
+   "station": "光明城",
+   "code": "G6315",
+   "route": "饶平→广州南",
+   "arr": 1221,
+   "dep": 1225,
+   "dwell": 4,
+   "pass": 1225.1911548799999,
+   "other_arr": 1225.1911548799999,
+   "other_dep": 1225.1911548799999,
+   "other_dwell": 0.0,
+   "margin": -0.19115487999988545,
+   "margin_before": 4.1911548799998855,
+   "margin_after": -0.19115487999988545,
+   "delta_flip": [
+    2,
+    6
+   ],
+   "forced": false,
+   "grade": "C",
+   "tags": [
+    "wait_unknown",
+    "edge_outside"
+   ],
+   "reason": "通过时刻在窗口外 0.2 分，容差内候补",
+   "bucket": "weak",
+   "role": "O",
+   "extra_stations": []
+  }
+ ],
  "coverage": {
   "total": 7,
   "covered": 7,
@@ -59,5 +120,5 @@
    "count": 7
   }
  ],
- "profile_resid": 1.4072155827629729
+ "profile_resid": 0.12153828185725501
 }

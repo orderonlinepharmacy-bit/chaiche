@@ -73,21 +73,20 @@
    "arr": 1238,
    "dep": 1246,
    "dwell": 8,
-   "pass": 1245.8851312585093,
-   "other_arr": 1245.8851312585093,
-   "other_dep": 1245.8851312585093,
+   "pass": 1243.3601442440001,
+   "other_arr": 1243.3601442440001,
+   "other_dep": 1243.3601442440001,
    "other_dwell": 0.0,
-   "margin": 0.11486874149068171,
-   "margin_before": 7.885131258509318,
-   "margin_after": 0.11486874149068171,
+   "margin": 2.6398557559998608,
+   "margin_before": 5.360144244000139,
+   "margin_after": 2.6398557559998608,
    "delta_flip": null,
    "forced": false,
    "grade": "B",
    "tags": [
-    "wait_evidence",
-    "edge_inside"
+    "wait_evidence"
    ],
-   "reason": "通过式越行，余量不足 1 分但在估算误差内",
+   "reason": "本车停站期间该车进站又出站（后到先走）",
    "bucket": "hits",
    "role": "O",
    "extra_stations": []
@@ -139,5 +138,5 @@
    "count": 3
   }
  ],
- "profile_resid": 0.7830877654460657
+ "profile_resid": 0.27615788896587645
 }

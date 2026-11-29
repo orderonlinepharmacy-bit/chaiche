@@ -47,7 +47,8 @@ WEAK_DWELL = 3              # 3–5 分：可疑但不硬，单独列为弱候�
 STRONG_DWELL = 8            # >= 8 分属强证据
 EDGE_TOL = 3                # 通过时刻距窗口边界 <= 3 分：列为边界候选，不静默丢弃
 STOP_ANOMALY = 30          # 发车早于到达且差值小于这个分钟数 → 视为终点站数据异常
-T_CLOCK_TOL = 240          # 跨零点归一化容差：下一站不可能比上一站早 4 小时以上
+T_CLOCK_TOL = 240          # 同站到发异常抹平容差（防 GTFS 脏终到站如 V972@青岛北 -31m / C827@奎屯 -50m 捏造幽灵长停）
+T_LEG_TOL = 120            # 站间跨零点推进容差（消除 20–24h 跨零点区间负历时，如 Z112/N145/N147）
 TOL_CAP = 10                # 判定容差上限：剖面残差再大也不超过这个值。
                             # 残差几百意味着剖面本身不可信，此时放大容差只会把
                             # 判定变成一锅粥；通过时刻该靠「实测锚点」（±2 分），
@@ -68,7 +69,13 @@ MIN_PLAUSIBLE_KPH = 12      # 区间均速下限，低于此说明拟合把时�
 #   |d| >=30   P90 31.02  84.2%
 #   |d| 缺失(单腿/纯剖面)  P90 6.43  52.8%
 # 单调关系极强，10 分是「P90 刚超过 3 分容差」的拐点（10–12 档 P90 3.20）。
-C32_DLEG = 10.0             # 站级两腿分歧 >= 此值 → 该站推算不可用于「确认」
+# C-32b（2026-11-29 Step 2 升级）：站级低置信降待定判据（全网 124 走廊 5 折零泄漏标定，n=4,545）。
+# 取代旧版双腿分歧 |d|，改用新引擎在线产出的两个独立可观测量：
+#   · ex_tot >= +10.0 分（单侧正超额，严禁取绝对值——保护直达标杆车如 Z15@长春 ex_tot=-89.9m）
+#   · iqr_min >= 3.0 分（多供体纯运比四分位距 × 纯运行跨度，高离散段）
+# 注：回退纯 prof_als_c（iqr_min=None）的高速/混跑 P90 仅 1.18–1.30 分，不再一刀切降级。
+C32_EX_TOT = 10.0           # 站所在跨度在线单侧超额 >= 此值（分）→ 负余量纯通过式降待定
+C32_IQR_MIN = 3.0           # 多供体纯运比离散度 >= 此值（分）→ 负余量纯通过式降待定
 LOW_CONF_P90 = 5
 
 # C-24 恢复通道（2026-11-24）：出站分岔但进站段能证明两车同线时，越行发生在
@@ -77,51 +84,29 @@ LOW_CONF_P90 = 5
 C24_MIN_SPAN_KM = 50.0      # 两车在本走廊的共同起跑段至少这么长
 C24_MIN_COMMON = 2          # 或本站之前共同停靠过至少这么多站
 
-# C-35a（2026-11-25）：前后向两条锚点腿不再等权，前向权重取 0.70。
-#
-# 依据（留一法 6,423 站 / 102 走廊 / 池 2026-11-23）：
-#   · 后向腿 `a1 − T[(i,i1)]` 的 T 取 min over 池内车，等价于「池里最快的车」。
-#     但目标车若在区间内有隐藏长停（夜间动卧整备、普速待避），后向腿会被污染，
-#     实测系统偏晚 +12.65 分、P90 19.13 分、91.5% 超 3 分；前向腿 `d0 + T[(i0,i)]`
-#     从上一个真实停站出发，偏早 −5.27 分、P90 11.13。
-#   · 等权平均只能抵消随机噪声，压不平这种单向系统偏差（残 +1.50），加权可以。
-#   · 固定 w：全量 P90 4.50→3.00、超 3 分 15.7%→10.0%、偏差中位 +1.00→+0.21。
-#     逐走廊自适应权重试过，|d|P50 与最优 w 的相关只有 −0.389，反而更差，故不采用。
-# 只用一边时权重自动归一为 1，行为与改动前逐位相同。
-PASS_W_FWD = 0.70           # 双向锚点都可用时，前向腿的权重（后向 = 1 − 此值）
-
-# C-37 守卫：同车标杆的区间总时分允许比目标车本段时长慢多少。
-# 大锚点（跨几十个区间）上「同时停首尾和中间站」的车往往是最慢的慢车，
-# 快车只停大站。留一法 6,423 站：无守卫 P90 2.59、带守卫 2.56（略好），
-# 且救回 Z15@长春 这类直达车被推晚 50 分、丢记录的情形。
-# 阈值不敏感：eps 0.05 / 0.10 / 0.20 的 P90 都是 2.56，取中间值。
-C37_MAX_OVER = 0.10         # 标杆可比目标车慢 10%
-C37_OVER_MIN = 5.0          # 再留 5 分绝对余量（短区间不误伤）
-# C-38/C-38b（2026-11-28）：慢车供体守卫 —— 双腿与单腿统一防护。
-# 当直达标杆车在中小站上拿到的实测供体显著慢于目标车（供体在区间内中途停站导致），
-# 0.7/0.3 加权会把通过时刻整体推晚 4–18 分钟（如京广 G344/G342/G334、京沪 G3/G35/G23、
-# 大西 D2528/D1909/D2536、贵广 G3704/G2240、南广 D578）。
-#   · 双腿（len(est)==2）：前向比后向晚 >= max(PASS_OVER_MIN, PASS_OVER_PCT * span_t) → 退回剖面；
-#   · 单腿：单前腿晚于剖面或单后腿早于剖面 >= max(PASS_SINGLE_MIN, PASS_SINGLE_PCT * span_t) → 退回剖面；
-#   · 单调性清理：若相邻已知锚点违反时间单调（前站 >= 后站），剔除偏离剖面更远者。
-# 留一法 5 干线实测：超 3 分率 17.7% → 17.2%，max 48.3 → 31.8，P50 1.02 / bias +0.16 零漂移。
-PASS_OVER_MIN = 11.0        # C-38b 双腿慢车供体回退剖面的绝对下限（分，守住 C-30 实拍 G54@曲阜东 9.65/枣庄 10.65）
-PASS_OVER_PCT = 0.08        # C-38b 双腿慢车供体回退剖面的区间时长比例（拦住长跨度 G3@曲阜东 14.7/172=8.5%）
-PASS_SINGLE_MIN = 6.0       # C-38b 单腿慢车供体相对剖面偏差的绝对下限（分）
-PASS_SINGLE_PCT = 0.08      # C-38b 单腿慢车供体相对剖面偏差的区间时长比例
+# Step 2 新推算引擎常量（prof_als_c + med_ex12_c，2026-11-29 取代 C-35a/C-37/C-38b/C-40 五层补丁）：
+ALS_HUBER_DELTA = 4.0       # Huber-IRLS 抗隐停离群段残差阈值（分）
+ALS_ROUNDS = 4              # 双线性交替最小二乘（u, c ↔ 车速因子 α_t）轮数
+ALS_ALPHA_MIN = 0.65        # 车速因子下限（相对走廊中位车速）
+ALS_ALPHA_MAX = 1.55        # 车速因子上限
+ALS_LAM_ALPHA = 10.0        # 单车 α_t 弱岭正则（防止单短段车过拟合）
+MED_MIN_N = 3               # med_ex12_c 纯运比中位数最小供体数（n<3 回退 prof_als_c）
+MED_EX_MAX = 12.0           # 供体半段隐停过滤门槛：|pure - α_d * u| <= 12 分
+# 历史兼容常量（供只读评估脚本按需引用）
+PASS_W_FWD = 0.70
+C37_MAX_OVER = 0.10
+C37_OVER_MIN = 5.0
+PASS_OVER_MIN = 11.0
+PASS_OVER_PCT = 0.08
+PASS_SINGLE_MIN = 6.0
+PASS_SINGLE_PCT = 0.08
 # C-20b/C-20c（2026-11-28）：短途待避长停 / 密集停站起停损耗 / 离廊绕行单线子段恢复通道。
 # 全网 124 走廊实测：0.60 纯运行均速救回 23 趟、0.65 巡航均速（扣 3.5 分/中停起停损耗）
 # 救回 27 趟、离廊单线子段切片救回 17 趟，全部为真实本线车，0 并行普速串线。
 C20_RUN_RATIO = 0.60        # C-20b 扣除中间停站后的纯运行均速恢复门槛（× ref）
 C20_CRUISE_RATIO = 0.65     # C-20c 扣除中间停站与起停加减速损耗后的纯巡航均速门槛（× ref）
 C20_STOP_LOSS = 3.5         # C-20c 单次中间停站加减速起停损耗常数（分）
-# C-40（2026-11-28）：区段最快车物理速度天花板护栏（整锚点拒绝，绝不拆双腿）。
-# 从本走廊同向本线车实测时刻表推算任意站对 (a, b) 的物理最快纯运行下界 T_min(a, b)
-# （缺失相邻段按最小跨度大区间里程比例保守继承 + DAG 最短路松弛），再校验每个锚点最终估计值
-# 是否落在 [t_early - CEIL_TOL, t_late + CEIL_TOL] 内；超界则整锚点放弃并退回剖面插值。
-CEIL_ALPHA = 0.90           # 物理天花板安全折算系数（预留 10% 冗余，不误杀多限速区段）
-CEIL_TOL = 2.0              # 天花板边界容差（分）
-CEIL_STOP_LOSS = 3.5        # 推算纯运行下界的单次起停损耗常数（分，独立于剖面 c）
+# C-40（corridor_ceiling）已于 2026-11-29 Step 2 整体退役（med_ex12_c 下仅触发 0.52% 且存在多停过扣）。
 
 
 def segment_speed_limit(cor):
@@ -1087,23 +1072,23 @@ def stop_series(cor, stops, include_virtual=True):
 
     index 回退即视为径路分岔或环线，就地截断——这也正是「径路否决」的物理依据。
     include_virtual=False 用于剖面拟合与实测锚点供体，避免虚拟衔接点污染既有基线。
+
+    2026-11-29 Step 1 修正：
+      1. 先对全程完整经停（含走廊外站点）做跨零点单调展开，再投影至本走廊，
+         消除 >24h 跨走廊区间静默吞日（如沪昆普速 N381/N382）；
+      2. 解耦两个容差：站间到达推进用 T_LEG_TOL=120（消除 20–24h 负历时，如 Z112/N145/N147），
+         同站到发异常抹平保持 T_CLOCK_TOL=240（防 GTFS 脏终到站 V972@青岛北 / C827@奎屯 捏造幽灵长停）；
+      3. 投影完成后按首站所在日归零（减去 (out[0][1]//1440)*1440），保持首站落在 [0,1440) 的既有约定。
     """
     cmap = {s['name']: i for i, s in enumerate(cor['stations'])}
-    out, last, ref, last_is_v = [], -1, None, False
+    out, last, last_is_v = [], -1, False
+    ref_full = None
     for s in stops:
         is_v = bool(s.get('virtual'))
         if not include_virtual and is_v:
             continue
         nm = s.get('station_name')
-        if nm not in cmap:
-            continue
-        i = cmap[nm]
-        # 若先经过同站虚拟衔接点、折返后又真实停靠该站（如青盐线 G3316 日照西(V)→日照→日照西），
-        # 用真实停站覆写虚拟衔接点，避免虚拟点吞掉真实到发并把折返耗时算进本走廊速度。
-        if i == last and last_is_v and not is_v:
-            out.pop()
-            ref = out[-1][2] if out else None
-        elif i <= last:
+        if not nm:
             continue
         a, d = m(s.get('arrive_time')), m(s.get('start_time'))
         if a is None and d is None:
@@ -1112,25 +1097,30 @@ def stop_series(cor, stops, include_virtual=True):
             a = d
         if d is None:
             d = a
-        # 跨零点归一化：以**上一站发点**为基准逐站往前推，补到单调递增为止。
-        # 旧版把基准钉在首站、而且只补一次（a < base-720 才补），
-        # 凡是运行超过 12 小时的车次，后半程全部算成负时间：
-        # Z501 在北京西→广州白云 2290 km 上算出 -138 分、T122 算出 10 分。
-        # 这些负值原样进入最小二乘，剖面被彻底带偏（京广普速残差 147 分、
-        # 还解出 c = -81.8 分这种不可能的停站惩罚）。
-        if ref is not None:
-            while a < ref - T_CLOCK_TOL:
+        if ref_full is not None:
+            while a < ref_full - T_LEG_TOL:
                 a += 1440
         while d < a - T_CLOCK_TOL:
             d += 1440
         if d < a:
-            # 归一化后仍早于到达，只剩几十分钟的抖动（GTFS 里 K9856 终点站
-            # 20:14 到、20:09 发）。直接抹平，否则会算出「停站 1435 分钟」。
             d = a
+        ref_full = d
+        if nm not in cmap:
+            continue
+        i = cmap[nm]
+        # 若先经过同站虚拟衔接点、折返后又真实停靠该站（如青盐线 G3316 日照西(V)→日照→日照西），
+        # 用真实停站覆写虚拟衔接点，避免虚拟点吞掉真实到发并把折返耗时算进本走廊速度。
+        if i == last and last_is_v and not is_v:
+            out.pop()
+        elif i <= last:
+            continue
         out.append((i, a, d, d - a, nm))
         last = i
-        ref = d
         last_is_v = is_v
+    if out:
+        base_day = (out[0][1] // 1440) * 1440
+        if base_day:
+            out = [(i, a - base_day, d - base_day, dw, nm) for i, a, d, dw, nm in out]
     return out
 
 
@@ -1419,88 +1409,114 @@ def kind_candidates(cor, pool, target_code, min_n=5):
     return out
 
 
-def pick_profile(cor, pool, code, verbose=False):
-    """由近及远试拟合，返回 (组名, 样本集, 剖面)。样本太少或矩阵不满秩就退下一档。
-
-    每组样本先按 C-19/C-20 线路归属筛一遍（`online_train`）**再拟合**：借道
-    并行线的车不参与本线剖面。但返回的样本集仍是**未筛的整组**——锚点
-    （`anchor_points`）必须两端同源：网页端池文件里是整组车，这里若返筛过的
-    子集，同一段实测锚点会一端有一端无，直接破坏镜像一致性（实测 D35/孝感）。
-    分档口径（codeGroup）与锚点样本都不动，只换拟合样本。
-    """
-    cands = kind_candidates(cor, pool, code)
-    if cor.get('kind_mode') == 'same':
-        cands = [('*', pool)] + cands
-    seen = set()
-    for g, sub in cands:
-        if g in seen:
+def _solve_linear(M, rhs):
+    """小型 n×n 稠密线性方程组高斯消元（列主元），零依赖。"""
+    n = len(rhs)
+    A = [row[:] + [rhs[i]] for i, row in enumerate(M)]
+    for col in range(n):
+        piv = col
+        mx = abs(A[col][col])
+        for r in range(col + 1, n):
+            v = abs(A[r][col])
+            if v > mx:
+                mx = v
+                piv = r
+        if mx < 1e-12:
             continue
-        seen.add(g)
-        sub_on, _n_off = online_train(cor, pool, sub)
-        prof = fit_profile(cor, sub_on, verbose=False)
-        if prof:
-            if verbose and g != '*':
-                warn('[剖面] 按速度档次选 %s 组（%d 趟拟合），残差 %.1f 分'
-                     % (g, len(sub_on), prof['resid_med']))
-            return g, sub, prof
-    return '*', pool, None
+        if piv != col:
+            A[col], A[piv] = A[piv], A[col]
+        inv = 1.0 / A[col][col]
+        rc = A[col]
+        for j in range(col, n + 1):
+            rc[j] *= inv
+        for r in range(n):
+            if r == col:
+                continue
+            f = A[r][col]
+            if f != 0.0:
+                rr = A[r]
+                for j in range(col, n + 1):
+                    rr[j] -= f * rc[j]
+    return [A[i][n] for i in range(n)]
+
+
+def _real_stop_pos(cor, stops):
+    """返回 (不含虚拟点的 stop_series, 各站名在全程真实经停序列中的单调位置)。
+
+    用于识别两相邻走廊站之间是否插入了廊外/未收录实停站（如沪宁城际车停苏州/无锡，
+    连镇车停扬州东/淮安东）：若 rpos[k+1] != rpos[k] + 1，说明该段中途存在未计入
+    的绕行或额外停站，严禁作为直达 +1·c 观测进入剖面或 med_ex12_c 供体表。
+    """
+    rs = [s for s in (stops or []) if not s.get('virtual') and s.get('station_name')]
+    ser = stop_series(cor, stops, include_virtual=False)
+    pos = []
+    ri = 0
+    for s in ser:
+        nm = s[4]
+        found = -1
+        for j in range(ri, len(rs)):
+            if rs[j].get('station_name') == nm:
+                found = j
+                ri = j + 1
+                break
+        pos.append(found)
+    return ser, pos
+
+
+def _quantile(sorted_vals, p):
+    """有序列表线性插值分位数（与 JS 侧逐位同构）。"""
+    m = len(sorted_vals)
+    pos = p * (m - 1)
+    lo = int(pos)
+    hi = min(m - 1, lo + 1)
+    return sorted_vals[lo] + (pos - lo) * (sorted_vals[hi] - sorted_vals[lo])
+
+
+def _pava(vals):
+    """Pool Adjacent Violators Algorithm（单调非递减保序回归，与 JS 侧逐位同构）。"""
+    blocks = []
+    for v in vals:
+        blocks.append([v, 1])
+        while len(blocks) >= 2 and (blocks[-2][0] / blocks[-2][1]) > (blocks[-1][0] / blocks[-1][1]):
+            s2, c2 = blocks.pop()
+            blocks[-1][0] += s2
+            blocks[-1][1] += c2
+    out = []
+    for s, cnt in blocks:
+        m = s / cnt
+        out.extend([m] * cnt)
+    return out
+
+
+def pick_profile(cor, pool, code, verbose=False):
+    """Step 2（prof_als_c）：全在线池双线性车速因子剖面，不再按 F/M/S 切碎样本池。
+
+    每趟车的速度等级由模型内的连续速度因子 α_t ∈ [0.65, 1.55] 统一刻画，
+    单方向共用一套无偏 (u, c, cum) 剖面，兼顾样本量与跨车种解耦。
+    """
+    sub_on, _n_off = online_train(cor, pool)
+    prof = fit_profile(cor, sub_on, verbose=verbose)
+    return '*', pool, prof
 
 
 def fit_profile(cor, stops_by_train, verbose=True):
-    """拟合「自由运行剖面」：每段纯运行时分 u[i] + 每停站加减速惩罚 c。
+    """Step 2 升级（prof_als_c）：相邻直达实停段 + +1·c + 4 轮 Huber-IRLS 交替最小二乘。
 
-    方程：到点(站i) − 发点(站o) = Σu[o..i] + 中间停站数 × c + Σ实际停站
-    关键：实际停站项天然包含待避时间，所以待避车不会污染剖面。
+    模型：对每趟在线车的相邻直达实停段 (i0, i1)（要求全程停站序列中两者紧邻、无廊外
+    绕行或额外停站），建立双线性方程：
+        y_{t,k} = α_t * Σ_{j=i0..i1-1} u[j] + 1·c
+    其中 u[j] 为各相邻站纯运行时分，c 为单次起停附加时分（首站加速 + 尾站减速 = +1·c），
+    α_t ∈ [0.65, 1.55] 为车次速度因子（每轮令 median(α_t) = 1 消除尺度共线）。
+
+    相比旧版全点对最小二乘：
+      1. 补齐首尾 +1·c 并仅取相邻实停段，彻底根除旧方程内隐含的 1·c = 0 恒等矛盾；
+      2. 过滤含廊外停站的跨线绕行段，消除如京沪南段被沪宁城际车拉慢的严重失真；
+      3. 4 轮 Huber-IRLS + α_t 解耦不同速度等级（350/300/250/普速）与起停损耗 c。
     """
     n = len(cor['stations'])
-    A, y = [], []
-    used = 0
-    for code, stops in stops_by_train.items():
-        ser = stop_series(cor, stops, include_virtual=False)
-        if len(ser) < 3:
-            continue                      # 只有 2 站的样本约束太弱，会拉高残差
-        # 排除径路异常（区间均速不可能）的样本。用 vmax_seg（区间均速口径），
-        # 不是 C-19 的 vmax（旅行速度口径）——见 segment_speed_limit()：
-        # 京广普速池里那群走京广高铁的车在这条线上「跑」出 280 km/h，
-        # 它们是另一条物理线路的车，不该参与这份剖面（否则 H 档残差 34 分）。
-        vlim = segment_speed_limit(cor)
-        bad = False
-        for k in range(len(ser) - 1):
-            k1 = cor['stations'][ser[k][0]].get('km')
-            k2 = cor['stations'][ser[k + 1][0]].get('km')
-            dt = (ser[k + 1][1] - ser[k][2]) / 60.0
-            if k1 is not None and k2 is not None and dt > 0 and k2 > k1:
-                if (k2 - k1) / dt > vlim:
-                    bad = True
-                    break
-        if bad:
-            continue
-        used += 1
-        for a_i in range(len(ser) - 1):
-            i0, _, d0, _, _ = ser[a_i]
-            for b_i in range(a_i + 1, len(ser)):
-                i1, a1, _, _, _ = ser[b_i]
-                row = [0.0] * n
-                for k in range(i0, i1):
-                    row[k] = 1.0
-                row[n - 1] = float(b_i - a_i - 1)
-                dwell = sum(ser[k][3] for k in range(a_i + 1, b_i))
-                A.append(row)
-                y.append(a1 - d0 - dwell)
-    if len(A) < n:
+    if n < 2 or not stops_by_train:
         return None
-
-    # ── 有界最小二乘（active set）────────────────────────────────
-    # 只约束「每段 >= 0」远远不够。60 km 的区间给 5 分钟、10 km 却给 40 分钟，
-    # 这种解在数学上完全合法——误差互相抵消，残差反而更小——但物理上不可能。
-    # 后果很隐蔽：所有车种的残差同号偏移（实测 K -3.9 / D -23 / T -74 / G -209 分），
-    # 剖面整体高估，车次越长偏得越多，而残差中位数看着还行。
-    #
-    # 所以按里程给每段上下界：u >= 段长/MAX_PLAUSIBLE_KPH，u <= 段长/MIN_PLAUSIBLE_KPH。
-    # 越界的段固定到边界，**然后重算其余段**，迭代到不再越界。
-    # 「固定后必须重算」是关键：旧版把 20 段固定成 0.2 分后，剩下 13 段
-    # 被迫吸收全部时间；事后再把退化段改回中位速度，却没有回过头的重算，
-    # 于是自由段全被撑坏，Σu 比实测多出 20 多分钟。
+    vlim = segment_speed_limit(cor)
     kms = [s.get('km') for s in cor['stations']]
     seg = [None] * (n - 1)
     for i in range(n - 1):
@@ -1508,127 +1524,210 @@ def fit_profile(cor, stops_by_train, verbose=True):
         if k1 is not None and k2 is not None and k2 > k1:
             seg[i] = k2 - k1
 
-    # 注意单位：u 是**分钟**，seg/u 是 km/min，和 km/h 差 60 倍。
-    # 这一处曾把 km/min 直接和 MAX_PLAUSIBLE_KPH 比，于是每一段都被判成「过慢」
-    # 而钉在 12 km/min（= 720 km/h），剖面整体塌成一条 720 km/h 的直线。
+    obs = []          # (tid, i0, i1, y)
+    train_obs = {}    # tid -> [(i0, i1, y), ...]
+    t_codes = []
+    for code in sorted(stops_by_train):
+        stops = stops_by_train[code]
+        ser, rpos = _real_stop_pos(cor, stops)
+        if len(ser) < 2:
+            continue
+        segs_t = []
+        for k in range(len(ser) - 1):
+            # 要求两站在全程真实经停序列中紧邻，跳过含廊外/未收录停站的绕行段
+            if rpos[k] < 0 or rpos[k + 1] != rpos[k] + 1:
+                continue
+            i0, i1 = ser[k][0], ser[k + 1][0]
+            dt = ser[k + 1][1] - ser[k][2]
+            if i1 <= i0 or dt <= 0:
+                continue
+            k1, k2 = kms[i0], kms[i1]
+            if k1 is not None and k2 is not None and k2 > k1:
+                if (k2 - k1) / (dt / 60.0) > vlim:
+                    continue
+            segs_t.append((i0, i1, float(dt)))
+        if not segs_t:
+            continue
+        tid = len(t_codes)
+        t_codes.append(code)
+        train_obs[tid] = segs_t
+        for i0, i1, y in segs_t:
+            obs.append((tid, i0, i1, y))
+
+    if not obs:
+        return None
+
     KPM_MAX = MAX_PLAUSIBLE_KPH / 60.0
     KPM_MIN = MIN_PLAUSIBLE_KPH / 60.0
+    C_PRIOR = 4.0
+    W_RIDGE = 0.5
+    W_STOP = 1.0
+    wr2 = W_RIDGE * W_RIDGE
+    ws2 = W_STOP * W_STOP
+
+    init_sp = sorted(
+        (kms[i1] - kms[i0]) / max(y - C_PRIOR, 1.0)
+        for _tid, i0, i1, y in obs
+        if kms[i0] is not None and kms[i1] is not None and kms[i1] > kms[i0]
+        and KPM_MIN <= (kms[i1] - kms[i0]) / max(y - C_PRIOR, 1.0) <= KPM_MAX
+    )
+    vy = init_sp[len(init_sp) // 2] if init_sp else (100.0 / 60.0)
+    per_step = sorted(y / max(i1 - i0, 1) for _tid, i0, i1, y in obs)
+    step_med = max(per_step[len(per_step) // 2], 0.5)
+
+    u = [(seg[i] / vy) if seg[i] else step_med for i in range(n - 1)]
+    c = C_PRIOR
+    alphas = [1.0] * len(t_codes)
 
     def _vref(u_cur):
-        """参考速度（km/min）：只取物理上说得通的段，避免被坏值带偏。"""
         sp = sorted(seg[i] / u_cur[i] for i in range(n - 1)
                     if seg[i] and u_cur[i] > 0.15
                     and KPM_MIN <= seg[i] / u_cur[i] <= KPM_MAX)
-        return sp[len(sp) // 2] if sp else 100.0 / 60.0
+        return sp[len(sp) // 2] if sp else vy
 
-    x = solve_ls(A, y)
+    obs_cov = [False] * (n - 1)
+    for _tid, i0, i1, _y in obs:
+        for j in range(i0, i1):
+            obs_cov[j] = True
 
-    # ── 弱正则：把每段拉向「统一速度」──────────────────────────────
-    # 长区间样本只约束 Σu + n·c，u 和 c 可以自由互换（共线）。京广普速上
-    # c 会一路顶到 -81.8 分或上限 40 分，u 随之在 12–400 km/h 之间乱跳。
-    # 加一层权重极小的岭回归：u[i] ≈ seg[i]/vy、c ≈ 4 分。
-    # 权重 0.5 与数据行（几十到上千分）相比微不足道，只用来破共线；
-    # 有观测的段仍由数据决定，没观测的段才靠它兜住。
-    W_RIDGE = 0.5
-    W_STOP = 1.0
-    C_PRIOR = 4.0
-
-    def _ridge(vy):
-        Ar = [row[:] for row in A]
-        yr = list(y)
+    for rd in range(ALS_ROUNDS):
+        cum = [0.0] * n
         for i in range(n - 1):
-            if seg[i]:
-                row = [0.0] * n
-                row[i] = W_RIDGE
-                Ar.append(row)
-                yr.append(W_RIDGE * seg[i] / vy)
-        row = [0.0] * n
-        row[n - 1] = W_STOP
-        Ar.append(row)
-        yr.append(W_STOP * C_PRIOR)
-        return Ar, yr
+            cum[i + 1] = cum[i] + u[i]
 
-    vy = _vref(x[:n - 1])
-    Ar, yr = _ridge(vy)
-    xr = solve_ls(Ar, yr)
-    for _ in range(3):                     # 参考速度自洽迭代
-        v_new = _vref(xr[:n - 1])
-        if abs(v_new - vy) < 1e-3:
-            break
-        vy = v_new
-        Ar, yr = _ridge(vy)
-        xr = solve_ls(Ar, yr)
+        # Step A：固定 α_t，用 Huber-IRLS 正规方程求有界 (u[0..n-2], c)
+        M = [[0.0] * n for _ in range(n)]
+        rhs = [0.0] * n
+        for tid, i0, i1, y in obs:
+            a = alphas[tid]
+            if rd == 0:
+                w = 1.0
+            else:
+                r = abs(y - (a * (cum[i1] - cum[i0]) + c))
+                w = 1.0 if r <= ALS_HUBER_DELTA else (ALS_HUBER_DELTA / r)
+            wa = w * a
+            wa2 = wa * a
+            way = wa * y
+            wy = w * y
+            for p in range(i0, i1):
+                rhs[p] += way
+                M[p][n - 1] += wa
+                Mp = M[p]
+                for q in range(p, i1):
+                    Mp[q] += wa2
+            M[n - 1][n - 1] += w
+            rhs[n - 1] += wy
+        for p in range(n - 1):
+            for q in range(p + 1, n):
+                M[q][p] = M[p][q]
 
-    u = xr[:n - 1]
-    c = xr[n - 1]
-    pin = {}
-    degen = 0
-    for _ in range(16):
-        vr = _vref(u)
-        viol = {}
+        vc = _vref(u)
         for i in range(n - 1):
-            if i in pin:
-                continue
-            v = u[i]
-            if seg[i] is None:
-                if v <= 0.15:
-                    viol[i] = 0.2
-                continue
-            if v <= 0.15:
-                viol[i] = seg[i] / vr          # 无观测约束：按参考速度分配
-            elif seg[i] / v > KPM_MAX:
-                viol[i] = seg[i] / KPM_MAX
-            elif seg[i] / v < KPM_MIN:
-                viol[i] = seg[i] / KPM_MIN
-        # c（每中间停站的加减速惩罚）必须为正，而且有物理上限。
-        # 负惩罚毫无意义：不封死的话每一段运行时分都被 c 抵掉，残差飙到 222 分。
-        if (n - 1) not in pin:
-            if c < C_MIN:
-                viol[n - 1] = C_MIN
-            elif c > C_MAX:
-                viol[n - 1] = C_MAX
-        if not viol:
-            break
-        for i, v in viol.items():
-            if i < n - 1 and seg[i] is not None and u[i] <= 0.15:
-                degen += 1
-            pin[i] = v
-            if i == n - 1:
-                c = v
-            else:
-                u[i] = v      # 必须同时写回 u，否则越界值会留在结果里
-        free = [i for i in range(n) if i not in pin]
-        if not free:
-            break
-        A2, y2 = [], []
-        for row, val in zip(Ar, yr):
-            fx = sum(row[i] * pin[i] for i in pin)
-            A2.append([row[i] for i in free])
-            y2.append(val - fx)
-        xx = solve_ls(A2, y2)
-        for k, i in enumerate(free):
-            if i == n - 1:
-                c = xx[k]
-            else:
-                u[i] = max(xx[k], 0.2)
-    u = [max(v, 0.2) for v in u]
-    v_med = _vref(u)
-    if verbose and degen:
-        warn('[剖面] %d 段无观测约束，已按里程重分配（参考速度 %.1f km/min）'
-             % (degen, v_med))
+            M[i][i] += wr2
+            rhs[i] += wr2 * ((seg[i] / vc) if seg[i] else step_med)
+        M[n - 1][n - 1] += ws2
+        rhs[n - 1] += ws2 * C_PRIOR
 
-    resid = []
-    for row, val in zip(A, y):
-        pred = sum(row[k] * u[k] for k in range(n - 1)) + row[n - 1] * c
-        resid.append(abs(pred - val))
-    resid.sort()
+        sol = _solve_linear(M, rhs)
+        u = sol[:n - 1]
+        c = sol[n - 1]
+        pin = {}
+        for _ in range(16):
+            vr = _vref(u)
+            viol = {}
+            for i in range(n - 1):
+                if i in pin:
+                    continue
+                v = u[i]
+                if seg[i] is None:
+                    if v < 0.2:
+                        viol[i] = 0.2
+                    continue
+                if v <= 0.15 or not obs_cov[i]:
+                    viol[i] = max(0.2, min(seg[i] / KPM_MIN, max(seg[i] / KPM_MAX, seg[i] / vr)))
+                elif seg[i] / v > KPM_MAX:
+                    viol[i] = seg[i] / KPM_MAX
+                elif seg[i] / v < KPM_MIN:
+                    viol[i] = seg[i] / KPM_MIN
+            if (n - 1) not in pin:
+                if c < C_MIN:
+                    viol[n - 1] = C_MIN
+                elif c > C_MAX:
+                    viol[n - 1] = C_MAX
+            if not viol:
+                break
+            for i, val in viol.items():
+                pin[i] = val
+                if i == n - 1:
+                    c = val
+                else:
+                    u[i] = val
+            free = [i for i in range(n) if i not in pin]
+            if not free:
+                break
+            nf = len(free)
+            Mf = [[0.0] * nf for _ in range(nf)]
+            rf = [0.0] * nf
+            for fi, gi in enumerate(free):
+                s_val = rhs[gi]
+                for pi, pv in pin.items():
+                    s_val -= M[gi][pi] * pv
+                rf[fi] = s_val
+                for fj, gj in enumerate(free):
+                    Mf[fi][fj] = M[gi][gj]
+            solf = _solve_linear(Mf, rf)
+            for fi, gi in enumerate(free):
+                if gi == n - 1:
+                    c = solf[fi]
+                else:
+                    u[gi] = max(solf[fi], 0.2)
+
+        u = [max(v, 0.2) for v in u]
+        cum = [0.0] * n
+        for i in range(n - 1):
+            cum[i + 1] = cum[i] + u[i]
+
+        # Step B：固定 (u, c)，闭式更新各车速度因子 α_t 并按中位数归一
+        new_alphas = []
+        for tid in range(len(t_codes)):
+            num = ALS_LAM_ALPHA
+            den = ALS_LAM_ALPHA
+            a_old = alphas[tid]
+            for i0, i1, y in train_obs[tid]:
+                b = cum[i1] - cum[i0]
+                if b <= 0.1:
+                    continue
+                r = abs(y - (a_old * b + c))
+                w = 1.0 if r <= ALS_HUBER_DELTA else (ALS_HUBER_DELTA / r)
+                num += w * b * (y - c)
+                den += w * b * b
+            a_new = (num / den) if den > 1e-9 else 1.0
+            new_alphas.append(max(ALS_ALPHA_MIN, min(ALS_ALPHA_MAX, a_new)))
+        sa = sorted(new_alphas)
+        med_a = sa[len(sa) // 2] if sa else 1.0
+        if med_a > 0.1:
+            alphas = [max(ALS_ALPHA_MIN, min(ALS_ALPHA_MAX, a / med_a)) for a in new_alphas]
+            u = [max(0.2, v * med_a) for v in u]
+            for i in range(n - 1):
+                if seg[i]:
+                    u[i] = max(seg[i] / KPM_MAX, min(seg[i] / KPM_MIN, u[i]))
+
+    # 统一量化到 4 位小数，确保 Python 与 build_site/JS 端逐位同源
+    u = [round(v, 4) for v in u]
+    c = round(c, 4)
+    cum = [0.0]
+    for v in u:
+        cum.append(round(cum[-1] + v, 4))
+    alpha_map = {t_codes[tid]: round(alphas[tid], 4) for tid in range(len(t_codes))}
+
+    resid = sorted(abs(alphas[tid] * (cum[i1] - cum[i0]) + c - y) for tid, i0, i1, y in obs)
     med = resid[len(resid) // 2] if resid else 0.0
-    # C-6：候选召回容差按该走廊残差 P90 定（不是全局 3 分）
     p90 = resid[min(len(resid) - 1, int(len(resid) * 0.9))] if resid else 0.0
+    degen = sum(1 for cov_ok in obs_cov if not cov_ok)
     if verbose:
-        warn('[剖面] %d 趟 / %d 观测 / %d 段，停站惩罚 c=%.2f 分，残差中位数 %.1f 分'
-             % (used, len(A), n - 1, c, med))
-    return {'u': u, 'c': c, 'cum': [0.0] + [sum(u[:i]) for i in range(1, n)],
+        warn('[剖面 ALS] %d 趟 / %d 直达段 / %d 区间，起停附加 c=%.2f 分，残差中位 %.2f / P90 %.2f 分'
+             % (len(t_codes), len(obs), n - 1, c, med, p90))
+    return {'u': u, 'c': c, 'cum': cum, 'alpha': alpha_map,
             'resid_med': med, 'resid_p90': p90, 'degenerate': degen}
 
 
@@ -1693,8 +1792,11 @@ def anchor_points(cor, stops_by_train, target_ser, bypass_idx=None):
             if i in bset:
                 continue
             best = None            # (区间总时分, 前向腿, 后向腿) 同一趟标杆车
-            fmin = bmin = None     # 逐腿最小，仅作同车缺失时的回退
-            for pos in poss:
+            fmin = bmin = None     # 全供体逐腿最小（保留不同车的高速半腿组合，如 G1@徐州东）
+            fmin_p = bmin_p = None
+            fmin_rej = bmin_rej = False
+            fmin_c = bmin_c = None # 仅非 C-37 拒绝供体的纯净逐腿最小（防慢车覆盖干净单腿）
+            for idx_p, pos in enumerate(poss):
                 s_i = pos.get(i)
                 if s_i is None:
                     continue
@@ -1707,42 +1809,138 @@ def anchor_points(cor, stops_by_train, target_ser, bypass_idx=None):
                     t = s_i[1] - s0[2]
                     if t > 0 and _ok(kms[i0], kms[i], t):
                         f = t
-                        if fmin is None or t < fmin:
-                            fmin = t
                 if s1 is not None:
                     t = s1[1] - s_i[2]
                     if t > 0 and _ok(kms[i], kms[i1], t):
                         b = t
-                        if bmin is None or t < bmin:
-                            bmin = t
+                is_rej = False
                 if f is not None and b is not None:
                     # 元组比较自带确定性 tie-break（span → 前向腿 → 后向腿）。
-                    # 缺了它，两趟 span 相同的车谁先谁后取决于池的遍历顺序，
-                    # Python 的 dict 序与 JS 的对象 key 序不同 → 两端会分叉。
                     cand = (s1[1] - s0[2], f, b)
-                    if cand[0] <= limit and (best is None or cand < best):
-                        best = cand
+                    if cand[0] <= limit:
+                        if best is None or cand < best:
+                            best = cand
+                    else:
+                        is_rej = True
+                if f is not None:
+                    if fmin is None or f < fmin or (f == fmin and not is_rej and fmin_rej):
+                        fmin = f
+                        fmin_p = idx_p
+                        fmin_rej = is_rej
+                    if not is_rej and (fmin_c is None or f < fmin_c):
+                        fmin_c = f
+                if b is not None:
+                    if bmin is None or b < bmin or (b == bmin and not is_rej and bmin_rej):
+                        bmin = b
+                        bmin_p = idx_p
+                        bmin_rej = is_rej
+                    if not is_rej and (bmin_c is None or b < bmin_c):
+                        bmin_c = b
             if best is not None:
                 pts[i] = (best[1], best[2])
-            elif fmin is not None or bmin is not None:
+            elif (fmin is not None and bmin is not None
+                  and (fmin + bmin) <= limit and not (fmin_p == bmin_p and fmin_rej)):
+                # 2026-11-29 Step 1 三层回退（层 2）：不同车高速半腿组合且总长 <= limit
                 pts[i] = (fmin, bmin)
+            elif fmin_c is not None or bmin_c is not None:
+                # 层 3：仅使用未被 C-37 拒绝的干净单腿供体，杜绝被拒慢车复活（原 90.3% 击穿）
+                pts[i] = (fmin_c, bmin_c)
         if pts:
             out[(i0, i1)] = pts
     return out
 
 
-def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
-               bypass_idx=None, ceil_env=None):
-    """目标车在各站时刻。
+def build_med_ratio_table(cor, stops_on, prof, needed_spans=None,
+                          min_n=MED_MIN_N, ex_max=MED_EX_MAX):
+    """Step 2（med_ex12_c）：离线/缓存构建稀疏多供体纯运比中位数表。
 
-    优先用「同锚点实测时分」定位中间站：前向、后向各一个估计。
-      · 两边都有 → 按 `PASS_W_FWD`/`1-PASS_W_FWD` 加权（C-35a），不再等权；
-      · 只有一边 → 只用那一个（权重自动归一，与改动前逐位相同）。
-    C-40：传入 `ceil_env` 时，对每个锚点最终估计值校验物理速度天花板包络
-    `[t_early - CEIL_TOL, t_late + CEIL_TOL]`；超界则整锚点放弃并退回剖面插值。
-    没有实测的站，退到剖面比例插值。最后做单调性校正并夹在 (发点, 到点) 区间内。
-    virtual_idx 标明哪些站索引是「GTFS 轨迹实证虚拟衔接点」：标记为 stop=False,
-    virtual=True（按通过处理，不触发 zero_dwell/办客），并给该段插值站标 virtual_leg=True。
+    键为 "i0,i1,i"（走廊站索引），值为 [rmed, iqr_r]（保留 5 位小数，Py/JS 逐位同源）：
+      1. 扫描同向在线洁净池中无廊外绕行停站的连续实停段；
+      2. 对同时停靠 i0 < i < i1 的供体（允许半段含本线额外中停），分别扣除半段中间停时
+         与 (1 + n_mid)·c_als 得到无停纯运时分 f_pure, b_pure；
+      3. 隐停供体过滤：要求 |f_pure - α_d·u_f| <= ex_max 且 |b_pure - α_d·u_b| <= ex_max；
+      4. 仅保留供体数 >= min_n (3) 的槽位，输出中位纯运比 rmed 及四分位距 iqr_r = Q75 - Q25。
+    """
+    if not prof or not stops_on:
+        return {}
+    cum = prof['cum']
+    c_als = prof['c']
+    alpha_map = prof.get('alpha') or {}
+    vlim = segment_speed_limit(cor)
+    kms = [s.get('km') for s in cor['stations']]
+    buckets = {}
+
+    for code in sorted(stops_on):
+        stops = stops_on[code]
+        ser, rpos = _real_stop_pos(cor, stops)
+        m = len(ser)
+        if m < 3:
+            continue
+        ad = alpha_map.get(code, 1.0)
+        dw_pre = [0.0] * (m + 1)
+        for k in range(m):
+            dw_pre[k + 1] = dw_pre[k] + ser[k][3]
+        seg_ok = [False] * (m - 1)
+        for k in range(m - 1):
+            if rpos[k] >= 0 and rpos[k + 1] == rpos[k] + 1:
+                i0, i1 = ser[k][0], ser[k + 1][0]
+                dt = ser[k + 1][1] - ser[k][2]
+                if i1 > i0 and dt > 0:
+                    k1, k2 = kms[i0], kms[i1]
+                    if not (k1 is not None and k2 is not None and k2 > k1
+                            and (k2 - k1) / (dt / 60.0) > vlim):
+                        seg_ok[k] = True
+        run_s = 0
+        while run_s < m - 1:
+            if not seg_ok[run_s]:
+                run_s += 1
+                continue
+            run_e = run_s + 1
+            while run_e < m - 1 and seg_ok[run_e]:
+                run_e += 1
+            if run_e - run_s >= 2:
+                for q0 in range(run_s, run_e - 1):
+                    i0 = ser[q0][0]
+                    d0 = ser[q0][2]
+                    for q1 in range(q0 + 2, run_e + 1):
+                        i1 = ser[q1][0]
+                        if needed_spans is not None and (i0, i1) not in needed_spans:
+                            continue
+                        a1 = ser[q1][1]
+                        for qi in range(q0 + 1, q1):
+                            i = ser[qi][0]
+                            f_pure = (ser[qi][1] - d0) - (dw_pre[qi] - dw_pre[q0 + 1]) - (qi - q0) * c_als
+                            if f_pure <= 0.5:
+                                continue
+                            b_pure = (a1 - ser[qi][2]) - (dw_pre[q1] - dw_pre[qi + 1]) - (q1 - qi) * c_als
+                            if b_pure <= 0.5:
+                                continue
+                            if abs(f_pure - ad * (cum[i] - cum[i0])) > ex_max:
+                                continue
+                            if abs(b_pure - ad * (cum[i1] - cum[i])) > ex_max:
+                                continue
+                            buckets.setdefault((i0, i1, i), []).append(f_pure / (f_pure + b_pure))
+            run_s = run_e
+
+    out = {}
+    for (i0, i1, i), rs in buckets.items():
+        if len(rs) < min_n:
+            continue
+        rs.sort()
+        rmed = _quantile(rs, 0.5)
+        iqr_r = _quantile(rs, 0.75) - _quantile(rs, 0.25)
+        out['%d,%d,%d' % (i0, i1, i)] = [round(rmed, 5), round(iqr_r, 5)]
+    return out
+
+
+def pass_times(cor, target_ser, prof, med_table=None, virtual_idx=None,
+               bypass_idx=None):
+    """Step 2 升级（prof_als_c + med_ex12_c + 首尾 c/2 拆解 + PAVA 保序）。
+
+    计算目标车在各站时刻，同时为每个插值通过站输出新版 C-32b 置信度字段：
+      · ex_tot：仅用本车其余已知段在线估计的跨度单侧超额（分）
+      · iqr_min：med_ex12_c 多供体离散度 iqr_r × 有效纯运行跨度（未命中时为 None）
+    C-40（corridor_ceiling）已随 Step 2 整体退役。
     """
     vset = set(virtual_idx) if virtual_idx else set()
     bset = set(bypass_idx) if bypass_idx else set()
@@ -1750,133 +1948,86 @@ def pass_times(cor, target_ser, prof, points=None, virtual_idx=None,
     for i, a, d, dw, nm in target_ser:
         if i in vset:
             res[i] = {'arr': a, 'dep': d, 'dwell': 0.0, 'stop': False,
-                      'virtual': True, 'name': nm, 'dleg': None}
+                      'virtual': True, 'name': nm, 'ex_tot': None, 'iqr_min': None}
         else:
-            res[i] = {'arr': a, 'dep': d, 'dwell': dw, 'stop': True, 'name': nm,
-                      'dleg': None}
+            res[i] = {'arr': a, 'dep': d, 'dwell': dw, 'stop': True,
+                      'name': nm, 'ex_tot': None, 'iqr_min': None}
     cum = prof['cum'] if prof else None
-    ceil_dist = ceil_env['dist'] if (ceil_env and cum) else None
-    points = points or {}
+    c_als = (prof.get('c') or 0.0) if prof else 0.0
+    med_table = med_table or {}
 
-    for k in range(len(target_ser) - 1):
+    nseg = max(0, len(target_ser) - 1)
+    seg_info = []
+    for k in range(nseg):
         i0, _, d0, _, _ = target_ser[k]
         i1, a1, _, _, _ = target_ser[k + 1]
-        vleg = (i0 in vset) or (i1 in vset)
+        c_acc = (c_als * 0.5) if (i0 not in vset) else 0.0
+        c_dec = (c_als * 0.5) if (i1 not in vset) else 0.0
+        c_end = c_acc + c_dec
         span_t = a1 - d0
-        pts = points.get((i0, i1)) or {}
+        pure_t = span_t - c_end
+        u_seg = (cum[i1] - cum[i0]) if cum else 0.0
+        seg_info.append((i0, d0, i1, a1, c_acc, c_dec, c_end, span_t, pure_t, u_seg))
 
-        known = {}
-        dlegs = {}                                   # C-32b：该站两腿估计的分歧
-        half = ((prof or {}).get('c') or 0) / 2.0    # 单方向的加减速修正量
-        cum_span = (cum[i1] - cum[i0]) if cum else (i1 - i0)
+    for k in range(nseg):
+        i0, d0, i1, a1, c_acc, c_dec, c_end, span_t, pure_t, u_seg = seg_info[k]
+        if i1 - i0 < 2:
+            continue
+        vleg = (i0 in vset) or (i1 in vset)
+        mids = [i for i in range(i0 + 1, i1) if i not in bset]
+        if not mids:
+            continue
 
-        def _prof_est(idx):
-            if cum and cum_span > 0:
-                return d0 + ((cum[idx] - cum[i0]) / cum_span) * span_t
-            return d0 + ((idx - i0) / max(i1 - i0, 1)) * span_t
+        # 仅用目标车其余已知段在线估计速度因子 s_est，计算本跨度单侧超额 ex_tot
+        ex_tot = None
+        if cum and u_seg > 0.5:
+            other_r = [seg_info[j][8] / seg_info[j][9]
+                       for j in range(nseg)
+                       if j != k and seg_info[j][9] > 0.5 and seg_info[j][8] > 0.5]
+            if other_r:
+                other_r.sort()
+                s_est = max(ALS_ALPHA_MIN, min(ALS_ALPHA_MAX, _quantile(other_r, 0.5)))
+            else:
+                s_est = 1.0
+            ex_tot = pure_t - s_est * u_seg
 
-        for i, (f, b) in pts.items():
-            if i in bset:
-                continue
-            val = None
-            dl = None
-            if f is not None and b is not None:
-                # 双向都有时按 PASS_W_FWD 加权（C-35a）。等权只能抵消随机噪声，
-                # 「通过 vs 停车」是系统偏差，两侧都要各自修正；后向腿还会被
-                # 区间内的隐藏长停污染，故压低它的权重。原来这一支没修正过
-                # 而下面单向的两支修正了，同一个站前后差半个停站惩罚
-                # （京广 c=22 分时差 11 分），单调性夹一下就把
-                # 北京丰台/房山东/良乡挤成同一分钟。
-                est = []                             # [(估计值, 权重)]
-                if d0 + f <= a1:
-                    est.append((d0 + f - half, PASS_W_FWD))
-                if a1 - b >= d0:
-                    est.append((a1 - b + half, 1.0 - PASS_W_FWD))
-                if est:
-                    # C-38b（2026-11-28）：双腿慢车供体守卫 —— 双腿都在窗内且前向明显晚于后向
-                    # （供体总时长比目标车本段长 >= max(PASS_OVER_MIN, PASS_OVER_PCT * span_t)）
-                    # 时放弃该慢车锚点，退回剖面插值（不伤单腿、负向慢车与长跨度普速）。
-                    if (len(est) == 2 and cum
-                            and (est[0][0] - est[1][0]) >= max(PASS_OVER_MIN, PASS_OVER_PCT * span_t)):
-                        continue
-                    sw = sum(w for _, w in est)
-                    # 越界守卫吃掉一条腿时 sw 只剩一项的权重，除法即还原该腿本身
-                    val = (sum(v * w for v, w in est) / sw) if sw > 0 else est[0][0]
-                    if len(est) == 2:
-                        # 两条腿都在时才谈「分歧」。|d| = |(d0+f-half)-(a1-b+half)|
-                        # = |span_donor - span_t - c|，纯时刻表量，零额外成本。
-                        dl = abs(est[0][0] - est[1][0])
-            elif f is not None:
-                # 测量车是「进站停车」，目标车是「通过」。进站那一下减速
-                # 目标车不用付，所以前向估计要往前挪半个停站惩罚。
-                t = d0 + f - half
-                if d0 < t < a1:
-                    # C-38b 单腿慢车供体守卫：前向单腿比剖面偏晚过多时退回剖面
-                    if cum and (t - _prof_est(i)) >= max(PASS_SINGLE_MIN, PASS_SINGLE_PCT * span_t):
-                        continue
-                    val = t
-            elif b is not None:
-                t = a1 - b + half
-                if d0 < t < a1:
-                    # C-38b 单腿慢车供体守卫：后向单腿比剖面偏早过多时退回剖面
-                    if cum and (_prof_est(i) - t) >= max(PASS_SINGLE_MIN, PASS_SINGLE_PCT * span_t):
-                        continue
-                    val = t
-
-            if val is not None:
-                # C-40（2026-11-28）：区段最快车物理速度天花板护栏（整锚点拒绝，不拆双腿）。
-                # 若锚点估计值迫使 i0→i 或 i→i1 跑出超越本走廊最快物理下界的时间，则整点退回剖面插值。
-                if ceil_dist is not None:
-                    t_early = d0 + CEIL_ALPHA * (ceil_dist[i0][i] + CEIL_STOP_LOSS / 2.0)
-                    t_late = a1 - CEIL_ALPHA * (ceil_dist[i][i1] + CEIL_STOP_LOSS / 2.0)
-                    if (t_early <= t_late + 2.0 * CEIL_TOL
-                            and (val < t_early - CEIL_TOL or val > t_late + CEIL_TOL)):
-                        continue
-                known[i] = val
-                if dl is not None:
-                    dlegs[i] = dl
-
-        # C-38b 单调性清理：若相邻已知锚点违反时间单调（被慢供体拉偏反超下一站），
-        # 剔除偏离剖面更远的坏锚点，防止多站被压成同一分钟。
-        if cum and len(known) >= 2:
-            ks = sorted(known)
-            bad = set()
-            for ai in range(len(ks) - 1):
-                ia, ib = ks[ai], ks[ai + 1]
-                if known[ia] >= known[ib]:
-                    da = abs(known[ia] - _prof_est(ia))
-                    db = abs(known[ib] - _prof_est(ib))
-                    bad.add(ia if da >= db else ib)
-            for bi in bad:
-                known.pop(bi, None)
-                dlegs.pop(bi, None)
-
-        # 其余站按剖面形状在「已知点」之间插值
-        anchors = [(i0, d0)] + sorted(known.items()) + [(i1, a1)]
-        for j in range(len(anchors) - 1):
-            ia, ta = anchors[j]
-            ib, tb = anchors[j + 1]
-            for i in range(ia + 1, ib):
-                if i in bset:
-                    continue
-                if cum and cum_span > 0 and (cum[ib] - cum[ia]) > 0:
-                    frac = (cum[i] - cum[ia]) / (cum[ib] - cum[ia])
+        r_raw = []
+        iqrs = []
+        hit_any = False
+        for i in mids:
+            hit = med_table.get('%d,%d,%d' % (i0, i1, i))
+            if hit is not None:
+                r, iq = hit[0], hit[1]
+                hit_any = True
+            else:
+                if cum and u_seg > 0:
+                    r = (cum[i] - cum[i0]) / u_seg
                 else:
-                    frac = (i - ia) / max(ib - ia, 1)
-                known[i] = ta + frac * (tb - ta)
+                    r = (i - i0) / max(i1 - i0, 1)
+                iq = None
+            r_raw.append(max(1e-6, min(1.0 - 1e-6, r)))
+            iqrs.append(iq)
+
+        # 同跨度多中间站执行 PAVA 单调保序
+        r_iso = _pava(r_raw)
+        # 物理无偏首尾 c/2 拆解公式（极短跨度退回线性比例）
+        use_c = (span_t > c_end + 1.0)
+        eff_span = (span_t - c_end) if use_c else span_t
+        base_t = (d0 + c_acc) if use_c else d0
 
         prev = d0
-        for i in range(i0 + 1, i1):
-            if i in bset:
-                continue
-            t = known.get(i)
-            if t is None:
-                continue
+        for idx_m, i in enumerate(mids):
+            t = base_t + r_iso[idx_m] * eff_span
             t = max(t, prev + 0.1)
             t = min(t, a1 - 0.1)
             prev = t
+            iq = iqrs[idx_m]
             rec = {'arr': t, 'dep': t, 'dwell': 0.0, 'stop': False,
-                   'name': cor['stations'][i]['name'], 'dleg': dlegs.get(i)}
+                   'name': cor['stations'][i]['name'],
+                   'ex_tot': ex_tot,
+                   'iqr_min': (iq * eff_span) if iq is not None else None}
+            if hit_any and iq is not None:
+                rec['med_hit'] = True
             if vleg:
                 rec['virtual_leg'] = True
             res[i] = rec
@@ -1971,19 +2122,86 @@ def _dir_key(cor):
 
 
 def corridor_ref_pace(cor, pool):
-    """本走廊的参考速度（km/h）= 全长 ÷ 剖面纯运行时分。C-20 的速度下限基准。"""
+    """本走廊的参考速度（km/h）：双向合并池合法车次纯运速中位数（P50）。C-20 的速度下限基准。
+
+    2026-11-29 Step 1 升级：
+      不再依赖未清洗的 fit_profile 的 sum(u)（原实现按单向拟合写入无向缓存键，导致
+      调用顺序依赖、正反差最高 71.88 km/h、panying_hs 正向 None，且受漏 +1*c 与并行串线
+      污染将 huning_hs 压塌至 120.3 km/h）。改为遍历正反双向有效车次（跨度 >=50km，短走廊
+      回退 >=10km / >0），剔除超 vmax / vmax_seg 的外线高速车后取纯运速中位数（P50）并
+      保留 1 位小数，保证：100% 方向对称、永不为 None、Py/JS 双端逐位同值。
+    """
     key = (cor.get('_key'), cor.get('_pool_day') or '')
     hit = _REF_CACHE.get(key)
     if hit is not None:
         return hit
-    st = cor.get('stations') or []
-    prof = fit_profile(cor, pool, verbose=False)
+    vmax = cor.get('vmax')
+    vlim = segment_speed_limit(cor)
+
+    def _collect(min_dist):
+        vs = []
+        for c_dir in (cor, mirror_cor(cor)):
+            st = c_dir.get('stations') or []
+            for stops in (pool or {}).values():
+                if not _cor_dir_ok(c_dir, stops):
+                    continue
+                ser = stop_series(c_dir, stops, include_virtual=False)
+                if len(ser) < 2:
+                    continue
+                i0, i1 = ser[0][0], ser[-1][0]
+                if not (0 <= i0 < len(st) and 0 <= i1 < len(st)):
+                    continue
+                k0, k1 = st[i0].get('km'), st[i1].get('km')
+                if k0 is None or k1 is None:
+                    continue
+                dist = abs(k1 - k0)
+                if dist < min_dist:
+                    continue
+                dt = ser[-1][1] - ser[0][2]
+                if dt <= 0:
+                    continue
+                pace = dist / (dt / 60.0)
+                if vmax and dist >= 50 and pace > float(vmax):
+                    continue
+                mid_dw = sum(s[3] for s in ser[1:-1])
+                run_dt = dt - mid_dw
+                if run_dt <= 0:
+                    continue
+                pure_v = dist / (run_dt / 60.0)
+                if pure_v < MIN_PLAUSIBLE_KPH or pure_v > vlim:
+                    continue
+                if vlim < MAX_PLAUSIBLE_KPH:
+                    bad_seg = False
+                    for _j in range(len(ser) - 1):
+                        _ia, _ib = ser[_j][0], ser[_j + 1][0]
+                        _ka, _kb = st[_ia].get('km'), st[_ib].get('km')
+                        _ds = ser[_j + 1][1] - ser[_j][2]
+                        if _ka is not None and _kb is not None and _ds > 0 and abs(_kb - _ka) >= 30:
+                            if abs(_kb - _ka) / (_ds / 60.0) > vlim:
+                                bad_seg = True
+                                break
+                    if bad_seg:
+                        continue
+                vs.append((pure_v, dist))
+        return vs
+
+    vs = _collect(50.0)
+    if not vs:
+        vs = _collect(10.0)
+    if not vs:
+        vs = _collect(1.0)
     ref = None
-    if prof and st and st[-1].get('km') is not None and st[0].get('km') is not None:
-        span = abs(st[-1]['km'] - st[0]['km'])
-        u = sum(prof.get('u') or [])
-        if u > 0:
-            ref = span / (u / 60.0)
+    if vs:
+        # 里程加权中位数（P50）：防止短重叠并行高铁（如沪宁 60km 尾段）按趟数淹没全程普速干线
+        vs.sort(key=lambda x: x[0])
+        tot_w = sum(w for _, w in vs)
+        acc = 0.0
+        ref = round(vs[-1][0], 1)
+        for v_i, w_i in vs:
+            acc += w_i
+            if acc >= tot_w * 0.5:
+                ref = round(v_i, 1)
+                break
     _REF_CACHE[key] = ref
     return ref
 
@@ -2005,6 +2223,19 @@ def _line_pace_ok(cor, ser, ref=None, stops=None, cor_names=None, line_extra=Non
     if len(ser) < 2:
         return True
     st = cor.get('stations') or []
+    # 2026-11-29 Step 1 对称单段纯运速上限：仅对限速普速/混跑走廊（vmax_seg < 400）启用，
+    # 拦截单段 >= 30km 纯运速 > vmax_seg 的外线高速车；不对 vmax_seg=400 高铁线启用，防站表里程误差误杀（如徐兰华山北→灵宝西）
+    vlim = segment_speed_limit(cor)
+    if vlim < MAX_PLAUSIBLE_KPH:
+        for _j in range(len(ser) - 1):
+            _ia, _ib = ser[_j][0], ser[_j + 1][0]
+            if 0 <= _ia < len(st) and 0 <= _ib < len(st):
+                _ka, _kb = st[_ia].get('km'), st[_ib].get('km')
+                _dt_s = ser[_j + 1][1] - ser[_j][2]
+                if _ka is not None and _kb is not None and _dt_s > 0:
+                    _dk = abs(_kb - _ka)
+                    if _dk >= 30 and (_dk / (_dt_s / 60.0)) > vlim:
+                        return False
     i0, i1 = ser[0][0], ser[-1][0]
     if not (0 <= i0 < len(st) and 0 <= i1 < len(st)):
         return True
@@ -2120,9 +2351,11 @@ def online_train(cor, pool, subset=None, min_keep=6):
     if not src:
         return dict(src), 0
     ref = corridor_ref_pace(cor, pool)
+    cor_names = {s['name'] for s in (cor.get('stations') or [])}
+    line_extra = corridor_line_extra(cor)
     kept = {}
     for code, stops in src.items():
-        if _line_pace_ok(cor, stop_series(cor, stops), ref):
+        if _line_pace_ok(cor, stop_series(cor, stops), ref, stops, cor_names, line_extra):
             kept[code] = stops
     if len(kept) < min_keep:
         return dict(src), 0
@@ -2148,19 +2381,12 @@ def corridor_tol(cor, pool):
     hit = _TOL_CACHE.get(key)
     if hit is not None:
         return hit
-    fine, _wide = kind_buckets(pool, cor)
-    # 只从细档取样本量：wide（全池）是 pick_profile 拟合不出时的兜底，
-    # 不能拿来量 tol。原实现把 ('PW', wide) 一起丢进候选再 max(len)，而全池
-    # 永远是最长的那个 → 100% 选中全池，C-6「tol 来自按速度分档后的剖面」
-    # 被完全架空（实测沪宁高速真实 P90 2.86，线上写 33.7）。
-    cands = [(g, sub) for g, sub in fine.items() if len(sub) >= 5]
-    if not cands:
-        # 细档全都凑不满 5 趟才退全池——这才是 C-6 的兜底语义
-        cands = [('*', pool)]
-    _g, sub = max(cands, key=lambda x: len(x[1]))
+    # Step 2（prof_als_c）：全在线池双线性 ALS 剖面已内置连续车速因子 α_t，
+    # 直接用正反两向在线全池的 ALS 残差 P90（取较大者）定走廊 tol。
     p90s = []
     for c in (cor, mirror_cor(cor)):
-        pf = fit_profile(c, sub, verbose=False)
+        sub_on, _ = online_train(c, pool)
+        pf = fit_profile(c, sub_on, verbose=False)
         if pf and pf.get('resid_p90') is not None:
             p90s.append(pf['resid_p90'])
     p90 = max(p90s) if p90s else None
@@ -2191,170 +2417,48 @@ def meas_table(cor, pool):
     return t
 
 
-def profile_cached(cor, pool, code):
-    """pick_profile 的缓存版：同一走廊同一档只拟合一次。
-
-    与 pick_profile 的候选顺序完全一致（kind_candidates → 逐个试），
-    只是把「试出来的剖面」按 (走廊, 档名) 留住。不做这层缓存的话，
-    同源改造会让每个对手车都重跑一次最小二乘（单次 10–90 ms × 池规模）。
-    """
-    key = _dir_key(cor)
+def profile_cached(cor, pool, code=None):
+    """Step 2（prof_als_c）缓存版：按 (走廊+方向, 池日期, 池规模) 缓存全在线池 ALS 剖面。"""
+    key = (_dir_key(cor), cor.get('_pool_day') or '', len(pool or {}))
     cache = _PROF_CACHE.setdefault(key, {})
-    cands = kind_candidates(cor, pool, code)
-    if cor.get('kind_mode') == 'same':
-        cands = [('*', pool)] + cands
-    seen = set()
-    for g, sub in cands:
-        if g in seen:
-            continue
-        seen.add(g)
-        if g in cache:
-            prof = cache[g]
-        else:
-            # 与 pick_profile 同口径：拟合样本先按 C-19/C-20 线路归属筛一遍
-            # （`online_train`，必须传整池，见该函数里关于 ref_pace 缓存的说明）。
-            # 漏这一步会让 same_source_pt（走本函数）与 anchor_points（走
-            # pick_profile）拿到两份不同的剖面——S4「同源」在 Python 内部就破了，
-            # 再和网页端分叉一次。实测 42 趟抽检里 24 趟残差不同（京沪 M 档
-            # 3.54 vs 3.66、京沪普速 S 档 73.99 vs 73.76）。
-            sub_on, _n_off = online_train(cor, pool, sub)
-            prof = fit_profile(cor, sub_on, verbose=False)
-            cache[g] = prof
-        if prof:
-            return g, sub, prof
-    return '*', pool, cache.get('*') if '*' in cache else None
+    if '*' in cache:
+        return '*', pool, cache['*']
+    sub_on, _n_off = online_train(cor, pool)
+    prof = fit_profile(cor, sub_on, verbose=False)
+    cache['*'] = prof
+    return '*', pool, prof
 
 
-_CEIL_CACHE = {}
+_MED_CACHE = {}
 
 
-def corridor_ceiling(cor, pool_stops):
-    """C-40：推算走廊各站对 (a, b) 的物理最快纯运行下界矩阵 dist[a][b]（分）。
-
-    直接由本走廊同向本线车实测时刻表反算，自动适配全线多限速区段（如兰新客专 250/200）：
-      1. 取同向本线车的所有真实停站对 (a < b)，扣中间停时与 (1 + n_mid) * CEIL_STOP_LOSS；
-      2. 按每对 5% 分位点抗极端脏数据（样本 <5 取最小）；
-      3. 无直停样本的相邻段 (k, k+1) 按覆盖它的最小跨度大区间里程比例保守取最小值继承；
-      4. 全对 DAG 最短路松弛，保证任意站对满足三角不等式。
-    缓存键按 (走廊+方向, 池日期, 池规模) 隔离，与速度档次无关，确保 Py/JS 逐位同构。
-    """
-    st = cor.get('stations') or []
-    n = len(st)
-    if n < 2 or not pool_stops:
-        return None
-    ck = (_dir_key(cor), cor.get('_pool_day') or '', len(pool_stops))
-    if ck in _CEIL_CACHE:
-        return _CEIL_CACHE[ck]
-
-    vmax = segment_speed_limit(cor)
-    kms = [s.get('km') for s in st]
-    ref = corridor_ref_pace(cor, pool_stops)
-    cor_names = {s['name'] for s in st}
-    line_extra = corridor_line_extra(cor)
-
-    raw_pairs = {}
-    for code, stops in pool_stops.items():
-        if not _cor_dir_ok(cor, stops):
-            continue
-        ser = stop_series(cor, stops, include_virtual=False)
-        if len(ser) < 2:
-            continue
-        if not _line_pace_ok(cor, ser, ref, stops, cor_names, line_extra):
-            continue
-        m = len(ser)
-        for qi in range(m - 1):
-            a = ser[qi][0]
-            da = ser[qi][2]
-            ka = kms[a]
-            dw_mid = 0.0
-            for qj in range(qi + 1, m):
-                if qj > qi + 1:
-                    dw_mid += ser[qj - 1][3]
-                b = ser[qj][0]
-                if b <= a:
-                    continue
-                dt = ser[qj][1] - da
-                if dt <= 0:
-                    continue
-                kb = kms[b]
-                if ka is not None and kb is not None and kb > ka:
-                    if (kb - ka) / (dt / 60.0) > vmax:
-                        continue
-                n_mid = qj - qi - 1
-                t_pure = dt - dw_mid - (1 + n_mid) * CEIL_STOP_LOSS
-                if t_pure <= 0:
-                    continue
-                if ka is not None and kb is not None and kb > ka:
-                    if (kb - ka) / (t_pure / 60.0) > vmax:
-                        continue
-                raw_pairs.setdefault((a, b), []).append(t_pure)
-
-    pair_min = {}
-    for pk, vals in raw_pairs.items():
-        vals.sort()
-        idx = min(len(vals) - 1, int(len(vals) * 0.05)) if len(vals) >= 5 else 0
-        pair_min[pk] = vals[idx]
-
-    seg_min = [0.0] * (n - 1)
-    for k in range(n - 1):
-        if (k, k + 1) in pair_min:
-            seg_min[k] = pair_min[(k, k + 1)]
-            continue
-        best_span = None
-        best_est = None
-        for (a, b), val in pair_min.items():
-            if a <= k and b >= k + 1:
-                span = b - a
-                if best_span is not None and span > best_span:
-                    continue
-                ka, kb, kk, kk1 = kms[a], kms[b], kms[k], kms[k + 1]
-                if (ka is not None and kb is not None and kk is not None and kk1 is not None
-                        and kb > ka and kk1 > kk):
-                    est = val * ((kk1 - kk) / (kb - ka))
-                else:
-                    est = val / span
-                if best_span is None or span < best_span or est < best_est:
-                    best_span = span
-                    best_est = est
-        seg_min[k] = best_est if best_est is not None else 0.0
-
-    INF = 1e18
-    dist = [[INF] * n for _ in range(n)]
-    for i in range(n):
-        dist[i][i] = 0.0
-    for k in range(n - 1):
-        dist[k][k + 1] = seg_min[k]
-    for (a, b), val in pair_min.items():
-        if val < dist[a][b]:
-            dist[a][b] = val
-    for length in range(2, n):
-        for a in range(n - length):
-            b = a + length
-            best = dist[a][b]
-            for mid in range(a + 1, b):
-                v = dist[a][mid] + dist[mid][b]
-                if v < best:
-                    best = v
-            dist[a][b] = best
-
-    env = {'dist': dist}
-    _CEIL_CACHE[ck] = env
-    return env
+def med_table_cached(cor, pool):
+    """Step 2（med_ex12_c）缓存版：构建与 build_site.py 逐键逐位一致的稀疏纯运比表。"""
+    if not pool:
+        return {}
+    key = (_dir_key(cor), cor.get('_pool_day') or '', len(pool))
+    hit = _MED_CACHE.get(key)
+    if hit is not None:
+        return hit
+    _g, _sub, prof = profile_cached(cor, pool)
+    if not prof:
+        _MED_CACHE[key] = {}
+        return {}
+    sub_on, _ = online_train(cor, pool)
+    # 只为池中实际出现的相邻停站大跨度 (i0, i1) 建表，与 build_site.py 打包键集逐位同构
+    nspans = set()
+    for st in pool.values():
+        ser = stop_series(cor, st)
+        for j in range(len(ser) - 1):
+            if ser[j + 1][0] - ser[j][0] >= 2:
+                nspans.add((ser[j][0], ser[j + 1][0]))
+    tbl = build_med_ratio_table(cor, sub_on, prof, needed_spans=nspans)
+    _MED_CACHE[key] = tbl
+    return tbl
 
 
 def same_source_pt(cor, pool_stops, code, prof=None):
-    """该车在走廊各站的通过时刻：**A 端同款三步**——S4（B2′ 裁决口径）。
-
-    B2′ 之前（L2 现状）：这里走全池 MEAS 实测表 + 调用方传入的 prof，
-    与 A 端（anchor_points(同档子池) + 本车剖面 + pass_times）是两套估计，
-    同一 (车, 站) 的时刻差足以让镜像走廊一端确认一端待定（实测 58/57 条）。
-
-    S4：完全复用 A 端的算路——`anchor_points(同档子池) + 本车剖面 +
-    pass_times`，只是为「谁踩了我」的每个对手车各算一份，并按
-    (走廊+方向, 池日期, 车次) 缓存。**调用方传入的 prof 参数被忽略**
-    （那是目标车的剖面，不是本车的）；A 端原有通过时刻（_analyze_on
-    里那份 pt）不受本函数影响。
-    """
+    """该车在走廊各站的通过时刻（Step 2：prof_als_c + med_ex12_c，两端同源 O(1) 查表）。"""
     st = (pool_stops or {}).get(code)
     if not st:
         return None
@@ -2373,17 +2477,14 @@ def same_source_pt(cor, pool_stops, code, prof=None):
                              'old': list(got_sig)[:6], 'new': list(sig)[:6]})
         return got
     if not up:
-        # cor 已按目标车方向归一，judge_overtaken 又只查同向车；这里出现
-        # 反向说明调用方漏了同向过滤——登记异常（与模拟口径一致，仍现算）。
         _PT_ANOM.append({'kind': 'dir_mismatch_query', 'cor': str(dk), 'code': code})
-    _g, sub, prof2 = profile_cached(cor, pool_stops, code)
+    _g, _sub, prof2 = profile_cached(cor, pool_stops, code)
     if prof2 is None:
         _PT_CACHE[k] = (sig, None)
         return None
     bidx = _bypassed_indices(cor, st)
-    v = pass_times(cor, ser, prof2, anchor_points(cor, sub, ser, bidx),
-                   _virtual_indices(cor, st), bidx,
-                   corridor_ceiling(cor, pool_stops))
+    med_tbl = med_table_cached(cor, pool_stops)
+    v = pass_times(cor, ser, prof2, med_tbl, _virtual_indices(cor, st), bidx)
     _PT_CACHE[k] = (sig, v)
     return v
 
@@ -3101,29 +3202,40 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
         shared_idx = sorted(set(pt) & set(pt_o))
         if not shared_idx:
             continue
-        # C-39（2026-11-28）：跨日物理日历周期对齐（±1440 分）。
-        # stop_series 以每趟车各自在走廊的首站为 day 0 基准；前夜始发跨零点车次与当日始发车次
-        # 在同一物理时刻相遇时会相差整 1440 分（如兰新 Z596/Z362 次日民乐待避当日 D2759/D2756）。
-        # 按首个共同站做严格对称的整数日平移，同日车（|diff| <= 720）恒为 0 零影响，且不修改缓存 pt_o。
+        # C-39（2026-11-28；2026-11-29 Step 1 升级为车对级最小模差统一定日）：
+        # 在全部共同站中收集候选整数日偏移 k，取使 min_i |pt[i].arr - (pt_o[i].arr + 1440*k)|
+        # 最小的统一 k*（平手取 |k| 更小者），兼顾跨 12h 长干线中途追及与双端严格对称，
+        # 且避免逐站独立定日撕裂 Δ 翻转与 cands 去重。
+        _cand_ks = set()
+        for _si in shared_idx:
+            _df = pt[_si]['arr'] - pt_o[_si]['arr']
+            _cand_ks.add(int((_df + 720.0) // 1440.0))
+            _cand_ks.add(-int((-_df + 720.0) // 1440.0))
+        _best_k = 0
+        _best_sc = None
         _diff0 = pt[shared_idx[0]]['arr'] - pt_o[shared_idx[0]]['arr']
-        if abs(_diff0) > 720.0:
-            _day_shift = (1.0 if _diff0 > 0 else -1.0) * int((abs(_diff0) + 720.0) // 1440.0) * 1440.0
-        else:
-            _day_shift = 0.0
+        for _k in _cand_ks:
+            _sh = _k * 1440.0
+            _mg = min(abs(pt[_si]['arr'] - (pt_o[_si]['arr'] + _sh)) for _si in shared_idx)
+            _sc = (round(_mg, 6), abs(_k), round(abs(_diff0 - _sh), 6))
+            if _best_sc is None or _sc < _best_sc:
+                _best_sc = _sc
+                _best_k = _k
+        _day_shift = _best_k * 1440.0
 
-        # Δ 翻转（C-11：只作加分，不再当硬门禁）。样本 = 两车都办客的站。
-        # 必须同时算两个方向：本车越过对方（flip_t）与对方越过本车（flip_o）。
-        # 只算一个方向的话，同一对车从两侧看会得到符号相反的区间，
-        # forced 就在一侧成立、另一侧不成立（jinghu 实测 113 条）。
+        # Δ 翻转（C-11：只作加分；2026-11-29 Step 1 修复：站 A 用 dep、站 B 用严格 arr、记录全部翻转区间）：
+        # 避免 A 站内反超制造假翻转（111 条）、A 站停长差异漏检真翻转（249 对）及 B 站同分误判（216 对）。
         common = [i for i in shared_idx if pt[i].get('stop') and pt_o[i].get('stop')]
-        flip_t = flip_o = None
+        flips_t, flips_o = [], []
         if len(common) >= 2:
-            ds = [(i, (pt_o[i]['arr'] + _day_shift) - pt[i]['arr']) for i in common]
-            for k in range(len(ds) - 1):
-                if flip_t is None and ds[k][1] < 0 <= ds[k + 1][1]:
-                    flip_t = (ds[k][0], ds[k + 1][0])
-                if flip_o is None and ds[k][1] > 0 >= ds[k + 1][1]:
-                    flip_o = (ds[k][0], ds[k + 1][0])
+            for k in range(len(common) - 1):
+                c0, c1 = common[k], common[k + 1]
+                # 本车越过对方：站 c0 对方先发、站 c1 对方晚到
+                if (pt_o[c0]['dep'] + _day_shift) < pt[c0]['dep'] and (pt_o[c1]['arr'] + _day_shift) > pt[c1]['arr']:
+                    flips_t.append((c0, c1))
+                # 对方越过本车：站 c0 本车先发、站 c1 本车晚到
+                if pt[c0]['dep'] < (pt_o[c0]['dep'] + _day_shift) and pt[c1]['arr'] > (pt_o[c1]['arr'] + _day_shift):
+                    flips_o.append((c0, c1))
 
         cands = []
         for i in shared_idx:
@@ -3185,7 +3297,22 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
             if margin < 0 and _p_stops and \
                     nm in {s.get('station_name') for s in _p_stops if not s.get('virtual')}:
                 continue
-            delta_flip = flip_t if role == 'T' else flip_o
+            _same_flips = flips_t if role == 'T' else flips_o
+            _opp_flips = flips_o if role == 'T' else flips_t
+            delta_flip = next((iv for iv in _same_flips if iv[0] < i < iv[1]), None)
+            # 2026-11-29 Step 1 反向次序物理拦截（opp_flip）：
+            # 若包含本站的相邻共停区间 (c0, c1) 上实际为对方反超通过方（反向 Δ 翻转），
+            # 且无同向翻转支撑、且通过方在 (c0, c1) 内无 >= WEAK_DWELL 停站（排除真交替互超），
+            # 则“通过方在本站越行对方”物理不可能，直接拦截（清零慢车反踩快车乌龙）。
+            if delta_flip is None:
+                _opp_iv = next((iv for iv in _opp_flips if iv[0] < i < iv[1]), None)
+                if _opp_iv is not None:
+                    _p_has_mid_stop = any(
+                        _opp_iv[0] < _s[0] < _opp_iv[1] and _s[3] >= MIN_DWELL_FOR_WAIT
+                        for _s in _p_ser
+                    )
+                    if not _p_has_mid_stop:
+                        continue
             # C-7/C-7b：区间内唯一「时间可达（±FORCED_TOL）」的长停站才允许强制定位（两端严格对称）。
             # 若慢车在 20–30 分钟前曾为其他车停站待避（通过方当时远在窗口外），不应阻断唯一可达站触发 forced。
             forced = False
@@ -3238,31 +3365,26 @@ def judge_pair(cor, code, target_ser, pt, pool_stops, tol, prof=None,
                 bucket, grade = 'hits', 'B'
                 tags = tags + ['flip_proof']
                 reason = '两端区间内位置交换成立（通过时刻差 %.1f 分，估算误差内）' % abs(margin)
-            # C-32（2026-11-24 用户裁决）：低置信处的「负余量纯通过式」降待定。
-            # 缘起：C-6 把容差压到 3 分，但在推算误差本身就超过 3 分的地方用 ±3 分
-            # 判定「确认」，是拿标称容差套真实误差，名不副实。
-            # C-32b（2026-11-26）：**载体从走廊 profP90 换成站级 |d|（两腿分歧）**。
-            # 走廊残差只能说明整条线难拟合，站级 |d| 才对应「这一条记录准不准」；
-            # 留一法 6,423 站上 |d| 与真实误差强单调（|d|<10 时 P90 0.8–1.6 分，
-            # >=20 时 P90 12–31 分）。|d| 缺失（只有一腿、或纯剖面插值）同样判低置信
-            # ——留一法实测该组 P90 6.43 分、超容差 52.8%，比双向俱全的差一个量级。
-            # 三条边界（缺一不可，都是有意为之）：
-            #   · 只降负余量：负余量是**反证据**（通过时刻落在停站窗口之外），
-            #     0–3 分的正余量只是证据不足，仍按 B 处理；所以同一条走廊里
-            #     会出现「一部分降待定、一部分仍确认」，不是漏改。
-            #   · 只降纯通过式（停站方 ≥5 分、通过方不停）：这是估算依赖最强的一类。
-            #   · flip_proof 不降：区间换位是独立佐证，比单站推算更硬（C-26 立条款理由）。
-            # 必须放在 C-26 之后，否则刚降到 weak 的又被名单里的分支提回 hits。
-            _dleg = p.get('dleg')
+            # C-32b（2026-11-29 Step 2 升级）：全网 124 走廊标定新判据（ex_tot >= +10.0 或 iqr_min >= 3.0）。
+            # 严格守住两条防误杀红线：
+            #   1. ex_tot 仅判单侧正超额（严禁 abs，保护极快标杆车如 Z15@长春 ex_tot=-89.9）；
+            #   2. 回退纯 prof_als_c（iqr_min is None）不触发一刀切降级。
+            # 三条边界不变：只降负余量、只降纯通过式、flip_proof 与 forced 不降。
+            _ex = p.get('ex_tot')
+            _iqr = p.get('iqr_min')
+            _low_ex = (_ex is not None and _ex >= C32_EX_TOT)
+            _low_iqr = (_iqr is not None and _iqr >= C32_IQR_MIN)
             if (bucket == 'hits' and 'flip_proof' not in tags
                     and _pure_pass and margin < 0 and not forced
-                    and (_dleg is None or _dleg >= C32_DLEG)):
+                    and (_low_ex or _low_iqr)):
                 bucket, grade = 'weak', 'C'
                 tags = tags + ['lowconf_margin']
-                reason = ('该站两条腿分歧%s（%s），负余量通过式：%s'
-                          % ('缺失' if _dleg is None else ' %.1f 分' % _dleg,
-                             '推算不可用于确认' if _dleg is None
-                             else '≥ %.0f 分' % C32_DLEG, reason))
+                _why = []
+                if _low_ex:
+                    _why.append('跨度超额 +%.1f 分（≥ %.0f）' % (_ex, C32_EX_TOT))
+                if _low_iqr:
+                    _why.append('供体离散度 %.1f 分（≥ %.0f）' % (_iqr, C32_IQR_MIN))
+                reason = '该站推算低置信（%s），负余量通过式：%s' % ('，'.join(_why), reason)
             # C-9：停站方在本走廊的最后停站 ≠ 其全程末站 → 跨线长停
             _w_last = ser_o_full[-1][4] if role == 'T' else target_ser[-1][4]
             _w_term = term_o if role == 'T' else term_t
@@ -4111,14 +4233,23 @@ def _analyze_on(code, cor, payload, tstops, verbose=True):
     ser = stop_series(cor, tstops)
     if len(ser) < 2:
         return None
-    gkey, gsub, prof = pick_profile(cor, payload['stops'], code, verbose)
+    gkey, gsub, prof = profile_cached(cor, payload['stops'], code)
+    if verbose and prof:
+        warn('[剖面 ALS] %s 组，起停附加 c=%.2f 分，残差中位 %.2f / P90 %.2f 分'
+             % (gkey, prof['c'], prof['resid_med'], prof['resid_p90']))
     bidx = _bypassed_indices(cor, tstops)
-    points = anchor_points(cor, gsub, ser, bidx)
+    med_tbl = med_table_cached(cor, payload['stops'])
     vidx = _virtual_indices(cor, tstops)
-    pt = pass_times(cor, ser, prof, points, vidx, bidx,
-                    corridor_ceiling(cor, payload['stops']))
+    pt = pass_times(cor, ser, prof, med_tbl, vidx, bidx)
+    # 兼容返回字段 points：记录被 med_ex12_c 命中的跨度段数
+    points = {}
+    for _k_seg in range(len(ser) - 1):
+        _i0, _i1 = ser[_k_seg][0], ser[_k_seg + 1][0]
+        _hits_seg = {_m: True for _m in range(_i0 + 1, _i1) if (pt.get(_m) or {}).get('med_hit')}
+        if _hits_seg:
+            points[(_i0, _i1)] = _hits_seg
     if verbose and points:
-        warn('[锚点] %d 段有实测，覆盖 %d 个中间站'
+        warn('[纯运比表 med_ex12_c] %d 段命中，覆盖 %d 个中间通过站'
              % (len(points), sum(len(v) for v in points.values())))
     # C-6：容差按该走廊全池剖面残差 P90 定（clamp 1–9），剖面不可用时退回 3 分
     tol = corridor_tol(cor, payload['stops'])

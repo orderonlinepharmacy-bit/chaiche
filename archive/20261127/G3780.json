@@ -181,19 +181,19 @@
    "arr": 1282,
    "dep": 1292,
    "dwell": 10,
-   "pass": 1287.3663108904173,
-   "other_arr": 1287.3663108904173,
-   "other_dep": 1287.3663108904173,
+   "pass": 1289.0939682960002,
+   "other_arr": 1289.0939682960002,
+   "other_dep": 1289.0939682960002,
    "other_dwell": 0.0,
-   "margin": 4.633689109582747,
-   "margin_before": 5.366310890417253,
-   "margin_after": 4.633689109582747,
+   "margin": 2.9060317039998154,
+   "margin_before": 7.093968296000185,
+   "margin_after": 2.9060317039998154,
    "delta_flip": [
     0,
     8
    ],
    "forced": false,
-   "grade": "A",
+   "grade": "B",
    "tags": [
     "wait_evidence"
    ],
@@ -271,5 +271,5 @@
    "count": 2
   }
  ],
- "profile_resid": 2.4022608207217644
+ "profile_resid": 0.18143731146535202
 }

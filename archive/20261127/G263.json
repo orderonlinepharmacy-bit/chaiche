@@ -64,13 +64,13 @@
    "arr": 1085,
    "dep": 1093,
    "dwell": 8,
-   "pass": 1088.9023108821082,
-   "other_arr": 1088.9023108821082,
-   "other_dep": 1088.9023108821082,
+   "pass": 1089.375917518,
+   "other_arr": 1089.375917518,
+   "other_dep": 1089.375917518,
    "other_dwell": 0.0,
-   "margin": 3.902310882108168,
-   "margin_before": 3.902310882108168,
-   "margin_after": 4.097689117891832,
+   "margin": 3.624082481999949,
+   "margin_before": 4.375917518000051,
+   "margin_after": 3.624082481999949,
    "delta_flip": null,
    "forced": false,
    "grade": "A",
@@ -90,19 +90,19 @@
    "arr": 997,
    "dep": 1006,
    "dwell": 9,
-   "pass": 1003.3023108821083,
-   "other_arr": 1003.3023108821083,
-   "other_dep": 1003.3023108821083,
+   "pass": 1002.6983801419999,
+   "other_arr": 1002.6983801419999,
+   "other_dep": 1002.6983801419999,
    "other_dwell": 0.0,
-   "margin": 2.6976891178917413,
-   "margin_before": 6.302310882108259,
-   "margin_after": 2.6976891178917413,
+   "margin": 3.3016198580000946,
+   "margin_before": 5.698380141999905,
+   "margin_after": 3.3016198580000946,
    "delta_flip": [
     1,
     3
    ],
    "forced": false,
-   "grade": "B",
+   "grade": "A",
    "tags": [
     "wait_evidence"
    ],
@@ -168,5 +168,5 @@
    "count": 2
   }
  ],
- "profile_resid": 1.6751729596557468
+ "profile_resid": 0.7348299960673152
 }

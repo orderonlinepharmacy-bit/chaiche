@@ -204,9 +204,10 @@ def compute_hub_transfers(day, cors, payloads, max_km=25.0):
 def pack_prof(prof):
     if not prof:
         return None
-    return {'u': [round(v, 3) for v in prof['u']],
-            'c': round(prof['c'], 3),
-            'cum': [round(v, 3) for v in prof['cum']],
+    # Step 2：与 chaiche.fit_profile 统一保留 4 位小数，确保 Py/JS 端 u/c/cum 逐位同源
+    return {'u': [round(v, 4) for v in prof['u']],
+            'c': round(prof['c'], 4),
+            'cum': [round(v, 4) for v in prof['cum']],
             'residMed': round(prof.get('resid_med') or 0, 2),
             'residP90': round(prof.get('resid_p90') or 0, 2),
             'degenerate': prof.get('degenerate', 0)}
@@ -472,6 +473,7 @@ def main():
         with open(os.path.join(C.DIR_COR, fn), encoding='utf-8') as fp:
             cor = json.load(fp)
         cor['_key'] = key
+        cor['_pool_day'] = day
 
         payload = C.load_cache(key, day)
         if not payload:
@@ -491,51 +493,42 @@ def main():
         print('  %s %s：%d 趟车' % (key, cor['name'], len(stops)))
 
         rev = reverse_cor(cor)
-        # 剖面按「速度档次」分档拟合：H（动车）/ Z / T / K / P（其余普速）
-        # 各自一套，外加 PW（Z+T+K+P 合并）当细档样本不足时的兜底。
-        # 前端按目标车自己的旅行速度选档，所以每组都要带上它的速度中位数。
-        # 混在一起为什么不行：京广普速全池残差 20.2 分，Z 档 2.7、T 档 6.3、K 档 9.0。
-        prof_by_kind = {}
-        # 2026-11-06 裁决 A：分档按实测 pace（F/M/S），不再按车次首字母。
-        # 前端 kindOf 改为查 codeGroup 表，保证 Python / JS 用同一份分档（V6 对拍）。
-        fine, wide = C.kind_buckets(stops, cor)
-        code_group = {}
-        for g, sub in fine.items():
-            for c in sub:
-                code_group[c] = g
-        groups = [(g, sub) for g, sub in fine.items() if len(sub) >= 5]
-        if len(wide) >= 5:
-            groups.append(('PW', wide))
-        for g, sub in groups:
-            # C-19/C-20：借道并行线的车不参与本线剖面（分档口径不变，只换样本）
-            # 参考速度必须按整池算，否则会污染 corridor_ref_pace 的缓存
-            sub_on, n_off = C.online_train(cor, stops, sub)
-            if n_off:
-                print('    %s 组拟合样本剔除 %d 趟不跑本线的车（%d → %d）'
-                      % (g, n_off, len(sub), len(sub_on)))
-            pf = C.fit_profile(cor, sub_on, verbose=False)
-            pr = C.fit_profile(rev, sub_on, verbose=False)
-            if not pf or not pr:
-                continue
-            prof_by_kind[g] = {
+        # Step 2（prof_als_c + med_ex12_c）：
+        # 全在线池统一拟合双线性车速因子 ALS 剖面（α_t ∈ [0.65, 1.55]），不再切碎 F/M/S 样本；
+        # 同步离线构建双向稀疏 med_ex12_c 纯运比表（medF / medR）随 pool_<key>.js 按需下发，
+        # 保证 Python 与浏览器 JS 逐位同源且前端 O(1) 查表。
+        stops_on_f, n_off_f = C.online_train(cor, stops)
+        stops_on_r, n_off_r = C.online_train(rev, stops)
+        if n_off_f or n_off_r:
+            print('    在线清洗剔除不跑本线的车（正 %d / 反 %d，原 %d 趟）'
+                  % (n_off_f, n_off_r, len(stops)))
+        pf = C.fit_profile(cor, stops_on_f, verbose=False)
+        pr = C.fit_profile(rev, stops_on_r, verbose=False)
+        prof_by_kind = {
+            '*': {
                 'fwd': pack_prof(pf),
                 'rev': pack_prof(pr),
-                'pace': C.kind_pace(cor, sub),
-            }
-        if not prof_by_kind:
-            stops_on, _n_off = C.online_train(cor, stops)
-            prof_by_kind['*'] = {
-                'fwd': pack_prof(C.fit_profile(cor, stops_on, verbose=False)),
-                'rev': pack_prof(C.fit_profile(rev, stops_on, verbose=False)),
                 'pace': C.kind_pace(cor, stops),
             }
+        }
+        code_group = {}
 
-        # C-6：走廊级容差 = 全池剖面残差 P90（clamp 1–9），正反各一份。
-        # 必须与 chaiche.corridor_tol() 用同一份输入（全池、不分档），
-        # 否则 Python 与网页会拿到不同的 tol，同一事件一端记一端不记。
+        # 仅保留池中实际出现的相邻停站跨度 (i0, i1)（含虚拟衔接点），与 chaiche.med_table_cached 逐键同构
+        def _needed_spans(c_dir):
+            sp = set()
+            for _st in stops.values():
+                _ser = C.stop_series(c_dir, _st)
+                for _j in range(len(_ser) - 1):
+                    if _ser[_j + 1][0] - _ser[_j][0] >= 2:
+                        sp.add((_ser[_j][0], _ser[_j + 1][0]))
+            return sp
+
+        med_f = C.build_med_ratio_table(cor, stops_on_f, pf, needed_spans=_needed_spans(cor))
+        med_r = C.build_med_ratio_table(rev, stops_on_r, pr, needed_spans=_needed_spans(rev))
+
+        # C-6：走廊级容差 = 分档剖面残差 P90（clamp 1–3），正反各一份。
         # 容差、参考速度、剖面质量一律**复用 chaiche 里的同一份实现**，
         # 不在这里重写一遍——重写就是给两端埋漂移（tol 差 1 分就够让事件一端有一端无）。
-        cor['_pool_day'] = day
         tol_all = C.corridor_tol(cor, stops)
         tol_fwd = tol_rev = tol_all
         ref_pace = C.corridor_ref_pace(cor, stops)
@@ -592,7 +585,7 @@ def main():
         }
         if cor.get('bypass_rules'):
             out['corridors'][key]['bypassRules'] = cor['bypass_rules']
-        pools[key] = {'trains': trains, 'ext': ext}
+        pools[key] = {'trains': trains, 'ext': ext, 'medF': med_f, 'medR': med_r}
         out['codes'][key] = ','.join(sorted(trains))
         stat = ' '.join('%s:%s/%s' % (g, (v['fwd'] or {}).get('residMed'),
                                       (v['rev'] or {}).get('residMed'))
