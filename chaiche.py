@@ -106,6 +106,7 @@ PASS_SINGLE_PCT = 0.08
 C20_RUN_RATIO = 0.60        # C-20b 扣除中间停站后的纯运行均速恢复门槛（× ref）
 C20_CRUISE_RATIO = 0.65     # C-20c 扣除中间停站与起停加减速损耗后的纯巡航均速门槛（× ref）
 C20_STOP_LOSS = 3.5         # C-20c 单次中间停站加减速起停损耗常数（分）
+C20_SLICE_UNIQ_RATIO = 0.70 # C-20c 离廊切片无单线站但有唯一线站对时的旅行速度恢复门槛（× ref）
 # C-40（corridor_ceiling）已于 2026-11-29 Step 2 整体退役（med_ex12_c 下仅触发 0.52% 且存在多停过扣）。
 
 
@@ -311,39 +312,46 @@ def route_evidence():
     """懒加载并索引径路证据；文件缺失/损坏时返回空索引（等同不启用）。"""
     global _ROUTE_EV
     if _ROUTE_EV is None:
-        idx, meta = {}, {}
+        idx, idx_strong, meta = {}, {}, {}
         try:
             with open(_ROUTE_EV_PATH, encoding='utf-8') as fp:
                 raw = json.load(fp)
             meta = raw.get('meta') or {}
-            for ck, by_train in (raw.get('excl') or {}).items():
-                d = {}
-                for tr, pairs in by_train.items():
-                    m = {}
-                    for st, dw in pairs:
-                        m.setdefault(st, set()).add(dw)
-                    d[tr] = m
-                idx[ck] = d
+            for src_key, dst in (('excl', idx), ('excl_strong', idx_strong)):
+                for ck, by_train in (raw.get(src_key) or {}).items():
+                    d = {}
+                    for tr, pairs in by_train.items():
+                        m = {}
+                        for st, dw in pairs:
+                            m.setdefault(st, set()).add(dw)
+                        d[tr] = m
+                    dst[ck] = d
         except Exception:
-            idx, meta = {}, {}
-        _ROUTE_EV = {'idx': idx, 'meta': meta}
+            idx, idx_strong, meta = {}, {}, {}
+        _ROUTE_EV = {'idx': idx, 'idx_strong': idx_strong, 'meta': meta}
     return _ROUTE_EV
 
 
 def route_excluded(cor_key, pool_day, passer, dweller, station, rec):
-    """该条记录是否被径路证据否决（C2-B-GEO）。
+    """该条记录是否被径路证据否决（C2-B-GEO / C2-B-GEO-STRONG）。
 
     passer  = 造成「通过」的那趟车（hits/weak 是本车，taken 是对方车）
     dweller = 在该站停站让行的那趟车
+    规则分层：
+      1. excl_strong：通过方未停该站、shape 质量合格、站坐标全网自证 <=500m 且轨迹偏离 >2km → 覆盖全等级（A/B/C/forced）；
+      2. excl：原 C2-B-GEO 口径 → 仅对 grade=C 且非 forced 生效。
     """
     if not ROUTE_FILTER_ENABLED:
         return False
     if not (cor_key and passer and dweller and station):
         return False
-    if rec.get('grade') != 'C' or rec.get('forced'):
-        return False
     ev = route_evidence()
     if (ev['meta'] or {}).get('data_day') != pool_day:
+        return False
+    ms = (ev['idx_strong'].get(cor_key) or {}).get(passer)
+    if ms and dweller in (ms.get(station) or ()):
+        return True
+    if rec.get('grade') != 'C' or rec.get('forced'):
         return False
     m = (ev['idx'].get(cor_key) or {}).get(passer)
     if not m:
@@ -2223,9 +2231,44 @@ def _line_pace_ok(cor, ser, ref=None, stops=None, cor_names=None, line_extra=Non
     if len(ser) < 2:
         return True
     st = cor.get('stations') or []
-    # 2026-11-29 Step 1 对称单段纯运速上限：仅对限速普速/混跑走廊（vmax_seg < 400）启用，
-    # 拦截单段 >= 30km 纯运速 > vmax_seg 的外线高速车；不对 vmax_seg=400 高铁线启用，防站表里程误差误杀（如徐兰华山北→灵宝西）
+
+    # 预先按完整真实经停识别各相邻段是否离廊绕行（detour）并切出连续非绕行本线切片
+    has_detour = False
+    seg_detour = [False] * (len(ser) - 1)
+    slices = []
+    if stops is not None:
+        c_names = cor_names if cor_names is not None else {x['name'] for x in st}
+        l_extra = line_extra if line_extra is not None else set()
+        full_real = [s.get('station_name') for s in stops
+                     if s.get('station_name') and not s.get('virtual')]
+        cur = [ser[0]]
+        for j in range(len(ser) - 1):
+            nm_a, nm_b = ser[j][4], ser[j + 1][4]
+            detour = False
+            if nm_a in full_real:
+                ia = full_real.index(nm_a)
+                if nm_b in full_real[ia + 1:]:
+                    ib = full_real.index(nm_b, ia + 1)
+                    for mn in full_real[ia + 1:ib]:
+                        if mn and mn not in c_names and mn not in l_extra:
+                            detour = True
+                            break
+            seg_detour[j] = detour
+            if detour:
+                has_detour = True
+                if len(cur) >= 2:
+                    slices.append(cur)
+                cur = [ser[j + 1]]
+            else:
+                cur.append(ser[j + 1])
+        if len(cur) >= 2:
+            slices.append(cur)
+
+    # 2026-11-29 Step 1 对称单段纯运速上限（仅对限速普速/混跑走廊 vmax_seg < 400 启用）；
+    # 2026-12-01 补强：若超速段本身是明确离廊绕行段（如跨秦沈+哈大高铁的动车在沈阳北以北经停哈大高铁站），
+    # 不一票否决整趟车，改由非绕行本线切片（>=50km 且速度合法）判定资格，避免误踢秦沈段正常车次。
     vlim = segment_speed_limit(cor)
+    vlim_detour_hit = False
     if vlim < MAX_PLAUSIBLE_KPH:
         for _j in range(len(ser) - 1):
             _ia, _ib = ser[_j][0], ser[_j + 1][0]
@@ -2235,7 +2278,38 @@ def _line_pace_ok(cor, ser, ref=None, stops=None, cor_names=None, line_extra=Non
                 if _ka is not None and _kb is not None and _dt_s > 0:
                     _dk = abs(_kb - _ka)
                     if _dk >= 30 and (_dk / (_dt_s / 60.0)) > vlim:
-                        return False
+                        if seg_detour[_j]:
+                            vlim_detour_hit = True
+                        else:
+                            return False
+
+    def _has_valid_nondetour_slice():
+        if not has_detour or not slices:
+            return False
+        ref_f = float(ref) if ref else None
+        for sl in slices:
+            sk0, sk1 = st[sl[0][0]].get('km'), st[sl[-1][0]].get('km')
+            if sk0 is None or sk1 is None:
+                continue
+            sd = abs(sk1 - sk0)
+            sdt = sl[-1][1] - sl[0][2]
+            if sd < 50 or sdt <= 0:
+                continue
+            sp = sd / (sdt / 60.0)
+            if vmax and sp > float(vmax):
+                continue
+            if not ref_f or sp >= ref_f * 0.5:
+                return True
+            smdw = sum(s[3] for s in sl[1:-1])
+            swait = any(s[3] >= MIN_DWELL_FOR_WAIT for s in sl[1:-1])
+            srdt = sdt - smdw
+            if swait and srdt > 0 and (sd / (srdt / 60.0)) >= ref_f * C20_RUN_RATIO:
+                return True
+        return False
+
+    if vlim_detour_hit:
+        return _has_valid_nondetour_slice()
+
     i0, i1 = ser[0][0], ser[-1][0]
     if not (0 <= i0 < len(st) and 0 <= i1 < len(st)):
         return True
@@ -2252,6 +2326,8 @@ def _line_pace_ok(cor, ser, ref=None, stops=None, cor_names=None, line_extra=Non
         return True
     pace = dist / (dt / 60.0)
     if vmax and pace > float(vmax):
+        if has_detour:
+            return _has_valid_nondetour_slice()
         return False
     if ref and pace < float(ref) * 0.5:
         ref_f = float(ref)
@@ -2261,35 +2337,8 @@ def _line_pace_ok(cor, ser, ref=None, stops=None, cor_names=None, line_extra=Non
         run_dt = dt - mid_dw
         if has_wait and run_dt > 0 and (dist / (run_dt / 60.0)) >= ref_f * C20_RUN_RATIO:
             return True
-        # C-20c（2026-11-28）：传了完整经停时区分「纯本线密集停站」与「离廊绕大弯」
+        # C-20c（2026-11-28 / 2026-12-01 扩展）：传了完整经停时区分「纯本线密集停站」与「离廊绕大弯」
         if stops is not None:
-            c_names = cor_names if cor_names is not None else {x['name'] for x in st}
-            l_extra = line_extra if line_extra is not None else set()
-            full_real = [s.get('station_name') for s in stops
-                         if s.get('station_name') and not s.get('virtual')]
-            slices = []
-            cur = [ser[0]]
-            has_detour = False
-            for j in range(len(ser) - 1):
-                nm_a, nm_b = ser[j][4], ser[j + 1][4]
-                detour = False
-                if nm_a in full_real:
-                    ia = full_real.index(nm_a)
-                    if nm_b in full_real[ia + 1:]:
-                        ib = full_real.index(nm_b, ia + 1)
-                        for mn in full_real[ia + 1:ib]:
-                            if mn and mn not in c_names and mn not in l_extra:
-                                detour = True
-                                break
-                if detour:
-                    has_detour = True
-                    if len(cur) >= 2:
-                        slices.append(cur)
-                    cur = [ser[j + 1]]
-                else:
-                    cur.append(ser[j + 1])
-            if len(cur) >= 2:
-                slices.append(cur)
             if not has_detour:
                 # B1：纯本线站站停短途高铁（无离廊绕路），扣除起停加减速损耗后巡航均速 >= 0.65×ref
                 if has_wait and len(ser) >= 3:
@@ -2297,11 +2346,21 @@ def _line_pace_ok(cor, ser, ref=None, stops=None, cor_names=None, line_extra=Non
                     if cruise_dt > 0 and (dist / (cruise_dt / 60.0)) >= ref_f * C20_CRUISE_RATIO:
                         return True
             else:
-                # B2：离廊绕大弯跨线车（如沪昆 D3145 先跑沪杭 6 站再绕杭深+昌福到南昌西），
-                # 只要存在含单线归属站的连续本线子段 >= 50km 且该子段速度合法即放行。
+                # B2：离廊绕大弯跨线车（如沪昆 D3145、京哈 D7766、宁蓉 C834），
+                # 存在 >= 50km 的连续非绕行本线子段，满足以下线表自证之一即放行：
+                #   (a) 含单线归属站（len(_STA_LINES)==1），速度 >= 0.5×ref 或纯运速 >= 0.60×ref；
+                #   (b) 含唯一线相邻站对（len(lines_between)==1），且旅行速度 >= 0.70×ref（防普速/并行线蹭入）。
                 _line_index()
                 for sl in slices:
-                    if not any(len(_STA_LINES.get(s[4]) or ()) == 1 for s in sl):
+                    has_uniq = any(len(_STA_LINES.get(s[4]) or ()) == 1 for s in sl)
+                    has_uniq_pair = False
+                    if not has_uniq:
+                        for q in range(len(sl) - 1):
+                            lb = lines_between(sl[q][4], sl[q + 1][4])
+                            if lb and len(lb) == 1:
+                                has_uniq_pair = True
+                                break
+                    if not has_uniq and not has_uniq_pair:
                         continue
                     sk0, sk1 = st[sl[0][0]].get('km'), st[sl[-1][0]].get('km')
                     if sk0 is None or sk1 is None:
@@ -2313,12 +2372,15 @@ def _line_pace_ok(cor, ser, ref=None, stops=None, cor_names=None, line_extra=Non
                     sp = sd / (sdt / 60.0)
                     if vmax and sp > float(vmax):
                         continue
-                    if sp >= ref_f * 0.5:
-                        return True
-                    smdw = sum(s[3] for s in sl[1:-1])
-                    swait = any(s[3] >= MIN_DWELL_FOR_WAIT for s in sl[1:-1])
-                    srdt = sdt - smdw
-                    if swait and srdt > 0 and (sd / (srdt / 60.0)) >= ref_f * C20_RUN_RATIO:
+                    if has_uniq:
+                        if sp >= ref_f * 0.5:
+                            return True
+                        smdw = sum(s[3] for s in sl[1:-1])
+                        swait = any(s[3] >= MIN_DWELL_FOR_WAIT for s in sl[1:-1])
+                        srdt = sdt - smdw
+                        if swait and srdt > 0 and (sd / (srdt / 60.0)) >= ref_f * C20_RUN_RATIO:
+                            return True
+                    elif sp >= ref_f * C20_SLICE_UNIQ_RATIO:
                         return True
         return False
     return True

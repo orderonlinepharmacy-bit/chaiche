@@ -57,6 +57,79 @@ const topN = parseInt(opt('--top', '20'), 10) || 20;
 
 const MAX_INVERSION_GAP = 360; // 同区间快车比慢车晚发不超过 6 小时（跨日归一化边界）
 
+// 官方线表索引（用于精准区分 C-24a 进站分场 / 廊外绕行 / 径路证据排除，避免伪倒挂淹没真漏检）
+const STA_LINE_MAP = {};
+for (const [ln, arr] of Object.entries(DATA.lineSta || {})) {
+  for (const s of arr) (STA_LINE_MAP[s] = STA_LINE_MAP[s] || []).push(ln);
+}
+function linesBetween(a, b) {
+  if (!a || !b || a === b) return null;
+  const la = STA_LINE_MAP[a], lb = STA_LINE_MAP[b];
+  if (la && lb) {
+    const s = new Set(la);
+    const hit = lb.filter(x => s.has(x));
+    if (hit.length) return hit;
+  }
+  const pk = a < b ? `${a}|${b}` : `${b}|${a}`;
+  if (pk === '曲阜东|泗水南') return ['大王庄联络线'];
+  return null;
+}
+
+function getFullRealNames(cor, raw) {
+  const n = cor.stations.length, ext = cor.ext || [];
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i][3]) continue;
+    const ri = raw[i][0];
+    out.push(ri < n ? cor.stations[ri].name : (ext[ri - n] || null));
+  }
+  return out;
+}
+
+function hasOutsideStopBetween(fullReal, segA, segB, corSet, extraSet) {
+  const ia = fullReal.indexOf(segA);
+  if (ia < 0) return false;
+  const ib = fullReal.indexOf(segB, ia + 1);
+  if (ib <= ia + 1) return false;
+  for (let q = ia + 1; q < ib; q++) {
+    const mn = fullReal[q];
+    if (mn && !corSet.has(mn) && !extraSet.has(mn)) return true;
+  }
+  return false;
+}
+
+function isRouteEvExcluded(ckey, passer, dweller, station) {
+  const ev = global.window.ROUTE_EVIDENCE;
+  if (!ev || !ev.meta || ev.meta.data_day !== DATA.builtAt) return false;
+  for (const fld of ['excl_strong', 'excl']) {
+    const byTrain = ev[fld] && ev[fld][ckey];
+    const pairs = byTrain && byTrain[passer];
+    if (pairs && pairs.some(p => p[0] === station && p[1] === dweller)) return true;
+  }
+  return false;
+}
+
+function isC22OrC24aExcluded(corSet, fFull, sFull, fSer, sSer, wIdx, stName) {
+  const sk = sFull.indexOf(stName);
+  if (sk >= 0) {
+    const prev = sk > 0 ? sFull[sk - 1] : null;
+    const nxt = sk + 1 < sFull.length ? sFull[sk + 1] : null;
+    if (!corSet.has(prev) && !corSet.has(nxt)) return 'c22_dweller_endpoint';
+  }
+  if (fFull.indexOf(stName) === 0) return 'c22_passer_origin';
+  function prevStop(full, ser) {
+    const k = full.indexOf(stName);
+    if (k >= 0) return k > 0 ? full[k - 1] : null;
+    let a = null;
+    for (const s of ser) if (s.idx < wIdx) a = s.name;
+    return a;
+  }
+  const pIn = linesBetween(prevStop(fFull, fSer), stName);
+  const wIn = linesBetween(prevStop(sFull, sSer), stName);
+  if (pIn && wIn && !pIn.some(x => wIn.includes(x))) return 'c24a_in_disj';
+  return null;
+}
+
 function linePaceOk(cor, ser) {
   if (!ser || ser.length < 2) return false;
   const k0 = cor.stations[ser[0][0]].km;
@@ -391,6 +464,34 @@ for (const ckey of corKeys) {
             corStat.diffTrackOrRule++;
             summary.bySubReason['off_planroute_corridor'] = (summary.bySubReason['off_planroute_corridor'] || 0) + 1;
             continue;
+          }
+
+          // P2 降噪（2026-12-01）：精准识别区间内物理分线与合法规则排除，归入 diffTrackOrRule（明细仍透明计入 bySubReason）
+          const corSet = new Set(cor.stations.map(s => s.name));
+          const extraSet = new Set(cor.lineExtra || []);
+          const fFull = getFullRealNames(cor, cor.trains[fast.code]);
+          const sFull = getFullRealNames(cor, cor.trains[slow.code]);
+          if (hasOutsideStopBetween(fFull, sf0.name, sf1.name, corSet, extraSet) ||
+              hasOutsideStopBetween(sFull, ss0.name, ss1.name, corSet, extraSet)) {
+            summary.diffTrackOrRule++;
+            corStat.diffTrackOrRule++;
+            summary.bySubReason['detour_outside_corridor'] = (summary.bySubReason['detour_outside_corridor'] || 0) + 1;
+            continue;
+          }
+          if (longWaits.every(w => isRouteEvExcluded(ckey, fast.code, slow.code, w.name))) {
+            summary.diffTrackOrRule++;
+            corStat.diffTrackOrRule++;
+            summary.bySubReason['route_evidence_excl'] = (summary.bySubReason['route_evidence_excl'] || 0) + 1;
+            continue;
+          }
+          if (primaryReason === 'c22_c23_c24_or_route_ev') {
+            const ruleHits = longWaits.map(w => isC22OrC24aExcluded(corSet, fFull, sFull, fast.ser, slow.ser, w.idx, w.name));
+            if (ruleHits.every(Boolean)) {
+              summary.diffTrackOrRule++;
+              corStat.diffTrackOrRule++;
+              summary.bySubReason[ruleHits[0]] = (summary.bySubReason[ruleHits[0]] || 0) + 1;
+              continue;
+            }
           }
 
           summary.suspectedMiss++;

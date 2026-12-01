@@ -39,8 +39,9 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE)
 os.chdir(BASE)
 
-NEAR_M = 500.0          # <=500m：确属经过，保留
+NEAR_M = 500.0          # <=500m：确属经过，保留；也是站点坐标自证中位距离门槛
 FAR_M = 2000.0          # >2000m：判为不经过，可排除
+STOP_VERIFY_N = 3       # 强几何否决（excl_strong）站点坐标自证最小实停样本数
 BBOX_GUARD = 3000.0     # bbox 下界已超此值时不精算（必然 far）
 QUAL_MIN_FRAC = 0.9     # shape 质量：自身经停站 >=90% 在 2km 内
 PROTECTED = {           # 裁决点名保护（几何上本就 near，这里是二重保险）
@@ -334,20 +335,39 @@ def build(day, jobs, log=print, dump_path=None):
             return None, ("far" if station in (shape_dist.get(rec["shape_id"]) or {}) else "no_meas")
         return d, ("near" if d <= NEAR_M else ("grey" if d <= FAR_M else "far"))
 
+    # 站点坐标自证门禁（C2-B-GEO-STRONG）：全网至少 STOP_VERIFY_N 趟真实经停该站且有 shape 的列车，
+    # 其 shape 到该站的中位距离 <= NEAR_M（500m），自动屏蔽上游 stops.txt 坐标漂移站（如青州市、昌平）。
+    st_samples = defaultdict(list)
+    for code, names in own_stops.items():
+        rec = train_shape.get(code)
+        if not rec:
+            continue
+        m = shape_dist.get(rec["shape_id"]) or {}
+        for nm in names:
+            d = m.get(nm)
+            if d is not None:
+                st_samples[nm].append(d)
+    coord_verified = set()
+    for nm, ds in st_samples.items():
+        if len(ds) >= STOP_VERIFY_N:
+            ds.sort()
+            if ds[len(ds) // 2] <= NEAR_M:
+                coord_verified.add(nm)
+    log(f"[geo] 坐标自证可信站点: {len(coord_verified)} / {len(st_samples)}")
+
     # 按键聚合
     bykey = defaultdict(list)
     for e in events:
         bykey[(e["corridor"], e["passer"], e["dweller"], e["station"])].append(e)
 
     excl = defaultdict(lambda: defaultdict(set))
+    excl_strong = defaultdict(lambda: defaultdict(set))
     stats = defaultdict(int)
     for (ck, passer, dweller, st), recs in bykey.items():
         if (passer, st) in PROTECTED:
             stats["keep_protected"] += len(recs)
             continue
-        if any(r["grade"] != "C" or r["forced"] for r in recs):
-            stats["keep_grade"] += len(recs)
-            continue
+        is_c_only = all(r["grade"] == "C" and not r["forced"] for r in recs)
         q = (shape_qual.get(passer) or {}).get("quality")
         if q != "ok":
             stats["keep_quality_" + str(q)] += len(recs)
@@ -363,21 +383,33 @@ def build(day, jobs, log=print, dump_path=None):
         if b_d == "far":
             stats["keep_dweller_far"] += len(recs)
             continue
-        excl[ck][passer].add((st, dweller))
-        stats["exclude"] += len(recs)
-        stats["exclude_keys"] += 1
+        if is_c_only:
+            excl[ck][passer].add((st, dweller))
+            stats["exclude"] += len(recs)
+            stats["exclude_keys"] += 1
+        else:
+            # 强几何否决（覆盖 A/B/forced）：须额外满足通过方未停该站 + 站坐标经全网自证可信
+            if st in (own_stops.get(passer) or ()):
+                stats["keep_grade_passer_stopped"] += len(recs)
+                continue
+            if st not in coord_verified:
+                stats["keep_grade_unverified_coord"] += len(recs)
+                continue
+            excl_strong[ck][passer].add((st, dweller))
+            stats["exclude_strong"] += len(recs)
+            stats["exclude_strong_keys"] += 1
 
     payload = {
         "meta": {
-            "version": "c2bgeo-1",
-            "rule": "GTFS shape 站级径路核验；仅 grade=C 且非 forced，且整键全 C",
+            "version": "c2bgeo-2",
+            "rule": "GTFS shape 站级径路核验；excl=整键全 C 且非 forced，excl_strong=坐标自证可信的 A/B/forced 强几何否决",
             "data_day": day,
             "feed_version": feed.get("feed_version"),
             "feed_start_date": feed.get("feed_start_date"),
             "feed_end_date": feed.get("feed_end_date"),
             "gtfs_source": "data/gtfs/output_gtfs.zip",
             "gtfs_sha256": sha256_file(GTFS_ZIP),
-            "threshold_m": {"near_le": NEAR_M, "far_gt": FAR_M},
+            "threshold_m": {"near_le": NEAR_M, "far_gt": FAR_M, "stop_verify_n": STOP_VERIFY_N},
             "shape_quality_min_frac": QUAL_MIN_FRAC,
             "protected": sorted([list(x) for x in PROTECTED]),
             "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -386,6 +418,8 @@ def build(day, jobs, log=print, dump_path=None):
         "stats": dict(stats),
         "excl": {ck: {p: sorted([list(x) for x in s]) for p, s in d.items()}
                  for ck, d in excl.items()},
+        "excl_strong": {ck: {p: sorted([list(x) for x in s]) for p, s in d.items()}
+                        for ck, d in excl_strong.items()},
     }
     return payload
 
@@ -396,7 +430,7 @@ def write_out(payload):
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     js = ("// 自动生成，勿手改。来源：tools/build_route_evidence.py "
           "（C2-B-GEO 径路证据，数据日 %s）\n"
-          "// 只含「整键全 C 且通过方径路明显不经过该站」的站级事件键；"
+          "// excl=仅 C 且非 forced；excl_strong=坐标自证可信的强几何否决（全等级）；"
           "运行时只查表，不做几何计算。\n"
           "window.ROUTE_EVIDENCE = %s;\n"
           % (payload["meta"]["data_day"],
@@ -406,9 +440,9 @@ def write_out(payload):
     return os.path.getsize(OUT_JSON), os.path.getsize(OUT_JS)
 
 
-def key_set(p):
+def key_set(p, field="excl"):
     s = set()
-    for ck, by_train in (p.get("excl") or {}).items():
+    for ck, by_train in (p.get(field) or {}).items():
         for tr, pairs in by_train.items():
             for st, dw in pairs:
                 s.add((ck, tr, dw, st))
@@ -432,17 +466,18 @@ def main():
     payload = build(day, a.jobs, dump_path=a.dump_events)
     st = payload["stats"]
     print("统计:", json.dumps(st, ensure_ascii=False))
-    print(f"走廊数: {len(payload['excl'])}，事件键: {len(key_set(payload))}")
+    print(f"走廊数: excl={len(payload['excl'])} / excl_strong={len(payload['excl_strong'])}，"
+          f"事件键: excl={len(key_set(payload, 'excl'))} / excl_strong={len(key_set(payload, 'excl_strong'))}")
 
-    # 自检：证据里不得出现 A/B/forced 键
-    assert st.get("exclude_keys", 0) == len(key_set(payload)), "事件键计数不一致"
+    assert st.get("exclude_keys", 0) == len(key_set(payload, "excl")), "excl 事件键计数不一致"
+    assert st.get("exclude_strong_keys", 0) == len(key_set(payload, "excl_strong")), "excl_strong 事件键计数不一致"
 
     if a.check:
         old = json.load(open(OUT_JSON, encoding="utf-8"))
-        A, B = key_set(old), key_set(payload)
-        print(f"[check] 现有 {len(A)} 键，重算 {len(B)} 键，"
-              f"差异 新增{len(B-A)} 缺失{len(A-B)}")
-        # generated_at 每次都不同，比对 meta 时要排除它，否则必然报 False（假阴性）
+        A, B = key_set(old, "excl"), key_set(payload, "excl")
+        AS, BS = key_set(old, "excl_strong"), key_set(payload, "excl_strong")
+        print(f"[check] excl 现有 {len(A)} 键，重算 {len(B)} 键，差异 新增{len(B-A)} 缺失{len(A-B)}")
+        print(f"[check] excl_strong 现有 {len(AS)} 键，重算 {len(BS)} 键，差异 新增{len(BS-AS)} 缺失{len(AS-BS)}")
         m_old = {k: v for k, v in (old.get("meta") or {}).items() if k != "generated_at"}
         m_new = {k: v for k, v in payload["meta"].items() if k != "generated_at"}
         print(f"[check] meta 一致（除 generated_at）: {m_old == m_new}")
@@ -450,7 +485,7 @@ def main():
             for k in sorted(set(m_old) | set(m_new)):
                 if m_old.get(k) != m_new.get(k):
                     print(f"       {k}: 现有={m_old.get(k)!r} 重算={m_new.get(k)!r}")
-        return 0 if A == B and m_old == m_new else 1
+        return 0 if A == B and AS == BS and m_old == m_new else 1
 
     n_json, n_js = write_out(payload)
     print(f"写入 {OUT_JSON} ({n_json} B)")

@@ -44,11 +44,12 @@
     PASS_OVER_PCT: 0.08,
     PASS_SINGLE_MIN: 6.0,
     PASS_SINGLE_PCT: 0.08,
-    // C-20b/C-20c（2026-11-28）：短途待避长停 / 密集停站巡航均速 / 离廊单线子段恢复通道。
-    // Python 侧叫 chaiche.C20_RUN_RATIO / C20_CRUISE_RATIO / C20_STOP_LOSS，必须同值。
+    // C-20b/C-20c（2026-11-28 / 2026-12-01）：短途待避长停 / 密集停站巡航均速 / 离廊单线与唯一线子段恢复通道。
+    // Python 侧叫 chaiche.C20_RUN_RATIO / C20_CRUISE_RATIO / C20_STOP_LOSS / C20_SLICE_UNIQ_RATIO，必须同值。
     C20_RUN_RATIO: 0.60,
     C20_CRUISE_RATIO: 0.65,
-    C20_STOP_LOSS: 3.5
+    C20_STOP_LOSS: 3.5,
+    C20_SLICE_UNIQ_RATIO: 0.70
   };
 
   // 2026-11-06 用户裁决：把「区间均速物理上限」与 C-19 的旅行速度 vmax 解耦。
@@ -770,8 +771,46 @@
     var vmax = cor.vmax, ref = cor.refPace;
     if (!ser || ser.length < 2) return true;
     var st = cor.stations || [];
-    // 2026-11-29 Step 1 对称单段纯运速上限（仅对 vmaxSeg < 400 普速/限速线启用，与 chaiche.py 逐位同构）
+    var j, q, si, sj, sk;
+
+    // 预先按完整真实经停识别各相邻段是否离廊绕行（detour）并切出连续非绕行本线切片
+    var hasDetour = false;
+    var segDetour = new Array(ser.length - 1);
+    for (j = 0; j < ser.length - 1; j++) segDetour[j] = false;
+    var slices = [];
+    if (fullRealNames) {
+      var cNames = corNames || st.map(function (x) { return x.name; });
+      var lExtra = lineExtra || [];
+      var cur = [ser[0]];
+      for (j = 0; j < ser.length - 1; j++) {
+        var nmA = ser[j][4], nmB = ser[j + 1][4], detour = false;
+        var ia = fullRealNames.indexOf(nmA);
+        if (ia >= 0) {
+          var ib = fullRealNames.indexOf(nmB, ia + 1);
+          if (ib > ia + 1) {
+            for (q = ia + 1; q < ib; q++) {
+              var mn = fullRealNames[q];
+              if (mn && cNames.indexOf(mn) < 0 && lExtra.indexOf(mn) < 0) {
+                detour = true; break;
+              }
+            }
+          }
+        }
+        segDetour[j] = detour;
+        if (detour) {
+          hasDetour = true;
+          if (cur.length >= 2) slices.push(cur);
+          cur = [ser[j + 1]];
+        } else {
+          cur.push(ser[j + 1]);
+        }
+      }
+      if (cur.length >= 2) slices.push(cur);
+    }
+
+    // 2026-11-29 Step 1 对称单段纯运速上限 + 2026-12-01 离廊绕行段切片豁免（与 chaiche.py 逐位同构）
     var vlim = segSpeedLimit(cor);
+    var vlimDetourHit = false;
     if (vlim < CFG.MAX_PLAUSIBLE_KPH) {
       for (var _sj = 0; _sj < ser.length - 1; _sj++) {
         var _ia = ser[_sj][0], _ib = ser[_sj + 1][0];
@@ -780,11 +819,40 @@
           var _dtS = ser[_sj + 1][1] - ser[_sj][2];
           if (_ka !== null && _ka !== undefined && _kb !== null && _kb !== undefined && _dtS > 0) {
             var _dk = Math.abs(_kb - _ka);
-            if (_dk >= 30 && (_dk / (_dtS / 60)) > vlim) return false;
+            if (_dk >= 30 && (_dk / (_dtS / 60)) > vlim) {
+              if (segDetour[_sj]) vlimDetourHit = true;
+              else return false;
+            }
           }
         }
       }
     }
+
+    function hasValidNonDetourSlice() {
+      if (!hasDetour || !slices.length) return false;
+      for (var _i = 0; _i < slices.length; _i++) {
+        var _sl = slices[_i];
+        var _sk0 = st[_sl[0][0]].km, _sk1 = st[_sl[_sl.length - 1][0]].km;
+        if (_sk0 === null || _sk0 === undefined || _sk1 === null || _sk1 === undefined) continue;
+        var _sd = Math.abs(_sk1 - _sk0);
+        var _sdt = _sl[_sl.length - 1][1] - _sl[0][2];
+        if (_sd < 50 || _sdt <= 0) continue;
+        var _sp = _sd / (_sdt / 60);
+        if (vmax && _sp > vmax) continue;
+        if (!ref || _sp >= ref * 0.5) return true;
+        var _smdw = 0, _swait = false;
+        for (var _k = 1; _k < _sl.length - 1; _k++) {
+          _smdw += _sl[_k][3];
+          if (_sl[_k][3] >= CFG.MIN_DWELL_FOR_WAIT) _swait = true;
+        }
+        var _srdt = _sdt - _smdw;
+        if (_swait && _srdt > 0 && (_sd / (_srdt / 60)) >= ref * CFG.C20_RUN_RATIO) return true;
+      }
+      return false;
+    }
+
+    if (vlimDetourHit) return hasValidNonDetourSlice();
+
     var i0 = ser[0][0], i1 = ser[ser.length - 1][0];
     if (!(i0 >= 0 && i0 < st.length && i1 >= 0 && i1 < st.length)) return true;
     var k0 = st[i0].km, k1 = st[i1].km;
@@ -794,9 +862,12 @@
     var dist = Math.abs(k1 - k0);
     if (dist < 50) return true;   // 短区间受整分钟取整影响太大，不判定
     var pace = dist / (dt / 60);
-    if (vmax && pace > vmax) return false;             // C-19 上限
+    if (vmax && pace > vmax) {    // C-19 上限（含离廊绕行超速恢复通道）
+      if (hasDetour) return hasValidNonDetourSlice();
+      return false;
+    }
     if (ref && pace < ref * 0.5) {                     // C-20 下限 + C-20b/C-20c 恢复通道
-      var midDw = 0, hasWait = false, j;
+      var midDw = 0, hasWait = false;
       for (j = 1; j < ser.length - 1; j++) {
         midDw += ser[j][3];
         if (ser[j][3] >= CFG.MIN_DWELL_FOR_WAIT) hasWait = true;
@@ -805,34 +876,8 @@
       if (hasWait && runDt > 0 && (dist / (runDt / 60)) >= ref * CFG.C20_RUN_RATIO) {
         return true;
       }
-      // C-20c（2026-11-28，与 chaiche.py _line_pace_ok 逐位同构）
+      // C-20c（2026-11-28 / 2026-12-01 扩展，与 chaiche.py _line_pace_ok 逐位同构）
       if (fullRealNames) {
-        var cNames = corNames || st.map(function (x) { return x.name; });
-        var lExtra = lineExtra || [];
-        var slices = [], cur = [ser[0]], hasDetour = false;
-        for (j = 0; j < ser.length - 1; j++) {
-          var nmA = ser[j][4], nmB = ser[j + 1][4], detour = false;
-          var ia = fullRealNames.indexOf(nmA);
-          if (ia >= 0) {
-            var ib = fullRealNames.indexOf(nmB, ia + 1);
-            if (ib > ia + 1) {
-              for (var q = ia + 1; q < ib; q++) {
-                var mn = fullRealNames[q];
-                if (mn && cNames.indexOf(mn) < 0 && lExtra.indexOf(mn) < 0) {
-                  detour = true; break;
-                }
-              }
-            }
-          }
-          if (detour) {
-            hasDetour = true;
-            if (cur.length >= 2) slices.push(cur);
-            cur = [ser[j + 1]];
-          } else {
-            cur.push(ser[j + 1]);
-          }
-        }
-        if (cur.length >= 2) slices.push(cur);
         if (!hasDetour) {
           if (hasWait && ser.length >= 3) {
             var cruiseDt = runDt - (ser.length - 2) * CFG.C20_STOP_LOSS;
@@ -841,13 +886,19 @@
             }
           }
         } else {
-          for (var si = 0; si < slices.length; si++) {
-            var sl = slices[si], hasUniq = false;
-            for (var sj = 0; sj < sl.length; sj++) {
+          for (si = 0; si < slices.length; si++) {
+            var sl = slices[si], hasUniq = false, hasUniqPair = false;
+            for (sj = 0; sj < sl.length; sj++) {
               var sline = _STA_LINE && _STA_LINE[sl[sj][4]];
               if (sline && sline.length === 1) { hasUniq = true; break; }
             }
-            if (!hasUniq) continue;
+            if (!hasUniq) {
+              for (q = 0; q < sl.length - 1; q++) {
+                var lb = linesBetween(sl[q][4], sl[q + 1][4]);
+                if (lb && lb.length === 1) { hasUniqPair = true; break; }
+              }
+            }
+            if (!hasUniq && !hasUniqPair) continue;
             var sk0 = st[sl[0][0]].km, sk1 = st[sl[sl.length - 1][0]].km;
             if (sk0 === null || sk0 === undefined || sk1 === null || sk1 === undefined) continue;
             var sd = Math.abs(sk1 - sk0);
@@ -855,14 +906,18 @@
             if (sd < 50 || sdt <= 0) continue;
             var sp = sd / (sdt / 60);
             if (vmax && sp > vmax) continue;
-            if (sp >= ref * 0.5) return true;
-            var smdw = 0, swait = false;
-            for (var sk = 1; sk < sl.length - 1; sk++) {
-              smdw += sl[sk][3];
-              if (sl[sk][3] >= CFG.MIN_DWELL_FOR_WAIT) swait = true;
-            }
-            var srdt = sdt - smdw;
-            if (swait && srdt > 0 && (sd / (srdt / 60)) >= ref * CFG.C20_RUN_RATIO) {
+            if (hasUniq) {
+              if (sp >= ref * 0.5) return true;
+              var smdw = 0, swait = false;
+              for (sk = 1; sk < sl.length - 1; sk++) {
+                smdw += sl[sk][3];
+                if (sl[sk][3] >= CFG.MIN_DWELL_FOR_WAIT) swait = true;
+              }
+              var srdt = sdt - smdw;
+              if (swait && srdt > 0 && (sd / (srdt / 60)) >= ref * CFG.C20_RUN_RATIO) {
+                return true;
+              }
+            } else if (sp >= ref * CFG.C20_SLICE_UNIQ_RATIO) {
               return true;
             }
           }
@@ -1829,15 +1884,16 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-  // ── C2-B-GEO 径路证据过滤（与 chaiche.py route_excluded 同构）──────────
+  // ── C2-B-GEO / C2-B-GEO-STRONG 径路证据过滤（与 chaiche.py route_excluded 同构）──
   // 证据由 tools/build_route_evidence.py 离线生成，前端只查表不做几何计算。
-  // 三条约束与 Python 端一致：数据日必须匹配、只作用于 grade=C 且非 forced、
-  // 缺证据时一律不过滤（宁漏不错）。
-  function routePairs(corKey, day) {
+  // 分层规则与 Python 端一致：数据日必须匹配；excl_strong 覆盖全等级（A/B/C/forced），
+  // excl 仅作用于 grade=C 且非 forced；缺证据时一律不过滤（宁漏不错）。
+  function routePairs(corKey, day, field) {
     var ev = (typeof window !== 'undefined') ? window.ROUTE_EVIDENCE : null;
-    if (!ev || !ev.meta || !ev.excl) return null;
+    if (!ev || !ev.meta) return null;
     if (!day || ev.meta.data_day !== day) return null;
-    return ev.excl[corKey] || null;
+    var bucket = ev[field || 'excl'];
+    return (bucket && bucket[corKey]) || null;
   }
 
   function routeHit(byTrain, passer, dweller, station) {
@@ -1851,15 +1907,17 @@
 
   // isTaken=true 表示这批记录来自 judgeOvertaken（通过方是记录里的 code）
   function routeFilter(corKey, day, owner, list, isTaken) {
-    var byTrain = routePairs(corKey, day);
-    if (!byTrain || !list || !list.length) return list;
+    var byTrainC = routePairs(corKey, day, 'excl');
+    var byTrainS = routePairs(corKey, day, 'excl_strong');
+    if ((!byTrainC && !byTrainS) || !list || !list.length) return list;
     var out = [];
     for (var i = 0; i < list.length; i++) {
       var r = list[i];
-      if (r.grade === 'C' && !r.forced) {
-        var passer = isTaken ? r.code : owner;
-        var dweller = isTaken ? owner : r.code;
-        if (routeHit(byTrain, passer, dweller, r.station)) continue;
+      var passer = isTaken ? r.code : owner;
+      var dweller = isTaken ? owner : r.code;
+      if (byTrainS && routeHit(byTrainS, passer, dweller, r.station)) continue;
+      if (byTrainC && r.grade === 'C' && !r.forced) {
+        if (routeHit(byTrainC, passer, dweller, r.station)) continue;
       }
       out.push(r);
     }

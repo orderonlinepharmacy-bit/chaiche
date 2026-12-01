@@ -171,10 +171,98 @@ function realStopSeries(cor, raw) {
   return out.length >= 2 ? { rev, ser: out } : null;
 }
 
-// 与 engine.js linePaceOk（含 C-19 / C-20 / C-20b / C-20c）同口径
+// 官方线站表索引（与 engine.js linesBetween 同口径）
+const STA_LINE_MAP = {};
+for (const [ln, arr] of Object.entries(DATA.lineSta || {})) {
+  for (const s of arr) (STA_LINE_MAP[s] = STA_LINE_MAP[s] || []).push(ln);
+}
+function linesBetweenLocal(a, b) {
+  if (!a || !b || a === b) return null;
+  const la = STA_LINE_MAP[a], lb = STA_LINE_MAP[b];
+  if (la && lb) {
+    const s = new Set(la);
+    const hit = lb.filter(x => s.has(x));
+    if (hit.length) return hit;
+  }
+  const pk = a < b ? `${a}|${b}` : `${b}|${a}`;
+  if (pk === '曲阜东|泗水南') return ['大王庄联络线'];
+  return null;
+}
+
+// 与 engine.js linePaceOk（含 C-19 / C-20 / C-20b / C-20c / 单段限速离廊豁免）同口径
 function checkLinePace(cor, info, code) {
   const ser = info.ser;
   if (!ser || ser.length < 2) return { ok: true, reason: null };
+  const raw = code && cor.trains && cor.trains[code];
+  const n = cor.stations.length, ext = cor.ext || [];
+  const cSet = new Set(cor.stations.map(s => s.name));
+  const eSet = new Set(cor.lineExtra || []);
+  const segDetour = new Array(ser.length - 1).fill(false);
+  const slices = [];
+  let hasDetour = false;
+  if (raw) {
+    const fullReal = [];
+    for (let q = 0; q < raw.length; q++) {
+      if (raw[q][3]) continue;
+      const ri = raw[q][0];
+      fullReal.push(ri < n ? cor.stations[ri].name : ext[ri - n]);
+    }
+    let cur = [ser[0]];
+    for (let j = 0; j < ser.length - 1; j++) {
+      let detour = false;
+      const ia = fullReal.indexOf(ser[j].name);
+      const ib = ia >= 0 ? fullReal.indexOf(ser[j + 1].name, ia + 1) : -1;
+      if (ia >= 0 && ib > ia + 1) {
+        for (let q = ia + 1; q < ib; q++) {
+          if (fullReal[q] && !cSet.has(fullReal[q]) && !eSet.has(fullReal[q])) { detour = true; break; }
+        }
+      }
+      segDetour[j] = detour;
+      if (detour) { hasDetour = true; if (cur.length >= 2) slices.push(cur); cur = [ser[j + 1]]; }
+      else cur.push(ser[j + 1]);
+    }
+    if (cur.length >= 2) slices.push(cur);
+  }
+
+  const vlim = (cor.vmaxSeg != null) ? Number(cor.vmaxSeg) : ((cor.vmax != null) ? Number(cor.vmax) : E.CFG.MAX_PLAUSIBLE_KPH);
+  let vlimDetourHit = false;
+  if (vlim < E.CFG.MAX_PLAUSIBLE_KPH) {
+    for (let j = 0; j < ser.length - 1; j++) {
+      const ka = ser[j].km, kb = ser[j + 1].km;
+      const dts = ser[j + 1].arr - ser[j].dep;
+      if (ka != null && kb != null && dts > 0) {
+        const dk = Math.abs(kb - ka);
+        if (dk >= 30 && (dk / (dts / 60)) > vlim) {
+          if (segDetour[j]) vlimDetourHit = true;
+          else return { ok: false, reason: 'c19_vmax', pace: Math.round((dk / (dts / 60)) * 10) / 10, vmax: vlim };
+        }
+      }
+    }
+  }
+
+  function hasValidNonDetourSlice() {
+    if (!hasDetour || !slices.length) return false;
+    for (const sl of slices) {
+      const sk0 = sl[0].km, sk1 = sl[sl.length - 1].km;
+      if (sk0 == null || sk1 == null) continue;
+      const sd = Math.abs(sk1 - sk0), sdt = sl[sl.length - 1].arr - sl[0].dep;
+      if (sd < 50 || sdt <= 0) continue;
+      const sp = sd / (sdt / 60);
+      if (cor.vmax && sp > cor.vmax) continue;
+      if (!cor.refPace || sp >= cor.refPace * 0.5) return true;
+      let smdw = 0, swait = false;
+      for (let q = 1; q < sl.length - 1; q++) { smdw += sl[q].dwell; if (sl[q].dwell >= E.CFG.MIN_DWELL_FOR_WAIT) swait = true; }
+      const srdt = sdt - smdw;
+      if (swait && srdt > 0 && (sd / (srdt / 60)) >= cor.refPace * E.CFG.C20_RUN_RATIO) return true;
+    }
+    return false;
+  }
+
+  if (vlimDetourHit) {
+    if (hasValidNonDetourSlice()) return { ok: true, reason: null };
+    return { ok: false, reason: 'c19_vmax', vmax: vlim };
+  }
+
   const k0 = ser[0].km, k1 = ser[ser.length - 1].km;
   if (k0 == null || k1 == null) return { ok: true, reason: null };
   const dt = ser[ser.length - 1].arr - ser[0].dep;
@@ -183,6 +271,7 @@ function checkLinePace(cor, info, code) {
   if (dist < 50) return { ok: true, reason: null };
   const pace = dist / (dt / 60);
   if (cor.vmax && pace > cor.vmax) {
+    if (hasDetour && hasValidNonDetourSlice()) return { ok: true, reason: null, pace: Math.round(pace * 10) / 10 };
     return { ok: false, reason: 'c19_vmax', pace: Math.round(pace * 10) / 10, vmax: cor.vmax };
   }
   if (cor.refPace && pace < cor.refPace * 0.5) {
@@ -196,33 +285,7 @@ function checkLinePace(cor, info, code) {
     if (hasWait && runDt > 0 && runPace >= cor.refPace * E.CFG.C20_RUN_RATIO) {
       return { ok: true, reason: null, pace: Math.round(pace * 10) / 10 };
     }
-    // C-20c 巡航均速与离廊单线切片同步判断
-    const raw = code && cor.trains && cor.trains[code];
     if (raw) {
-      const n = cor.stations.length, ext = cor.ext || [];
-      const cSet = new Set(cor.stations.map(s => s.name));
-      const eSet = new Set(cor.lineExtra || []);
-      const fullReal = [];
-      for (let q = 0; q < raw.length; q++) {
-        if (raw[q][3]) continue;
-        const ri = raw[q][0];
-        fullReal.push(ri < n ? cor.stations[ri].name : ext[ri - n]);
-      }
-      const slices = [];
-      let cur = [ser[0]], hasDetour = false;
-      for (let j = 0; j < ser.length - 1; j++) {
-        let detour = false;
-        const ia = fullReal.indexOf(ser[j].name);
-        const ib = ia >= 0 ? fullReal.indexOf(ser[j + 1].name, ia + 1) : -1;
-        if (ia >= 0 && ib > ia + 1) {
-          for (let q = ia + 1; q < ib; q++) {
-            if (fullReal[q] && !cSet.has(fullReal[q]) && !eSet.has(fullReal[q])) { detour = true; break; }
-          }
-        }
-        if (detour) { hasDetour = true; if (cur.length >= 2) slices.push(cur); cur = [ser[j + 1]]; }
-        else cur.push(ser[j + 1]);
-      }
-      if (cur.length >= 2) slices.push(cur);
       if (!hasDetour) {
         if (hasWait && ser.length >= 3) {
           const cruiseDt = runDt - (ser.length - 2) * E.CFG.C20_STOP_LOSS;
@@ -232,18 +295,30 @@ function checkLinePace(cor, info, code) {
         }
       } else {
         for (const sl of slices) {
-          if (!sl.some(s => DATA.stLines && DATA.stLines[s.name] && DATA.stLines[s.name].length === 1)) continue;
+          const hasUniq = sl.some(s => DATA.stLines && DATA.stLines[s.name] && DATA.stLines[s.name].length === 1);
+          let hasUniqPair = false;
+          if (!hasUniq) {
+            for (let q = 0; q < sl.length - 1; q++) {
+              const lb = linesBetweenLocal(sl[q].name, sl[q + 1].name);
+              if (lb && lb.length === 1) { hasUniqPair = true; break; }
+            }
+          }
+          if (!hasUniq && !hasUniqPair) continue;
           const sk0 = sl[0].km, sk1 = sl[sl.length - 1].km;
           if (sk0 == null || sk1 == null) continue;
           const sd = Math.abs(sk1 - sk0), sdt = sl[sl.length - 1].arr - sl[0].dep;
           if (sd < 50 || sdt <= 0) continue;
           const sp = sd / (sdt / 60);
           if (cor.vmax && sp > cor.vmax) continue;
-          if (sp >= cor.refPace * 0.5) return { ok: true, reason: null, pace: Math.round(sp * 10) / 10 };
-          let smdw = 0, swait = false;
-          for (let q = 1; q < sl.length - 1; q++) { smdw += sl[q].dwell; if (sl[q].dwell >= E.CFG.MIN_DWELL_FOR_WAIT) swait = true; }
-          const srdt = sdt - smdw;
-          if (swait && srdt > 0 && (sd / (srdt / 60)) >= cor.refPace * E.CFG.C20_RUN_RATIO) {
+          if (hasUniq) {
+            if (sp >= cor.refPace * 0.5) return { ok: true, reason: null, pace: Math.round(sp * 10) / 10 };
+            let smdw = 0, swait = false;
+            for (let q = 1; q < sl.length - 1; q++) { smdw += sl[q].dwell; if (sl[q].dwell >= E.CFG.MIN_DWELL_FOR_WAIT) swait = true; }
+            const srdt = sdt - smdw;
+            if (swait && srdt > 0 && (sd / (srdt / 60)) >= cor.refPace * E.CFG.C20_RUN_RATIO) {
+              return { ok: true, reason: null, pace: Math.round(sp * 10) / 10 };
+            }
+          } else if (sp >= cor.refPace * E.CFG.C20_SLICE_UNIQ_RATIO) {
             return { ok: true, reason: null, pace: Math.round(sp * 10) / 10 };
           }
         }
@@ -628,6 +703,25 @@ function diagnoseZeroHit(ev) {
         });
       }
       continue;
+    }
+
+    // 查径路几何否决（C2-B-GEO / C2-B-GEO-STRONG）：若 GTFS 实证 other 根本不经过本站，属合法排除
+    const revEv = global.window.ROUTE_EVIDENCE;
+    if (revEv && revEv.meta && revEv.meta.data_day === DATA.builtAt) {
+      let geoExcl = false;
+      for (const fld of ['excl_strong', 'excl']) {
+        const byT = revEv[fld] && revEv[fld][ckey];
+        const prs = byT && byT[other.code];
+        if (prs && prs.some(p => p[0] === ev.station && p[1] === ev.code)) { geoExcl = true; break; }
+      }
+      if (geoExcl) {
+        candidates.push({
+          code: other.code, kind: 'rule_excluded', sub: 'route_evidence_excl',
+          estPass, enginePass: null, margin: Math.round(estMargin * 10) / 10,
+          otherDwell: Math.round(otherDwell), hasInversion: false,
+        });
+        continue;
+      }
     }
 
     // 查引擎对 other 在本走廊的实际推算过站时刻
