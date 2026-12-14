@@ -392,6 +392,14 @@ function alignNear(t, ref) {
   return x;
 }
 
+// 动车组 / 市域动车字头（兼容 2026 第二批字头改革：X/G/T/K/D/C/S，排除货运动车 DH）；
+// 第一批改革已将普速 T/K 迁出至 Z/N/V，其余（Z/N/V/Y/L/数字）为普速。
+function isEmuCode(code) {
+  const s = String(code || '').toUpperCase();
+  if (!s || s.startsWith('DH')) return false;
+  return /^[XGTKDCS]/.test(s);
+}
+
 // 2. 第一阶段：收集全网所有候选非枢纽中间长停事件，并按 (code, station) 合并主走廊
 const corKeys = onlyCor ? [onlyCor] : Object.keys(DATA.corridors).sort();
 const eventMap = new Map(); // key = code + '|' + station -> best candidate
@@ -449,7 +457,7 @@ for (const ckey of corKeys) {
         ev = {
           code, station: st.name, dwell: Math.round(st.dwell),
           arr: st.arr, dep: st.dep,
-          isEmu: /^[GDC]/.test(code),
+          isEmu: isEmuCode(code),
           meta: stationMeta(st.name),
           bestScore: score,
           primaryCor: ckey,
@@ -670,7 +678,7 @@ function diagnoseZeroHit(ev) {
       // 只有真正落进窗口内 [arr - 3, dep + 3] 才关注（防慢普速路过干扰）
       if (estMargin >= -3) {
         // 普速走廊被 C-19 挡掉的高铁车、或高铁走廊被 C-20 挡掉的普速/跨线低速车，属合法并行线防串线
-        const otherIsEmu = /^[GDC]/.test(other.code);
+        const otherIsEmu = isEmuCode(other.code);
         const isParallelFilter =
           (other.paceChk.reason === 'c19_vmax' && !corIsHsr[ckey] && otherIsEmu) ||
           (other.paceChk.reason === 'c20_pace' && corIsHsr[ckey] && (!otherIsEmu || !localInversion));
@@ -688,7 +696,7 @@ function diagnoseZeroHit(ev) {
     // 目标车自己被 C-19 / C-20 踢出池了，但窗口内有合法同线快车通过！
     if (!tPace.ok) {
       if (localInversion || estMargin >= -3) {
-        // 高铁走廊上把非动车组（V/Z/K/T/N 等并行普速车）按 C-20 踢出，或普速走廊把高铁车按 C-19 踢出，
+        // 高铁走廊上把非动车组（Z/N/V/Y/L/数字等并行普速车）按 C-20 踢出，或普速走廊把动车组按 C-19 踢出，
         // 属于合法的并行线防串线，不应记为漏检！
         const isParallelTarget =
           (tPace.reason === 'c20_pace' && corIsHsr[ckey] && !ev.isEmu) ||

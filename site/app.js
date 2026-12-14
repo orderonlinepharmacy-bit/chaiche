@@ -235,14 +235,15 @@
     // 车次少于此数就不必占位。
     var allCodes = [];
 
-    // 车次默认按 G/D/C/Z/N/V/T/K 排（兼容 2026 第一批新字头 N/V），组内按数字自然序：
+    // 车次默认按动车组优先（X/G/T/K/D/C/S，兼容 2026 第二批动车字头改革）
+    // → 普速（Z/N/V/Y/L，兼容第一批新字头 N/V）→ 其余/纯数字排，组内按数字自然序：
     // 字典序会把 G10 排到 G1000 后面，找车时很难受。
-    var RANK = { G: 0, D: 1, C: 2, Z: 3, N: 4, V: 5, T: 6, K: 7, Y: 8, S: 9, L: 10 };
+    var RANK = { X: 0, G: 1, T: 2, K: 3, D: 4, C: 5, S: 6, Z: 7, N: 8, V: 9, Y: 10, L: 11 };
 
     function rankOf(code) {
-      var m = /^([A-Z]*)/.exec(code);
+      var m = /^([A-Z]*)/.exec(String(code || '').toUpperCase());
       var p = m ? m[1] : '';
-      return p in RANK ? RANK[p] : 11;
+      return p in RANK ? RANK[p] : 12;
     }
 
     function natKey(code) {
@@ -1567,7 +1568,7 @@
         '<p class="rk-sub">按单条线路「时刻表确认」的越行趟数排，已排除枢纽跨线换向/转场长停；待定项单列，不计入名次。</p>' +
         '<div class="rk-tbl">' + (worstHs || renderEmpty('暂无', '这条榜暂时没有动车组记录。', 'msg-miss')) + '</div>' +
         '<h3 class="rk-h">被踩最狠 · 普速</h3>' +
-        '<p class="rk-sub">按所属普速线路单线统计（含 V/N/Z/T/K/数字等新旧字头及普速线动集），同样排除跨线换向长停。</p>' +
+        '<p class="rk-sub">按所属普速线路单线统计（含 Z/N/V/Y/数字等普速字头及普速线动集），同样排除跨线换向长停。</p>' +
         '<div class="rk-tbl">' + (worstPu || renderEmpty('暂无', '这条榜暂时没有普速记录。', 'msg-miss')) + '</div>' +
       '</div>' +
 

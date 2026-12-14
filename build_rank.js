@@ -59,10 +59,15 @@ const stations = {};
 // 「全程踩人最多」：同一对车只记一次（跨走廊重复时按「站|对手车」去重）。
 const passers = {};
 
-// 动车组 / 市域动车字头（G/D/C/S）；其余（Z/T/K/N/V/Y/L/数字）为普速列车。
+// 动车组 / 市域动车字头（兼容 2026 第二批字头改革：X/G/T/K/D/C/S）；
+// 2026-11-25 第一批改革已将全路普速 T/K 迁出至 Z/N/V，此处同时排除货运动车组 DH；
+// 其余（Z/N/V/Y/L/数字）为普速列车。
 function isEmuCode(code) {
-  var ch = (code || '').charAt(0);
-  return ch === 'G' || ch === 'D' || ch === 'C' || ch === 'S';
+  var s = String(code || '').toUpperCase();
+  if (!s || s.indexOf('DH') === 0) return false;
+  var ch = s.charAt(0);
+  return ch === 'X' || ch === 'G' || ch === 'T' || ch === 'K' ||
+    ch === 'D' || ch === 'C' || ch === 'S';
 }
 
 // 存在同名并行普速线的纯动车组高速客专：池内混入的普速车（如哈齐客专的滨洲线 V129、
@@ -186,8 +191,8 @@ for (const key of keys) {
   }
 }
 
-// 车种归类：G/C 一定是动车组；D 要看它跑的是哪条线——D35 是动卧跑京广普速，
-// D903 是动车跑京广高铁，只看前缀会分错。其余（Z/T/K/数字/L/S）按普速。
+// 车种归类：X/G/T/K/C/S 为动车组字头；D（含普速线动集/动卧，如 D35 跑京广普速、
+// D903 跑京广高铁）必须结合所属走廊判定；其余（Z/N/V/Y/L/数字）为普速。
 // 2026-11-06 解耦后 vmax 已成 C-19 判线值（29 条校准走廊都有值），
 // 不能再拿「有没有 vmax」当普速线标记。区间均速上限 vmaxSeg < 400
 // 等价于「原本声明过 vmax 的普速走廊」，与 verify_corridor.py 同口径。
